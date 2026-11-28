@@ -1,4 +1,3 @@
-import { createJsonRpcClient, createNodeHttpTransport, systemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { commands, StatusBarAlignment, window } from "vscode";
 import {
   CONNECT_COMMAND,
@@ -15,58 +14,60 @@ import { showConnectionState } from "./statusBar";
 import type { JsonRpcCallFailure } from "@vscode-homematic-yaml-programs/core";
 import type { ExtensionContext } from "vscode";
 import type { CommandContext } from "./commands";
+import type { ConnectionDependencies } from "./connection";
 import type { Profile } from "./profiles";
 
 /** How long VS Code waits for extensions to deactivate before it ends the extension host (ExtHostExtensionService). */
 export const DEACTIVATE_LIMIT_MS = 5_000;
 
-interface Extension {
-  readonly activate: (context: ExtensionContext) => void;
-  readonly deactivate: () => Promise<void>;
-}
+/** The boundaries the extension's connection uses. */
+type ExtensionDependencies = Pick<ConnectionDependencies, "createClient" | "scheduler">;
 
-/** Returns the extension's entry points, which share the connection that deactivating logs out. */
-export function createExtension(): Extension {
-  // Module-level state by exception: VS Code passes deactivate nothing that could reach the connection.
-  let connection: Connection | undefined;
-  return {
-    activate(context) {
-      const statusBarItem = window.createStatusBarItem(StatusBarAlignment.Left);
-      const activeConnection = new Connection({
-        createClient: (profile) => createJsonRpcClient(createNodeHttpTransport(profile)),
-        scheduler: systemScheduler,
-        onStateChange: (state) => {
-          showConnectionState(statusBarItem, state);
-        },
-        onSessionLost: (profile, failure) => {
-          void offerReconnect(commandContext, profile, failure);
-        },
-      });
-      const commandContext: CommandContext = { connection: activeConnection, secrets: context.secrets };
-      connection = activeConnection;
-      showConnectionState(statusBarItem, activeConnection.state);
-      statusBarItem.show();
-      context.subscriptions.push(
-        statusBarItem,
-        commands.registerCommand(CONNECT_COMMAND, () => connectToCcu(commandContext)),
-        commands.registerCommand(DISCONNECT_COMMAND, () => disconnectFromCcu(commandContext)),
-        commands.registerCommand(FORGET_PASSWORD_COMMAND, () => forgetPassword(commandContext)),
-      );
-    },
-    async deactivate() {
-      if (connection === undefined) {
-        return;
-      }
-      let limit: NodeJS.Timeout | undefined;
-      await Promise.race([
-        connection.disconnect(),
-        new Promise((resolve) => {
-          limit = setTimeout(resolve, DEACTIVATE_LIMIT_MS);
-        }),
-      ]);
-      clearTimeout(limit);
-    },
-  };
+/** The extension, whose connection deactivating logs out. */
+export class Extension {
+  readonly #dependencies: ExtensionDependencies;
+  #connection: Connection | undefined;
+
+  constructor(dependencies: ExtensionDependencies) {
+    this.#dependencies = dependencies;
+  }
+
+  activate(context: ExtensionContext): void {
+    const statusBarItem = window.createStatusBarItem(StatusBarAlignment.Left);
+    const connection = new Connection({
+      ...this.#dependencies,
+      onStateChange: (state) => {
+        showConnectionState(statusBarItem, state);
+      },
+      onSessionLost: (profile, failure) => {
+        void offerReconnect(commandContext, profile, failure);
+      },
+    });
+    const commandContext: CommandContext = { connection, secrets: context.secrets };
+    this.#connection = connection;
+    showConnectionState(statusBarItem, connection.state);
+    statusBarItem.show();
+    context.subscriptions.push(
+      statusBarItem,
+      commands.registerCommand(CONNECT_COMMAND, () => connectToCcu(commandContext)),
+      commands.registerCommand(DISCONNECT_COMMAND, () => disconnectFromCcu(commandContext)),
+      commands.registerCommand(FORGET_PASSWORD_COMMAND, () => forgetPassword(commandContext)),
+    );
+  }
+
+  async deactivate(): Promise<void> {
+    if (this.#connection === undefined) {
+      return;
+    }
+    let limit: NodeJS.Timeout | undefined;
+    await Promise.race([
+      this.#connection.disconnect(),
+      new Promise((resolve) => {
+        limit = setTimeout(resolve, DEACTIVATE_LIMIT_MS);
+      }),
+    ]);
+    clearTimeout(limit);
+  }
 }
 
 async function offerReconnect(context: CommandContext, profile: Profile, failure: JsonRpcCallFailure): Promise<void> {

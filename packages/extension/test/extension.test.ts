@@ -1,6 +1,6 @@
-import { createJsonRpcClient } from "@vscode-homematic-yaml-programs/core";
+import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createExtension, DEACTIVATE_LIMIT_MS } from "../src/extension";
+import { DEACTIVATE_LIMIT_MS, Extension } from "../src/extension";
 import { methodsCalled, success } from "./support/ccuFakes";
 import { commands, window, workspace } from "./support/vscodeMock";
 import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
@@ -8,11 +8,6 @@ import type { ExtensionContext } from "vscode";
 import type { CallMock } from "./support/ccuFakes";
 
 vi.mock("vscode", () => import("./support/vscodeMock"));
-// The JSON-RPC client is the boundary to the CCU.
-vi.mock(import("@vscode-homematic-yaml-programs/core"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  createJsonRpcClient: vi.fn(),
-}));
 
 interface FakeStatusBarItem {
   text: string;
@@ -37,9 +32,13 @@ function registeredCommand(id: string): () => Promise<void> {
   return registration[1];
 }
 
-describe("createExtension", () => {
+describe("Extension", () => {
   let statusBarItem: FakeStatusBarItem;
   let call: CallMock;
+
+  function anExtension(): Extension {
+    return new Extension({ createClient: () => ({ call }), scheduler: new SystemScheduler() });
+  }
 
   beforeEach(() => {
     statusBarItem = { text: "", command: undefined, show: vi.fn(), dispose: vi.fn() };
@@ -48,7 +47,6 @@ describe("createExtension", () => {
       get: () => [{ name: "Home", url: "https://ccu.local", username: "Admin" }],
     });
     call = vi.fn<JsonRpcClient["call"]>().mockResolvedValue(success("abc"));
-    vi.mocked(createJsonRpcClient).mockReturnValue({ call });
   });
 
   afterEach(() => {
@@ -58,7 +56,7 @@ describe("createExtension", () => {
   test("activating registers the commands, to be disposed with the extension", () => {
     const context = anExtensionContext();
 
-    createExtension().activate(context);
+    anExtension().activate(context);
 
     expect([commands.registerCommand.mock.calls.map(([id]) => id), context.subscriptions.length]).toStrictEqual([
       ["homematicYamlPrograms.connect", "homematicYamlPrograms.disconnect", "homematicYamlPrograms.forgetPassword"],
@@ -67,13 +65,13 @@ describe("createExtension", () => {
   });
 
   test("activating shows the status bar item", () => {
-    createExtension().activate(anExtensionContext());
+    anExtension().activate(anExtensionContext());
 
     expect(statusBarItem.show).toHaveBeenCalledOnce();
   });
 
   test("the disconnect command logs out", async () => {
-    createExtension().activate(anExtensionContext());
+    anExtension().activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
 
     await registeredCommand("homematicYamlPrograms.disconnect")();
@@ -83,7 +81,7 @@ describe("createExtension", () => {
 
   test("the forget password command deletes the stored password", async () => {
     const deleteSecret = vi.fn();
-    createExtension().activate(anExtensionContext(deleteSecret));
+    anExtension().activate(anExtensionContext(deleteSecret));
 
     await registeredCommand("homematicYamlPrograms.forgetPassword")();
 
@@ -91,7 +89,7 @@ describe("createExtension", () => {
   });
 
   test("the status bar item follows the connection", async () => {
-    createExtension().activate(anExtensionContext());
+    anExtension().activate(anExtensionContext());
 
     await registeredCommand("homematicYamlPrograms.connect")();
 
@@ -102,7 +100,7 @@ describe("createExtension", () => {
   });
 
   test("deactivating logs out", async () => {
-    const extension = createExtension();
+    const extension = anExtension();
     extension.activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
 
@@ -113,7 +111,7 @@ describe("createExtension", () => {
 
   test("deactivating stops waiting for the logout at VS Code's limit", async () => {
     vi.useFakeTimers();
-    const extension = createExtension();
+    const extension = anExtension();
     extension.activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
     call.mockReturnValueOnce(new Promise(() => undefined));
@@ -126,13 +124,13 @@ describe("createExtension", () => {
   });
 
   test("deactivating before activating does nothing", async () => {
-    await expect(createExtension().deactivate()).resolves.toBeUndefined();
+    await expect(anExtension().deactivate()).resolves.toBeUndefined();
   });
 
   test("a lost session offers to reconnect", async () => {
     vi.useFakeTimers();
     window.showWarningMessage.mockResolvedValue("Reconnect");
-    createExtension().activate(anExtensionContext());
+    anExtension().activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
     call.mockResolvedValueOnce({ kind: "unreachable", message: "timed out" });
 
@@ -146,7 +144,7 @@ describe("createExtension", () => {
 
   test("a lost session with the offer dismissed stays disconnected", async () => {
     vi.useFakeTimers();
-    createExtension().activate(anExtensionContext());
+    anExtension().activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
     call.mockResolvedValueOnce({ kind: "unreachable", message: "timed out" });
 

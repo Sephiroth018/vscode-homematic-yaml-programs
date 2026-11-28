@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CcuSession, RENEW_INTERVAL_MS, systemScheduler } from "../../src/ccu/ccuSession";
-import { createJsonRpcClient } from "../../src/ccu/jsonRpcClient";
+import { CcuSession, RENEW_INTERVAL_MS, SystemScheduler } from "../../src/ccu/ccuSession";
+import { HttpJsonRpcClient } from "../../src/ccu/jsonRpcClient";
 import { sessionParams } from "../../src/ccu/jsonRpcWire";
 import { errorAnswer, resultAnswer } from "../support/jsonRpcAnswers";
 import type { LoginResult, SessionOptions } from "../../src/ccu/ccuSession";
@@ -9,11 +9,11 @@ import type { HttpTransport } from "../../src/ccu/jsonRpcClient";
 const CREDENTIALS = { username: "Admin", password: "secret" };
 
 function sessionOptions(): SessionOptions {
-  return { scheduler: systemScheduler, onLost: vi.fn() };
+  return { scheduler: new SystemScheduler(), onLost: vi.fn() };
 }
 
 async function logIn(post: HttpTransport["post"], options: SessionOptions): Promise<CcuSession> {
-  const result = await CcuSession.logIn(createJsonRpcClient({ post }), CREDENTIALS, options);
+  const result = await CcuSession.logIn(new HttpJsonRpcClient({ post }), CREDENTIALS, options);
   return sessionOf(result);
 }
 
@@ -40,7 +40,7 @@ describe("CcuSession", () => {
   test("logging in calls Session.login with the credentials", async () => {
     const post = vi.fn<HttpTransport["post"]>().mockResolvedValue(resultAnswer("abc"));
 
-    await CcuSession.logIn(createJsonRpcClient({ post }), CREDENTIALS, sessionOptions());
+    await CcuSession.logIn(new HttpJsonRpcClient({ post }), CREDENTIALS, sessionOptions());
 
     expect(bodyOfCall(post, 0)).toStrictEqual({
       version: "1.1",
@@ -52,7 +52,7 @@ describe("CcuSession", () => {
   test("a login that returns a session ID returns logged in", async () => {
     const post = vi.fn<HttpTransport["post"]>().mockResolvedValue(resultAnswer("abc"));
 
-    const result = await CcuSession.logIn(createJsonRpcClient({ post }), CREDENTIALS, sessionOptions());
+    const result = await CcuSession.logIn(new HttpJsonRpcClient({ post }), CREDENTIALS, sessionOptions());
 
     expect(result.kind).toBe("loggedIn");
   });
@@ -73,7 +73,7 @@ describe("CcuSession", () => {
   ] as const)("a login answered with %s returns why it failed", async (_scenario, answer, expected) => {
     const post = vi.fn<HttpTransport["post"]>().mockResolvedValue(answer);
 
-    const result = await CcuSession.logIn(createJsonRpcClient({ post }), CREDENTIALS, sessionOptions());
+    const result = await CcuSession.logIn(new HttpJsonRpcClient({ post }), CREDENTIALS, sessionOptions());
 
     expect(result).toStrictEqual(expected);
   });

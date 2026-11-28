@@ -27,19 +27,24 @@ export interface JsonRpcClient {
   call(method: string, params: Readonly<Record<string, unknown>>): Promise<JsonRpcCallResult>;
 }
 
-export function createJsonRpcClient(transport: HttpTransport): JsonRpcClient {
-  return {
-    async call(method, params) {
-      const response = await transport.post(JSON_RPC_PATH, jsonRpcRequestBody(method, params));
-      switch (response.kind) {
-        case "unreachable":
-        case "certificateRejected":
-          return response;
-        case "response":
-          return callResultOf(response.status, response.body);
-      }
-    },
-  };
+/** Calls the CCU's JSON-RPC API over HTTP. */
+export class HttpJsonRpcClient implements JsonRpcClient {
+  readonly #transport: HttpTransport;
+
+  constructor(transport: HttpTransport) {
+    this.#transport = transport;
+  }
+
+  async call(method: string, params: Readonly<Record<string, unknown>>): Promise<JsonRpcCallResult> {
+    const response = await this.#transport.post(JSON_RPC_PATH, jsonRpcRequestBody(method, params));
+    switch (response.kind) {
+      case "unreachable":
+      case "certificateRejected":
+        return response;
+      case "response":
+        return callResultOf(response.status, response.body);
+    }
+  }
 }
 
 function callResultOf(status: number, body: string): JsonRpcCallResult {

@@ -1,4 +1,4 @@
-import { systemScheduler } from "@vscode-homematic-yaml-programs/core";
+import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { aConnection, aProfile, callAnswering, methodsCalled, rpcError, success } from "./support/ccuFakes";
 import type { JsonRpcCallResult } from "@vscode-homematic-yaml-programs/core";
@@ -89,7 +89,7 @@ describe("Connection", () => {
   test("a lost session changes the state to disconnected and reports the loss", async () => {
     vi.useFakeTimers();
     const call = callAnswering(success("abc"), { kind: "unreachable", message: "timed out" });
-    const { connection, dependencies } = aConnection(call, { scheduler: systemScheduler });
+    const { connection, dependencies } = aConnection(call, { scheduler: new SystemScheduler() });
     await connection.connect(aProfile(), "secret");
 
     await vi.advanceTimersToNextTimerAsync();

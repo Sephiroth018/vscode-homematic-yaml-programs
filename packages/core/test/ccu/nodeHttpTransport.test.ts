@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { createNodeHttpTransport, noResponseFor, requestOptionsFor } from "../../src/ccu/nodeHttpTransport";
+import { NodeHttpTransport, noResponseFor, requestOptionsFor } from "../../src/ccu/nodeHttpTransport";
 import type { IncomingHttpHeaders, Server, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
@@ -13,7 +13,7 @@ interface ReceivedRequest {
 }
 
 // The transport's own boundary, so its tests talk to a real server on the loopback interface.
-describe("createNodeHttpTransport", () => {
+describe("NodeHttpTransport", () => {
   let server: Server;
   let received: ReceivedRequest[];
   let port: number;
@@ -44,7 +44,7 @@ describe("createNodeHttpTransport", () => {
   });
 
   test("a post returns the server's status and body", async () => {
-    const transport = createNodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
+    const transport = new NodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
 
     const result = await transport.post("/api/homematic.cgi", "{}");
 
@@ -52,7 +52,7 @@ describe("createNodeHttpTransport", () => {
   });
 
   test("a post sends the body as JSON to the path", async () => {
-    const transport = createNodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
+    const transport = new NodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
 
     await transport.post("/api/homematic.cgi", '{"method":"x"}');
 
@@ -62,7 +62,7 @@ describe("createNodeHttpTransport", () => {
   });
 
   test("an https URL to a server without TLS returns unreachable", async () => {
-    const transport = createNodeHttpTransport({ url: `https://127.0.0.1:${port}`, acceptsSelfSignedCertificate: true });
+    const transport = new NodeHttpTransport({ url: `https://127.0.0.1:${port}`, acceptsSelfSignedCertificate: true });
 
     const result = await transport.post("/api/homematic.cgi", "{}");
 
@@ -76,7 +76,7 @@ describe("createNodeHttpTransport", () => {
         response.socket?.destroy();
       });
     });
-    const transport = createNodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
+    const transport = new NodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
 
     const result = await transport.post("/api/homematic.cgi", "{}");
 
@@ -84,7 +84,7 @@ describe("createNodeHttpTransport", () => {
   });
 
   test("a port nobody listens on returns unreachable", async () => {
-    const transport = createNodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
+    const transport = new NodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
     server.close();
     await once(server, "close");
     server.listen(0, "127.0.0.1");

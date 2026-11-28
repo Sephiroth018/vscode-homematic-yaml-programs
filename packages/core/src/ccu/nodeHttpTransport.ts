@@ -27,28 +27,32 @@ export interface CcuAddress {
   readonly acceptsSelfSignedCertificate: boolean;
 }
 
-/** Returns a transport that sends requests to the CCU with Node's own HTTP client. */
-export function createNodeHttpTransport(address: CcuAddress): HttpTransport {
-  return {
-    async post(path, body) {
-      const url = new URL(path, address.url);
-      const send = url.protocol === "https:" ? httpsRequest : httpRequest;
-      const request = send(url, requestOptionsFor(address));
-      request.on("timeout", () => request.destroy(new Error(`no answer within ${REQUEST_TIMEOUT_MS} ms`)));
-      request.end(body);
-      try {
-        // Until the response arrives, errors reject the wait for it; after that, they make reading it fail.
-        // once types the event's arguments as any; "response" passes one IncomingMessage (ClientRequest's event).
-        const [response] = (await once(request, "response")) as [IncomingMessage];
-        return { kind: "response", status: response.statusCode ?? 0, body: await text(response) };
-      } catch (error) {
-        if (!(error instanceof Error)) {
-          throw error;
-        }
-        return noResponseFor(error);
+/** Sends requests to the CCU with Node's own HTTP client. */
+export class NodeHttpTransport implements HttpTransport {
+  readonly #address: CcuAddress;
+
+  constructor(address: CcuAddress) {
+    this.#address = address;
+  }
+
+  async post(path: string, body: string): Promise<HttpPostResult> {
+    const url = new URL(path, this.#address.url);
+    const send = url.protocol === "https:" ? httpsRequest : httpRequest;
+    const request = send(url, requestOptionsFor(this.#address));
+    request.on("timeout", () => request.destroy(new Error(`no answer within ${REQUEST_TIMEOUT_MS} ms`)));
+    request.end(body);
+    try {
+      // Until the response arrives, errors reject the wait for it; after that, they make reading it fail.
+      // once types the event's arguments as any; "response" passes one IncomingMessage (ClientRequest's event).
+      const [response] = (await once(request, "response")) as [IncomingMessage];
+      return { kind: "response", status: response.statusCode ?? 0, body: await text(response) };
+    } catch (error) {
+      if (!(error instanceof Error)) {
+        throw error;
       }
-    },
-  };
+      return noResponseFor(error);
+    }
+  }
 }
 
 export function requestOptionsFor(address: CcuAddress): RequestOptions {

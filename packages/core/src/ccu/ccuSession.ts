@@ -13,14 +13,15 @@ export interface Scheduler {
   repeat(callback: () => void, intervalMs: number): () => void;
 }
 
-export const systemScheduler: Scheduler = {
-  repeat(callback, intervalMs) {
+/** Schedules with the system clock. */
+export class SystemScheduler implements Scheduler {
+  repeat(callback: () => void, intervalMs: number): () => void {
     const timer = setInterval(callback, intervalMs);
     return () => {
       clearInterval(timer);
     };
-  },
-};
+  }
+}
 
 interface Credentials {
   readonly username: string;
