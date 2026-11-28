@@ -6,7 +6,7 @@ export interface Profile extends CcuAddress {
   readonly username: string;
 }
 
-export interface ProfilesReading {
+interface ProfilesReading {
   readonly profiles: readonly Profile[];
   /** Why entries of the setting were left out. */
   readonly problems: readonly string[];
@@ -46,8 +46,9 @@ function profileOf(entry: unknown): Profile | string {
   if (typeof name !== "string" || name === "") {
     return "has no name";
   }
-  if (typeof url !== "string" || !isCcuUrl(url)) {
-    return `"${name}" has no http or https URL`;
+  const origin = typeof url === "string" ? ccuOrigin(url) : undefined;
+  if (origin === undefined) {
+    return `"${name}" has no URL of the form http(s)://host[:port]`;
   }
   if (typeof username !== "string" || username === "") {
     return `"${name}" has no username`;
@@ -55,14 +56,21 @@ function profileOf(entry: unknown): Profile | string {
   if (acceptsSelfSignedCertificate !== undefined && typeof acceptsSelfSignedCertificate !== "boolean") {
     return `"${name}" has an acceptsSelfSignedCertificate that is not true or false`;
   }
-  return { name, url, username, acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false };
+  return { name, url: origin, username, acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false };
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null;
 }
 
-function isCcuUrl(text: string): boolean {
-  const protocol = URL.parse(text)?.protocol;
-  return protocol === "http:" || protocol === "https:";
+/** Returns the URL's origin, so that one CCU has one spelling, or nothing unless it is a CCU's http(s) address. */
+function ccuOrigin(text: string): string | undefined {
+  const url = URL.parse(text);
+  // The API's path is absolute, so a path in the profile's URL would be lost.
+  const isCcuAddress =
+    (url?.protocol === "http:" || url?.protocol === "https:") &&
+    url.pathname === "/" &&
+    url.search === "" &&
+    url.hash === "";
+  return isCcuAddress ? url.origin : undefined;
 }

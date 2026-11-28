@@ -53,8 +53,11 @@ export async function connectToProfile(context: CommandContext, profile: Profile
       await secrets.store(key, password);
       return;
     case "refused":
+      // The CCU's refusal doesn't tell a wrong password from too many sessions, so the user is asked again.
       await secrets.delete(key);
-      void window.showErrorMessage(`${profile.name} refused the login: ${result.message}.`);
+      void window.showErrorMessage(
+        `${profile.name} refused the login: ${result.message}. Connect again to enter the password.`,
+      );
       return;
     case "unreachable":
     case "certificateRejected":

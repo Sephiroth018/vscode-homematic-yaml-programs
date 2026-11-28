@@ -113,7 +113,7 @@ describe("connectToCcu", () => {
 
     expect([vi.mocked(context.secrets.delete).mock.calls, window.showErrorMessage.mock.calls]).toStrictEqual([
       [[passwordKey(aProfile())]],
-      [["Home refused the login: invalid credentials."]],
+      [["Home refused the login: invalid credentials. Connect again to enter the password."]],
     ]);
   });
 

@@ -34,6 +34,10 @@ export function createNodeHttpTransport(address: CcuAddress): HttpTransport {
         const outgoing = request(url, requestOptionsFor(address), (response) => {
           const chunks: Buffer[] = [];
           response.on("data", (chunk: Buffer) => chunks.push(chunk));
+          // A response that breaks off reports it here, not on the request.
+          response.on("error", (error: NodeJS.ErrnoException) => {
+            resolve(noResponseFor(error));
+          });
           response.on("end", () => {
             resolve({
               kind: "response",

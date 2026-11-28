@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import { passwordKey, readProfiles } from "../src/profiles";
 import { aProfile } from "./support/ccuFakes";
 
+const NO_CCU_URL = "has no URL of the form http(s)://host[:port]";
+
 describe("readProfiles", () => {
   test("a valid entry returns its profile", () => {
     const setting = [{ name: "Home", url: "https://ccu.local", username: "Admin", acceptsSelfSignedCertificate: true }];
@@ -18,6 +20,12 @@ describe("readProfiles", () => {
     expect(profiles).toStrictEqual([aProfile({ url: "http://ccu.local" })]);
   });
 
+  test("a URL is reduced to its origin", () => {
+    const { profiles } = readProfiles([{ name: "Home", url: "https://CCU.local:443/", username: "Admin" }]);
+
+    expect(profiles).toStrictEqual([aProfile({ url: "https://ccu.local" })]);
+  });
+
   test("a setting that is no list returns a problem", () => {
     expect(readProfiles({})).toStrictEqual({ profiles: [], problems: ["the setting is not a list"] });
   });
@@ -26,12 +34,18 @@ describe("readProfiles", () => {
     ["no object", "Home", "entry 1 is not an object"],
     ["no name", { url: "https://ccu.local", username: "Admin" }, "entry 1 has no name"],
     ["an empty name", { name: "", url: "https://ccu.local", username: "Admin" }, "entry 1 has no name"],
-    ["no URL", { name: "Home", username: "Admin" }, 'entry 1 "Home" has no http or https URL'],
-    ["no valid URL", { name: "Home", url: "ccu.local", username: "Admin" }, 'entry 1 "Home" has no http or https URL'],
+    ["no URL", { name: "Home", username: "Admin" }, `entry 1 "Home" ${NO_CCU_URL}`],
+    ["no valid URL", { name: "Home", url: "ccu.local", username: "Admin" }, `entry 1 "Home" ${NO_CCU_URL}`],
+    ["an ftp URL", { name: "Home", url: "ftp://ccu.local", username: "Admin" }, `entry 1 "Home" ${NO_CCU_URL}`],
     [
-      "an ftp URL",
-      { name: "Home", url: "ftp://ccu.local", username: "Admin" },
-      'entry 1 "Home" has no http or https URL',
+      "a URL with a path",
+      { name: "Home", url: "https://proxy/ccu", username: "Admin" },
+      `entry 1 "Home" ${NO_CCU_URL}`,
+    ],
+    [
+      "a URL with a query",
+      { name: "Home", url: "https://ccu.local?x", username: "Admin" },
+      `entry 1 "Home" ${NO_CCU_URL}`,
     ],
     ["no username", { name: "Home", url: "https://ccu.local" }, 'entry 1 "Home" has no username'],
     [

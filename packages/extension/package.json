@@ -65,8 +65,8 @@
               },
               "url": {
                 "type": "string",
-                "pattern": "^https?://",
-                "description": "The CCU's URL, such as https://192.168.1.10."
+                "pattern": "^https?://[^/?#]+/?$",
+                "description": "The CCU's address, without a path, such as https://192.168.1.10."
               },
               "username": {
                 "type": "string",

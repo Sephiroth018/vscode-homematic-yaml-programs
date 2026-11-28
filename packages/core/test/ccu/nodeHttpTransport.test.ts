@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { createNodeHttpTransport, noResponseFor, requestOptionsFor } from "../../src/ccu/nodeHttpTransport";
-import type { IncomingHttpHeaders, Server } from "node:http";
+import type { IncomingHttpHeaders, Server, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
 interface ReceivedRequest {
@@ -63,6 +63,20 @@ describe("createNodeHttpTransport", () => {
 
   test("an https URL to a server without TLS returns unreachable", async () => {
     const transport = createNodeHttpTransport({ url: `https://127.0.0.1:${port}`, acceptsSelfSignedCertificate: true });
+
+    const result = await transport.post("/api/homematic.cgi", "{}");
+
+    expect(result.kind).toBe("unreachable");
+  });
+
+  test("a response that breaks off returns unreachable", async () => {
+    server.removeAllListeners("request");
+    server.on("request", (_request, response: ServerResponse) => {
+      response.writeHead(200, { "Content-Length": "100" }).write("{", () => {
+        response.socket?.destroy();
+      });
+    });
+    const transport = createNodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
 
     const result = await transport.post("/api/homematic.cgi", "{}");
 
