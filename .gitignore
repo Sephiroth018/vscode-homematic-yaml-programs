@@ -18,7 +18,11 @@ npm-debug.log*
 # Environment and local settings
 .env
 .env.*
+!.env.example
 .claude/settings.local.json
+
+# Add-on archives for the test CCU, downloaded by hand
+test-ccu/addons/
 
 # OS files
 .DS_Store

@@ -124,6 +124,18 @@ what needs judgment.
   for a bug or a broken invariant, always with an `Error` object.
 - **Doc comments are TSDoc and link symbols with `{@link}`**; `//` comments use the plain name.
 
+## Test CCU
+
+A non-production OpenCCU in a container (`test-ccu/`, Docker Desktop on Windows), with system
+variables and CUxD devices but no radio hardware, so no HmIP or BidCos devices. `npm run ccu:up`
+starts it, `npm run ccu:seed` fills it and `npm run ccu:down` stops it; `test-ccu/README.md` has
+the setup, the addresses and what the seed creates. It listens on `127.0.0.1` only, and CI doesn't
+run it.
+
+- **Everything a test or a trial needs on the CCU goes into the seed** (`test-ccu/seed/`), never
+  only into the running container, so an empty CCU can be rebuilt.
+- **The seed only adds what is missing**, so it can run again on a CCU that's in use.
+
 ## Verification
 
 `npm run check` runs what CI runs, in this order:
