@@ -115,6 +115,9 @@ what needs judgment.
   `new`; an interface for its role stays where other code receives it. Object literals are for
   data only (and test doubles): the model is plain objects, so it can be written to a file and
   read back.
+- **A helper that uses an instance's state is a private method**, with JavaScript's `#`, not
+  TypeScript's `private`. A helper that doesn't is a function the module doesn't export, unless
+  its test needs it.
 - **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
   `const` bindings.
 - **No mutable module-level state, and boundaries are passed in:** the CCU client, the file system
