@@ -1,13 +1,10 @@
-import { commands, window, workspace } from "vscode";
-import { passwordKey, readProfiles } from "./profiles";
+import { window } from "vscode";
+import { passwordKey } from "./profiles";
+import { pickProfile } from "./profileSetting";
 import type { JsonRpcCallFailure } from "@vscode-homematic-yaml-programs/core";
 import type { SecretStorage } from "vscode";
 import type { Connection } from "./connection";
 import type { Profile } from "./profiles";
-
-export const CONNECT_COMMAND = "homematicYamlPrograms.connect";
-export const DISCONNECT_COMMAND = "homematicYamlPrograms.disconnect";
-export const FORGET_PASSWORD_COMMAND = "homematicYamlPrograms.forgetPassword";
 
 const ENTER_PASSWORD_CHOICE = "Enter Password";
 const FORGET_PASSWORD_CHOICE = "Forget Password";
@@ -17,11 +14,11 @@ export interface CommandContext {
   readonly secrets: Pick<SecretStorage, "get" | "store" | "delete">;
 }
 
-/** Asks for a profile and connects to its CCU. */
-export async function connectToCcu(context: CommandContext): Promise<void> {
-  const profile = await pickProfile("CCU to connect to");
-  if (profile !== undefined) {
-    await connectToProfile(context, profile);
+/** Connects to the profile's CCU, asking for the profile unless it's given. */
+export async function connectToCcu(context: CommandContext, profile?: Profile): Promise<void> {
+  const target = profile ?? (await pickProfile("CCU to connect to"));
+  if (target !== undefined) {
+    await connectToProfile(context, target);
   }
 }
 
@@ -113,11 +110,11 @@ export async function disconnectFromCcu(context: CommandContext): Promise<void> 
   }
 }
 
-/** Asks for a profile and deletes its stored password. */
-export async function forgetPassword(context: CommandContext): Promise<void> {
-  const profile = await pickProfile("CCU whose password to forget");
-  if (profile !== undefined) {
-    await forgetProfilePassword(context, profile);
+/** Deletes the profile's stored password, asking for the profile unless it's given. */
+export async function forgetPassword(context: CommandContext, profile?: Profile): Promise<void> {
+  const target = profile ?? (await pickProfile("CCU whose password to forget"));
+  if (target !== undefined) {
+    await forgetProfilePassword(context, target);
   }
 }
 
@@ -133,35 +130,11 @@ export function describeFailure(failure: JsonRpcCallFailure): string {
     case "certificateRejected":
       return (
         `the CCU's certificate isn't trusted (${failure.message}); ` +
-        "if the CCU uses a certificate it signed itself, set acceptsSelfSignedCertificate in the profile"
+        "if the CCU uses a certificate it signed itself, edit its profile to accept it"
       );
     case "rpcError":
       return `the CCU returned error ${failure.code} (${failure.message})`;
     case "invalidResponse":
       return `the CCU's answer is no JSON-RPC response (${failure.message})`;
   }
-}
-
-/** Returns the only profile or the one picked, or nothing when there is none or the pick was cancelled. */
-async function pickProfile(placeHolder: string): Promise<Profile | undefined> {
-  const { profiles, problems } = readProfiles(workspace.getConfiguration("homematicYamlPrograms").get("profiles"));
-  if (problems.length > 0) {
-    void window.showWarningMessage(`Some CCU profiles are left out: ${problems.join("; ")}.`);
-  }
-  const [firstProfile] = profiles;
-  if (firstProfile === undefined) {
-    const choice = await window.showInformationMessage("There is no CCU profile yet.", "Open Settings");
-    if (choice !== undefined) {
-      await commands.executeCommand("workbench.action.openSettings", "homematicYamlPrograms.profiles");
-    }
-    return undefined;
-  }
-  if (profiles.length === 1) {
-    return firstProfile;
-  }
-  const picked = await window.showQuickPick(
-    profiles.map((profile) => ({ label: profile.name, description: profile.url, profile })),
-    { placeHolder },
-  );
-  return picked?.profile;
 }

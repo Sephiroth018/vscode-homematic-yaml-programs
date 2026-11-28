@@ -205,12 +205,20 @@ The manual checks run in the Extension Development Host ("Run Extension" in VS C
 Debug view), against the test CCU with a profile for each of its URLs. A change lists those that
 its diff touches as a checklist in its PR:
 
+- **Add profile:** without profiles, the CCU Profiles view offers "Add Profile"; adding one asks
+  for its values, for an `https` URL whether to accept the certificate, and the view lists it.
+- **Edit profile:** editing a profile from the view starts from its values and changes it in the
+  setting; a new URL or username asks for the password on the next connect.
+- **Remove profile:** removing the connected profile from the view asks first, logs out and
+  removes it from the view and the setting.
+- **Profiles view:** the view's items show the connection's state and offer connect or disconnect
+  inline; a change to the setting in `settings.json` shows in the view at once.
 - **Connect:** connecting to a profile without a stored password asks for it, connects, and the
   status bar shows the profile; the next connect doesn't ask.
 - **Wrong password:** a wrong password reports the refused login with "Enter Password" and
   "Forget Password"; entering the right one connects and replaces the stored one.
-- **Self-signed certificate:** the `https` URL is rejected with the hint to accept the certificate,
-  and connects once the profile accepts it.
+- **Self-signed certificate:** the `https` URL is rejected with the hint to edit the profile to
+  accept the certificate, and connects once the profile accepts it.
 - **Disconnect:** clicking the status bar item while connected logs out and shows it disconnected.
 - **Lost session:** after `npm run ccu:down` while connected, the next renewal (within five
   minutes) reports the lost connection and offers to reconnect.

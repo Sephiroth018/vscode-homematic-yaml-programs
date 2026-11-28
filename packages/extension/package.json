@@ -30,19 +30,130 @@
       {
         "command": "homematicYamlPrograms.connect",
         "title": "Connect to CCU",
-        "category": "Homematic"
+        "category": "Homematic",
+        "icon": "$(plug)"
       },
       {
         "command": "homematicYamlPrograms.disconnect",
         "title": "Disconnect from CCU",
-        "category": "Homematic"
+        "category": "Homematic",
+        "icon": "$(debug-disconnect)"
       },
       {
         "command": "homematicYamlPrograms.forgetPassword",
         "title": "Forget CCU Password",
         "category": "Homematic"
+      },
+      {
+        "command": "homematicYamlPrograms.addProfile",
+        "title": "Add CCU Profile",
+        "category": "Homematic",
+        "icon": "$(add)"
+      },
+      {
+        "command": "homematicYamlPrograms.editProfile",
+        "title": "Edit CCU Profile",
+        "category": "Homematic",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "homematicYamlPrograms.removeProfile",
+        "title": "Remove CCU Profile",
+        "category": "Homematic",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "homematicYamlPrograms.showProfiles",
+        "title": "Show CCU Profiles",
+        "category": "Homematic"
+      },
+      {
+        "command": "homematicYamlPrograms.editProfilesJson",
+        "title": "Edit CCU Profiles in settings.json",
+        "category": "Homematic",
+        "icon": "$(json)"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "homematic",
+          "title": "Homematic",
+          "icon": "media/homematic.svg"
+        }
+      ]
+    },
+    "views": {
+      "homematic": [
+        {
+          "id": "homematicYamlPrograms.profiles",
+          "name": "CCU Profiles",
+          "icon": "media/homematic.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "homematicYamlPrograms.profiles",
+        "contents": "There is no CCU profile yet.\n[Add Profile](command:homematicYamlPrograms.addProfile)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "homematicYamlPrograms.addProfile",
+          "when": "view == homematicYamlPrograms.profiles",
+          "group": "navigation@1"
+        },
+        {
+          "command": "homematicYamlPrograms.editProfilesJson",
+          "when": "view == homematicYamlPrograms.profiles",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "homematicYamlPrograms.connect",
+          "when": "view == homematicYamlPrograms.profiles && viewItem == disconnectedProfile",
+          "group": "inline@1"
+        },
+        {
+          "command": "homematicYamlPrograms.disconnect",
+          "when": "view == homematicYamlPrograms.profiles && viewItem == connectedProfile",
+          "group": "inline@1"
+        },
+        {
+          "command": "homematicYamlPrograms.editProfile",
+          "when": "view == homematicYamlPrograms.profiles",
+          "group": "inline@2"
+        },
+        {
+          "command": "homematicYamlPrograms.connect",
+          "when": "view == homematicYamlPrograms.profiles && viewItem == disconnectedProfile",
+          "group": "1_connection@1"
+        },
+        {
+          "command": "homematicYamlPrograms.disconnect",
+          "when": "view == homematicYamlPrograms.profiles && viewItem == connectedProfile",
+          "group": "1_connection@1"
+        },
+        {
+          "command": "homematicYamlPrograms.forgetPassword",
+          "when": "view == homematicYamlPrograms.profiles",
+          "group": "1_connection@2"
+        },
+        {
+          "command": "homematicYamlPrograms.editProfile",
+          "when": "view == homematicYamlPrograms.profiles",
+          "group": "2_profile@1"
+        },
+        {
+          "command": "homematicYamlPrograms.removeProfile",
+          "when": "view == homematicYamlPrograms.profiles",
+          "group": "2_profile@2"
+        }
+      ]
+    },
     "configuration": {
       "title": "Homematic YAML Programs",
       "properties": {

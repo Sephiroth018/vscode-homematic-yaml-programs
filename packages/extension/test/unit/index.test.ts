@@ -14,6 +14,6 @@ describe("index", () => {
     activate(context);
     await deactivate();
 
-    expect(commands.registerCommand).toHaveBeenCalledTimes(3);
+    expect(commands.registerCommand).toHaveBeenCalledTimes(8);
   });
 });

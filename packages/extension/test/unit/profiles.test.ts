@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { passwordKey, readProfiles } from "../../src/profiles";
+import { ccuOrigin, passwordKey, readProfiles, withoutProfile, withProfile } from "../../src/profiles";
 import { aProfile } from "../support/ccuFakes";
 
 const NO_CCU_URL = "has no URL of the form http(s)://host[:port]";
+const HOME_ENTRY = { name: "Home", url: "https://ccu.local", username: "Admin" };
 
 describe("readProfiles", () => {
   test("a valid entry returns its profile", () => {
@@ -65,6 +66,66 @@ describe("readProfiles", () => {
       problems: ['entry 2 repeats the name "Home"'],
     });
   });
+});
+
+describe("withProfile", () => {
+  test("a new profile is added at the end", () => {
+    expect(withProfile([HOME_ENTRY], aProfile({ name: "Garden" }))).toStrictEqual([
+      HOME_ENTRY,
+      { ...HOME_ENTRY, name: "Garden" },
+    ]);
+  });
+
+  test("a profile replaces the entry of the name it had, in its place", () => {
+    const setting = [HOME_ENTRY, { ...HOME_ENTRY, name: "Garden" }];
+
+    expect(withProfile(setting, aProfile({ name: "Renamed", username: "Other" }), "Home")).toStrictEqual([
+      { ...HOME_ENTRY, name: "Renamed", username: "Other" },
+      { ...HOME_ENTRY, name: "Garden" },
+    ]);
+  });
+
+  test("a profile that accepts a self-signed certificate has the option", () => {
+    expect(withProfile([], aProfile({ acceptsSelfSignedCertificate: true }))).toStrictEqual([
+      { ...HOME_ENTRY, acceptsSelfSignedCertificate: true },
+    ]);
+  });
+
+  test("entries that aren't valid stay", () => {
+    expect(withProfile(["invalid", HOME_ENTRY], aProfile({ url: "http://ccu.local" }))).toStrictEqual([
+      "invalid",
+      { ...HOME_ENTRY, url: "http://ccu.local" },
+    ]);
+  });
+
+  test("a setting that is no list is replaced by the profile", () => {
+    expect(withProfile({}, aProfile())).toStrictEqual([HOME_ENTRY]);
+  });
+});
+
+describe("withoutProfile", () => {
+  test("the named entry is left out and the others stay", () => {
+    const garden = { name: "Garden", url: "https://garden.local", username: "Admin" };
+
+    expect(withoutProfile(["invalid", { ...garden, name: "Home" }, garden], "Home")).toStrictEqual(["invalid", garden]);
+  });
+});
+
+describe("ccuOrigin", () => {
+  test.each([
+    ["https://CCU.local/", "https://ccu.local"],
+    ["http://192.168.1.10:8080", "http://192.168.1.10:8080"],
+    ["https://ccu.local:443", "https://ccu.local"],
+  ])("%s returns %s", (text, origin) => {
+    expect(ccuOrigin(text)).toBe(origin);
+  });
+
+  test.each(["ccu.local", "ftp://ccu.local", "https://proxy/ccu", "https://ccu.local?x", "https://ccu.local#x", ""])(
+    "%j returns nothing",
+    (text) => {
+      expect(ccuOrigin(text)).toBeUndefined();
+    },
+  );
 });
 
 describe("passwordKey", () => {

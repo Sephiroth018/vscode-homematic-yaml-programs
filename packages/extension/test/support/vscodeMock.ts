@@ -1,19 +1,20 @@
 import { vi } from "vitest";
 import type { Mock } from "vitest";
-import type { Disposable } from "vscode";
+import type { Disposable, InputBoxOptions } from "vscode";
 
 type MockedMembers<Name extends string> = Readonly<Record<Name, Mock>>;
 
 // The parts of the VS Code API the extension uses, for vi.mock("vscode"): no "vscode" module exists outside VS Code.
 export const window: MockedMembers<
   | "createStatusBarItem"
+  | "registerTreeDataProvider"
   | "showErrorMessage"
   | "showInformationMessage"
-  | "showInputBox"
   | "showQuickPick"
   | "showWarningMessage"
-> = {
+> & { readonly showInputBox: Mock<(options: InputBoxOptions) => Promise<string | undefined>> } = {
   createStatusBarItem: vi.fn(),
+  registerTreeDataProvider: vi.fn(),
   showErrorMessage: vi.fn(),
   showInformationMessage: vi.fn(),
   showInputBox: vi.fn(),
@@ -21,14 +22,41 @@ export const window: MockedMembers<
   showWarningMessage: vi.fn(),
 };
 
-export const workspace: MockedMembers<"getConfiguration"> = {
+export const workspace: MockedMembers<"getConfiguration" | "onDidChangeConfiguration"> = {
   getConfiguration: vi.fn(),
+  onDidChangeConfiguration: vi.fn(),
 };
 
 export const commands = {
   executeCommand: vi.fn<(command: string, ...rest: readonly unknown[]) => Promise<unknown>>(),
-  registerCommand: vi.fn<(command: string, callback: () => Promise<void>) => Disposable>(),
+  registerCommand: vi.fn<(command: string, callback: (...rest: readonly unknown[]) => Promise<void>) => Disposable>(),
 };
+
+// The classes are mocked by functions, which `new` can call, that return their instance's members.
+
+// eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's class.
+export const EventEmitter: Mock<() => { readonly event: Mock; readonly fire: Mock }> = vi.fn(function () {
+  return { event: vi.fn(), fire: vi.fn() };
+});
+
+// eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's class.
+export const ThemeIcon: Mock<(id: string) => { readonly id: string }> = vi.fn(function (id: string) {
+  return { id };
+});
+
+// eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's class.
+export const TreeItem: Mock<(label: string, collapsibleState: number) => object> = vi.fn(function (
+  label: string,
+  collapsibleState: number,
+) {
+  return { label, collapsibleState };
+});
 
 // eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's enum.
 export const StatusBarAlignment = { Left: 1, Right: 2 } as const;
+
+// eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's enum.
+export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 } as const;
+
+// eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's enum.
+export const ConfigurationTarget = { Global: 1, Workspace: 2, WorkspaceFolder: 3 } as const;

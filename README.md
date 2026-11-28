@@ -23,15 +23,12 @@ In development. The extension connects to a CCU; it shows nothing as YAML yet.
 The extension isn't published yet; it runs from the source (see "Building"). It needs VS Code
 1.146 or later.
 
-Each CCU is a profile in the setting `homematicYamlPrograms.profiles`, in the user or the
-workspace settings:
+Each CCU is a profile: its name, its address (such as `https://192.168.1.10`) and the user to log
+in as. The Homematic view in the activity bar lists the profiles under "CCU Profiles", with their
+actions next to each one; **Homematic: Show CCU Profiles** opens it.
 
-```json
-"homematicYamlPrograms.profiles": [
-  { "name": "Home", "url": "https://192.168.1.10", "username": "Admin" }
-]
-```
-
+- **Homematic: Add CCU Profile** asks for a new profile's values one at a time;
+  **Homematic: Edit CCU Profile** and **Homematic: Remove CCU Profile** change or remove one.
 - **Homematic: Connect to CCU** logs in to a profile's CCU. It asks for the password the first
   time and keeps it in VS Code's secret storage, not in the settings. While connected, the
   extension renews the session; disconnecting or closing VS Code logs out. If the CCU refuses the
@@ -40,9 +37,12 @@ workspace settings:
   connects or disconnects.
 - **Homematic: Forget CCU Password** deletes a profile's stored password.
 
-A CCU on `https` usually has a certificate it signed itself, which VS Code doesn't trust. Set
-`"acceptsSelfSignedCertificate": true` in its profile to accept it. That accepts any certificate
-for that CCU, so use it only in a network you trust.
+A CCU on `https` usually has a certificate it signed itself, which VS Code doesn't trust. Adding
+or editing a profile with an `https` address asks whether to accept it. That accepts any
+certificate for that CCU, so use it only in a network you trust.
+
+The profiles are kept in the setting `homematicYamlPrograms.profiles`, in the user settings or, if
+the workspace settings have it, there. **Homematic: Edit CCU Profiles in settings.json** opens it.
 
 ### Building
 
@@ -90,15 +90,13 @@ In Entwicklung. Die Erweiterung verbindet sich mit einer CCU; als YAML zeigt sie
 Die Erweiterung ist noch nicht veröffentlicht; sie läuft aus dem Quellcode (siehe „Bauen“). Sie
 braucht VS Code 1.146 oder neuer.
 
-Jede CCU ist ein Profil in der Einstellung `homematicYamlPrograms.profiles`, in den Benutzer- oder
-den Arbeitsbereichseinstellungen:
+Jede CCU ist ein Profil: sein Name, die Adresse der CCU (etwa `https://192.168.1.10`) und der
+Benutzer, als der sich die Erweiterung anmeldet. Die Ansicht „Homematic“ in der Aktivitätsleiste
+listet die Profile unter „CCU Profiles“, mit ihren Aktionen neben jedem Profil;
+**Homematic: Show CCU Profiles** öffnet sie.
 
-```json
-"homematicYamlPrograms.profiles": [
-  { "name": "Home", "url": "https://192.168.1.10", "username": "Admin" }
-]
-```
-
+- **Homematic: Add CCU Profile** fragt die Werte eines neuen Profils nacheinander ab;
+  **Homematic: Edit CCU Profile** und **Homematic: Remove CCU Profile** ändern oder entfernen eines.
 - **Homematic: Connect to CCU** meldet sich an der CCU eines Profils an. Beim ersten Mal fragt es
   nach dem Passwort und legt es im Secret Storage von VS Code ab, nicht in den Einstellungen.
   Solange die Verbindung besteht, erneuert die Erweiterung die Sitzung; Trennen oder Schließen von
@@ -108,9 +106,14 @@ den Arbeitsbereichseinstellungen:
   darauf verbindet oder trennt.
 - **Homematic: Forget CCU Password** löscht das gespeicherte Passwort eines Profils.
 
-Eine CCU unter `https` hat meist ein selbst signiertes Zertifikat, dem VS Code nicht vertraut. Mit
-`"acceptsSelfSignedCertificate": true` im Profil wird es akzeptiert. Das akzeptiert für diese CCU
-jedes Zertifikat, also nur in einem vertrauenswürdigen Netz verwenden.
+Eine CCU unter `https` hat meist ein selbst signiertes Zertifikat, dem VS Code nicht vertraut. Beim
+Anlegen oder Bearbeiten eines Profils mit einer `https`-Adresse fragt die Erweiterung, ob es
+akzeptiert werden soll. Das akzeptiert für diese CCU jedes Zertifikat, also nur in einem
+vertrauenswürdigen Netz verwenden.
+
+Die Profile stehen in der Einstellung `homematicYamlPrograms.profiles`, in den
+Benutzereinstellungen oder, wenn die Arbeitsbereichseinstellungen sie haben, dort.
+**Homematic: Edit CCU Profiles in settings.json** öffnet sie.
 
 ### Bauen
 

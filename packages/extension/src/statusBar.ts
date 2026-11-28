@@ -1,4 +1,4 @@
-import { CONNECT_COMMAND, DISCONNECT_COMMAND } from "./commands";
+import { CONNECT_COMMAND, DISCONNECT_COMMAND } from "./commandIds";
 import type { StatusBarItem } from "vscode";
 import type { ConnectionState } from "./connection";
 

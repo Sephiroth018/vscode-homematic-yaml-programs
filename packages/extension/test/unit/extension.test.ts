@@ -1,9 +1,10 @@
 import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DEACTIVATE_LIMIT_MS, Extension } from "../../src/extension";
-import { methodsCalled, success } from "../support/ccuFakes";
-import { commands, window, workspace } from "../support/vscodeMock";
+import { aProfile, methodsCalled, success } from "../support/ccuFakes";
+import { commands, EventEmitter, window, workspace } from "../support/vscodeMock";
 import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
+import type { Mock } from "vitest";
 import type { ExtensionContext } from "vscode";
 import type { CallMock } from "../support/ccuFakes";
 
@@ -24,7 +25,16 @@ function anExtensionContext(deleteSecret = vi.fn()): ExtensionContext {
   } as unknown as ExtensionContext;
 }
 
-function registeredCommand(id: string): () => Promise<void> {
+/** Returns the mocked fire of the profiles view's change event. */
+function profileViewChanges(): Mock {
+  const [emitter] = EventEmitter.mock.results;
+  if (emitter?.type !== "return") {
+    throw new Error("the profiles view has no change event");
+  }
+  return emitter.value.fire;
+}
+
+function registeredCommand(id: string): (...rest: readonly unknown[]) => Promise<void> {
   const registration = commands.registerCommand.mock.calls.find(([registeredId]) => registeredId === id);
   if (registration === undefined) {
     throw new Error(`${id} is not registered`);
@@ -59,9 +69,44 @@ describe("Extension", () => {
     anExtension().activate(context);
 
     expect([commands.registerCommand.mock.calls.map(([id]) => id), context.subscriptions.length]).toStrictEqual([
-      ["homematicYamlPrograms.connect", "homematicYamlPrograms.disconnect", "homematicYamlPrograms.forgetPassword"],
-      4,
+      [
+        "homematicYamlPrograms.connect",
+        "homematicYamlPrograms.disconnect",
+        "homematicYamlPrograms.forgetPassword",
+        "homematicYamlPrograms.addProfile",
+        "homematicYamlPrograms.editProfile",
+        "homematicYamlPrograms.removeProfile",
+        "homematicYamlPrograms.showProfiles",
+        "homematicYamlPrograms.editProfilesJson",
+      ],
+      11,
     ]);
+  });
+
+  test("activating shows the profiles in their view", () => {
+    anExtension().activate(anExtensionContext());
+
+    expect(window.registerTreeDataProvider).toHaveBeenCalledWith("homematicYamlPrograms.profiles", expect.any(Object));
+  });
+
+  test.each([
+    { scenario: "the profiles setting", isAffected: true, refreshes: 1 },
+    { scenario: "another setting", isAffected: false, refreshes: 0 },
+  ])("a change of $scenario refreshes the profiles view $refreshes times", ({ isAffected, refreshes }) => {
+    anExtension().activate(anExtensionContext());
+    const [[onChange]] = workspace.onDidChangeConfiguration.mock.calls as [[(change: unknown) => void]];
+
+    onChange({ affectsConfiguration: (section: string) => isAffected && section === "homematicYamlPrograms.profiles" });
+
+    expect(profileViewChanges()).toHaveBeenCalledTimes(refreshes);
+  });
+
+  test("the profiles view follows the connection", async () => {
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.connect")();
+
+    expect(profileViewChanges()).toHaveBeenCalledTimes(2);
   });
 
   test("activating shows the status bar item", () => {
@@ -86,6 +131,53 @@ describe("Extension", () => {
     await registeredCommand("homematicYamlPrograms.forgetPassword")();
 
     expect(deleteSecret).toHaveBeenCalledOnce();
+  });
+
+  test("the connect command connects to the profile it's given", async () => {
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.connect")(aProfile({ name: "Garden" }));
+
+    expect(statusBarItem.text).toBe("$(plug) Garden");
+  });
+
+  test("the add profile command asks for a profile", async () => {
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.addProfile")();
+
+    expect(window.showInputBox).toHaveBeenCalledWith(expect.objectContaining({ title: "Add CCU Profile" }));
+  });
+
+  test("the edit profile command edits the profile it's given", async () => {
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.editProfile")(aProfile({ name: "Garden" }));
+
+    expect(window.showInputBox).toHaveBeenCalledWith(expect.objectContaining({ title: "Edit CCU Profile Garden" }));
+  });
+
+  test("the remove profile command asks to remove the profile it's given", async () => {
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.removeProfile")(aProfile({ name: "Garden" }));
+
+    expect(window.showWarningMessage).toHaveBeenCalledWith(
+      "Remove the CCU profile Garden?",
+      expect.anything(),
+      "Remove",
+    );
+  });
+
+  test.each([
+    { command: "homematicYamlPrograms.showProfiles", runs: "homematicYamlPrograms.profiles.focus" },
+    { command: "homematicYamlPrograms.editProfilesJson", runs: "workbench.action.openSettingsJson" },
+  ])("the command $command runs $runs", async ({ command, runs }) => {
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand(command)();
+
+    expect(commands.executeCommand.mock.calls.map(([id]) => id)).toStrictEqual([runs]);
   });
 
   test("the status bar item follows the connection", async () => {

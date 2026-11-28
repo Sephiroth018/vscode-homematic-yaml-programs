@@ -28,19 +28,16 @@ function aCommandContext(call: CallMock, storedPassword?: string): CommandContex
 }
 
 describe("connectToCcu", () => {
-  test("without profiles offers to open the settings", async () => {
+  test("without profiles offers to add one", async () => {
     givenProfiles([]);
-    window.showInformationMessage.mockResolvedValue("Open Settings");
+    window.showInformationMessage.mockResolvedValue("Add Profile");
 
     await connectToCcu(aCommandContext(callAnswering()));
 
-    expect(commands.executeCommand).toHaveBeenCalledWith(
-      "workbench.action.openSettings",
-      "homematicYamlPrograms.profiles",
-    );
+    expect(commands.executeCommand).toHaveBeenCalledWith("homematicYamlPrograms.addProfile");
   });
 
-  test("without profiles and the offer dismissed opens nothing", async () => {
+  test("without profiles and the offer dismissed runs nothing", async () => {
     givenProfiles([]);
 
     await connectToCcu(aCommandContext(callAnswering()));
@@ -94,6 +91,18 @@ describe("connectToCcu", () => {
     await connectToCcu(context);
 
     expect(context.connection.state).toMatchObject({ kind: "connected", profile: { name: "Garden" } });
+  });
+
+  test("a given profile connects without asking for one", async () => {
+    givenProfiles([PROFILE_ENTRY, { ...PROFILE_ENTRY, name: "Garden" }]);
+    const context = aCommandContext(callAnswering(success("abc")), "secret");
+
+    await connectToCcu(context, aProfile({ name: "Garden" }));
+
+    expect([context.connection.state, window.showQuickPick.mock.calls.length]).toMatchObject([
+      { kind: "connected", profile: { name: "Garden" } },
+      0,
+    ]);
   });
 
   test("cancelling the pick of several profiles calls nothing", async () => {
@@ -257,6 +266,15 @@ describe("forgetPassword", () => {
     expect(context.secrets.delete).toHaveBeenCalledWith(passwordKey(aProfile()));
   });
 
+  test("a given profile's stored password is deleted", async () => {
+    const context = aCommandContext(callAnswering(), "secret");
+    const garden = aProfile({ name: "Garden", url: "https://garden.local" });
+
+    await forgetPassword(context, garden);
+
+    expect(context.secrets.delete).toHaveBeenCalledWith(passwordKey(garden));
+  });
+
   test("without profiles nothing is deleted", async () => {
     givenProfiles([]);
     const context = aCommandContext(callAnswering(), "secret");
@@ -274,7 +292,7 @@ describe("describeFailure", () => {
       failure: { kind: "certificateRejected", message: "self-signed certificate" },
       description:
         "the CCU's certificate isn't trusted (self-signed certificate); " +
-        "if the CCU uses a certificate it signed itself, set acceptsSelfSignedCertificate in the profile",
+        "if the CCU uses a certificate it signed itself, edit its profile to accept it",
     },
     {
       failure: { kind: "rpcError", code: 503, message: "service not available" },

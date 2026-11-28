@@ -1,0 +1,50 @@
+import { commands, ConfigurationTarget, window, workspace } from "vscode";
+import { ADD_PROFILE_COMMAND } from "./commandIds";
+import { readProfiles } from "./profiles";
+import type { Profile } from "./profiles";
+
+const SECTION = "homematicYamlPrograms";
+const KEY = "profiles";
+export const PROFILES_SETTING = `${SECTION}.${KEY}`;
+
+/** Reads the profiles from the setting, leaving out the entries that aren't valid. */
+export function readProfileSetting(): ReturnType<typeof readProfiles> {
+  return readProfiles(workspace.getConfiguration(SECTION).get(KEY));
+}
+
+/** Changes the setting where its value comes from: the workspace settings if they have it, else the user settings. */
+export async function updateProfileSetting(change: (setting: unknown) => readonly unknown[]): Promise<void> {
+  const configuration = workspace.getConfiguration(SECTION);
+  const values = configuration.inspect(KEY);
+  const isInWorkspace = values?.workspaceValue !== undefined;
+  const setting = isInWorkspace ? values.workspaceValue : values?.globalValue;
+  await configuration.update(
+    KEY,
+    change(setting),
+    isInWorkspace ? ConfigurationTarget.Workspace : ConfigurationTarget.Global,
+  );
+}
+
+/** Returns the only profile or the one picked, or nothing when there is none or the pick was cancelled. */
+export async function pickProfile(placeHolder: string): Promise<Profile | undefined> {
+  const { profiles, problems } = readProfileSetting();
+  if (problems.length > 0) {
+    void window.showWarningMessage(`Some CCU profiles are left out: ${problems.join("; ")}.`);
+  }
+  const [firstProfile] = profiles;
+  if (firstProfile === undefined) {
+    const choice = await window.showInformationMessage("There is no CCU profile yet.", "Add Profile");
+    if (choice !== undefined) {
+      await commands.executeCommand(ADD_PROFILE_COMMAND);
+    }
+    return undefined;
+  }
+  if (profiles.length === 1) {
+    return firstProfile;
+  }
+  const picked = await window.showQuickPick(
+    profiles.map((profile) => ({ label: profile.name, description: profile.url, profile })),
+    { placeHolder },
+  );
+  return picked?.profile;
+}

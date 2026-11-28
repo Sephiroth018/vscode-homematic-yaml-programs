@@ -32,9 +32,36 @@ export function readProfiles(setting: unknown): ProfilesReading {
   return { profiles, problems };
 }
 
+/**
+ * Returns the setting's value with the profile's entry in place of the one named `replacedName`, or added at the end
+ * when no entry has that name. Entries that aren't valid profiles stay as they are.
+ */
+export function withProfile(setting: unknown, profile: Profile, replacedName = profile.name): readonly unknown[] {
+  const entries = entriesOf(setting);
+  const index = entries.findIndex((entry) => isNamed(entry, replacedName));
+  return index === -1 ? [...entries, entryOf(profile)] : entries.with(index, entryOf(profile));
+}
+
+/** Returns the setting's value without the entry named `name`. */
+export function withoutProfile(setting: unknown, name: string): readonly unknown[] {
+  return entriesOf(setting).filter((entry) => !isNamed(entry, name));
+}
+
 /** Returns the key of a profile's password in the secret storage, which a rename of the profile keeps. */
 export function passwordKey(profile: Profile): string {
   return `password:${JSON.stringify([profile.url, profile.username])}`;
+}
+
+/** Returns the URL's origin, so that one CCU has one spelling, or nothing unless it is a CCU's http(s) address. */
+export function ccuOrigin(text: string): string | undefined {
+  const url = URL.parse(text);
+  // The API's path is absolute, so a path in the profile's URL would be lost.
+  const isCcuAddress =
+    (url?.protocol === "http:" || url?.protocol === "https:") &&
+    url.pathname === "/" &&
+    url.search === "" &&
+    url.hash === "";
+  return isCcuAddress ? url.origin : undefined;
 }
 
 /** Returns the profile, or what is wrong with the entry. */
@@ -59,18 +86,21 @@ function profileOf(entry: unknown): Profile | string {
   return { name, url: origin, username, acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false };
 }
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null;
+/** Returns the profile's entry in the setting, without the certificate option while it has its default. */
+function entryOf(profile: Profile): Readonly<Record<string, unknown>> {
+  const { name, url, username, acceptsSelfSignedCertificate } = profile;
+  return acceptsSelfSignedCertificate ? { name, url, username, acceptsSelfSignedCertificate } : { name, url, username };
 }
 
-/** Returns the URL's origin, so that one CCU has one spelling, or nothing unless it is a CCU's http(s) address. */
-function ccuOrigin(text: string): string | undefined {
-  const url = URL.parse(text);
-  // The API's path is absolute, so a path in the profile's URL would be lost.
-  const isCcuAddress =
-    (url?.protocol === "http:" || url?.protocol === "https:") &&
-    url.pathname === "/" &&
-    url.search === "" &&
-    url.hash === "";
-  return isCcuAddress ? url.origin : undefined;
+/** Returns the setting's entries; a value that is no list has none. */
+function entriesOf(setting: unknown): readonly unknown[] {
+  return Array.isArray(setting) ? setting : [];
+}
+
+function isNamed(entry: unknown, name: string): boolean {
+  return isRecord(entry) && entry.name === name;
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null;
 }

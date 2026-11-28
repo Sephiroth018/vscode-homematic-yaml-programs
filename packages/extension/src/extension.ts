@@ -1,15 +1,20 @@
-import { commands, StatusBarAlignment, window } from "vscode";
+import { commands, StatusBarAlignment, window, workspace } from "vscode";
 import {
+  ADD_PROFILE_COMMAND,
   CONNECT_COMMAND,
-  connectToCcu,
-  connectToProfile,
-  describeFailure,
   DISCONNECT_COMMAND,
-  disconnectFromCcu,
+  EDIT_PROFILE_COMMAND,
+  EDIT_PROFILES_JSON_COMMAND,
   FORGET_PASSWORD_COMMAND,
-  forgetPassword,
-} from "./commands";
+  PROFILES_VIEW,
+  REMOVE_PROFILE_COMMAND,
+  SHOW_PROFILES_COMMAND,
+} from "./commandIds";
+import { connectToCcu, connectToProfile, describeFailure, disconnectFromCcu, forgetPassword } from "./commands";
 import { Connection } from "./connection";
+import { addProfile, editProfile, editProfilesJson, removeProfile, showProfiles } from "./profileCommands";
+import { PROFILES_SETTING } from "./profileSetting";
+import { ProfileTree } from "./profileTree";
 import { showConnectionState } from "./statusBar";
 import type { JsonRpcCallFailure } from "@vscode-homematic-yaml-programs/core";
 import type { ExtensionContext } from "vscode";
@@ -38,20 +43,34 @@ export class Extension {
       ...this.#dependencies,
       onStateChange: (state) => {
         showConnectionState(statusBarItem, state);
+        profileTree.refresh();
       },
       onSessionLost: (profile, failure) => {
         void offerReconnect(commandContext, profile, failure);
       },
     });
+    const profileTree = new ProfileTree(() => connection.state);
     const commandContext: CommandContext = { connection, secrets: context.secrets };
     this.#connection = connection;
     showConnectionState(statusBarItem, connection.state);
     statusBarItem.show();
+    // The profiles view passes the profile of the item whose action runs a command; elsewhere it gets none.
     context.subscriptions.push(
       statusBarItem,
-      commands.registerCommand(CONNECT_COMMAND, () => connectToCcu(commandContext)),
+      window.registerTreeDataProvider(PROFILES_VIEW, profileTree),
+      workspace.onDidChangeConfiguration((change) => {
+        if (change.affectsConfiguration(PROFILES_SETTING)) {
+          profileTree.refresh();
+        }
+      }),
+      commands.registerCommand(CONNECT_COMMAND, (profile?: Profile) => connectToCcu(commandContext, profile)),
       commands.registerCommand(DISCONNECT_COMMAND, () => disconnectFromCcu(commandContext)),
-      commands.registerCommand(FORGET_PASSWORD_COMMAND, () => forgetPassword(commandContext)),
+      commands.registerCommand(FORGET_PASSWORD_COMMAND, (profile?: Profile) => forgetPassword(commandContext, profile)),
+      commands.registerCommand(ADD_PROFILE_COMMAND, () => addProfile(commandContext)),
+      commands.registerCommand(EDIT_PROFILE_COMMAND, (profile?: Profile) => editProfile(commandContext, profile)),
+      commands.registerCommand(REMOVE_PROFILE_COMMAND, (profile?: Profile) => removeProfile(commandContext, profile)),
+      commands.registerCommand(SHOW_PROFILES_COMMAND, showProfiles),
+      commands.registerCommand(EDIT_PROFILES_JSON_COMMAND, editProfilesJson),
     );
   }
 
