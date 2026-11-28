@@ -1,8 +1,11 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { NodeHttpTransport } from "../../../src/ccu/nodeHttpTransport";
+import { LOOPBACK_CERTIFICATE, LOOPBACK_KEY } from "../../support/loopbackCertificate";
 import type { IncomingHttpHeaders, Server, ServerResponse } from "node:http";
+import type { Server as HttpsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 
 interface ReceivedRequest {
@@ -110,5 +113,41 @@ describe("NodeHttpTransport", () => {
     const result = await transport.post("/api/homematic.cgi", "{}");
 
     expect(result.kind).toBe("unreachable");
+  });
+
+  describe("over TLS with a self-signed certificate", () => {
+    let tlsServer: HttpsServer;
+    let tlsUrl: string;
+
+    beforeEach(async () => {
+      tlsServer = createHttpsServer({ cert: LOOPBACK_CERTIFICATE, key: LOOPBACK_KEY }, (_request, response) => {
+        response.end("{}");
+      });
+      tlsServer.listen(0, "127.0.0.1");
+      await once(tlsServer, "listening");
+      const { port: tlsPort } = tlsServer.address() as AddressInfo; // As above: a TCP port has an AddressInfo.
+      tlsUrl = `https://127.0.0.1:${tlsPort}`;
+    });
+
+    afterEach(async () => {
+      tlsServer.close();
+      await once(tlsServer, "close");
+    });
+
+    test("a post returns certificate rejected", async () => {
+      const transport = new NodeHttpTransport({ url: tlsUrl, acceptsSelfSignedCertificate: false });
+
+      const result = await transport.post("/api/homematic.cgi", "{}");
+
+      expect(result.kind).toBe("certificateRejected");
+    });
+
+    test("a post that accepts it returns the response", async () => {
+      const transport = new NodeHttpTransport({ url: tlsUrl, acceptsSelfSignedCertificate: true });
+
+      const result = await transport.post("/api/homematic.cgi", "{}");
+
+      expect(result).toStrictEqual({ kind: "response", status: 200, body: "{}" });
+    });
   });
 });
