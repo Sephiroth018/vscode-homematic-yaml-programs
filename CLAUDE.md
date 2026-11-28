@@ -109,8 +109,11 @@ what needs judgment.
   nothing imports another package's inner modules. It's the package's only `index.ts`: folders
   inside a package have none, and modules there import each other directly. A module exports only
   what another module or its test uses.
-- **Functions and plain data by default.** A class only for state with a lifecycle (a connection,
-  the language server); the model is plain objects, so it can be written to a file and read back.
+- **Functions and plain data by default; behaviour handed around as an object is a class.** A
+  client, a transport, a scheduler or anything else with state or methods is a class, created with
+  `new`; an interface for its role stays where other code receives it. Object literals are for
+  data only (and test doubles): the model is plain objects, so it can be written to a file and
+  read back.
 - **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
   `const` bindings.
 - **No mutable module-level state, and boundaries are passed in:** the CCU client, the file system
