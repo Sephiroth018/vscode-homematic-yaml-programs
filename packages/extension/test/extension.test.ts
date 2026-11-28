@@ -1,6 +1,6 @@
 import { createJsonRpcClient } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createExtension } from "../src/extension";
+import { createExtension, DEACTIVATE_LIMIT_MS } from "../src/extension";
 import { methodsCalled, success } from "./support/ccuFakes";
 import { commands, window, workspace } from "./support/vscodeMock";
 import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
@@ -109,6 +109,20 @@ describe("createExtension", () => {
     await extension.deactivate();
 
     expect(methodsCalled(call)).toStrictEqual(["Session.login", "Session.logout"]);
+  });
+
+  test("deactivating stops waiting for the logout at VS Code's limit", async () => {
+    vi.useFakeTimers();
+    const extension = createExtension();
+    extension.activate(anExtensionContext());
+    await registeredCommand("homematicYamlPrograms.connect")();
+    call.mockReturnValueOnce(new Promise(() => undefined));
+    const deactivated = vi.fn();
+
+    void extension.deactivate().then(deactivated);
+    await vi.advanceTimersByTimeAsync(DEACTIVATE_LIMIT_MS);
+
+    expect(deactivated).toHaveBeenCalledOnce();
   });
 
   test("deactivating before activating does nothing", async () => {

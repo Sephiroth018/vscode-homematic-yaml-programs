@@ -17,6 +17,9 @@ import type { ExtensionContext } from "vscode";
 import type { CommandContext } from "./commands";
 import type { Profile } from "./profiles";
 
+/** How long VS Code waits for extensions to deactivate before it ends the extension host (ExtHostExtensionService). */
+export const DEACTIVATE_LIMIT_MS = 5_000;
+
 interface Extension {
   readonly activate: (context: ExtensionContext) => void;
   readonly deactivate: () => Promise<void>;
@@ -51,7 +54,17 @@ export function createExtension(): Extension {
       );
     },
     async deactivate() {
-      await connection?.disconnect();
+      if (connection === undefined) {
+        return;
+      }
+      let limit: NodeJS.Timeout | undefined;
+      await Promise.race([
+        connection.disconnect(),
+        new Promise((resolve) => {
+          limit = setTimeout(resolve, DEACTIVATE_LIMIT_MS);
+        }),
+      ]);
+      clearTimeout(limit);
     },
   };
 }
