@@ -4,11 +4,15 @@
 
 ## English
 
-A VS Code extension for editing the programs of a Homematic CCU (OpenCCU, CCU3, debmatic) as YAML
-files: conditions, triggers, actions, delays, sub-rules, time modules and scripts.
+A VS Code extension for editing the programs of a Homematic CCU as YAML files: conditions,
+triggers, actions, delays, sub-rules, time modules and scripts.
 
 The YAML files in Git are the source of truth and the CCU is the deploy target. A language server
 validates the files against the devices, channels, system variables and programs of the CCU.
+
+The target platform is [OpenCCU](https://github.com/OpenCCU/OpenCCU), with all its capabilities.
+Other CCUs (CCU3, debmatic) work only as far as they have the same capabilities; nothing is
+restricted or adapted for them.
 
 ### Status
 
@@ -20,16 +24,27 @@ Not available yet.
 
 ### Building
 
-Not available yet.
+There is nothing to build yet. The repository is an npm workspaces monorepo and needs Node.js 24
+or later:
+
+```sh
+npm ci          # install the tooling
+npm run check   # format check, type check, lint and tests, as CI runs them
+npm run format  # format all files
+```
 
 ## Deutsch
 
-Eine VS-Code-Erweiterung, mit der sich die Programme einer Homematic CCU (OpenCCU, CCU3, debmatic)
-als YAML-Dateien bearbeiten lassen: Bedingungen, Auslöser, Aktivitäten, Verzögerungen,
-Sonst-Wenn-Regeln, Zeitmodule und Skripte.
+Eine VS-Code-Erweiterung, mit der sich die Programme einer Homematic CCU als YAML-Dateien
+bearbeiten lassen: Bedingungen, Auslöser, Aktivitäten, Verzögerungen, Sonst-Wenn-Regeln, Zeitmodule
+und Skripte.
 
 Die YAML-Dateien in Git sind die maßgebliche Quelle, die CCU ist das Ziel der Übertragung. Ein
 Language Server prüft die Dateien gegen die Geräte, Kanäle, Systemvariablen und Programme der CCU.
+
+Die Zielplattform ist [OpenCCU](https://github.com/OpenCCU/OpenCCU) mit all ihren Fähigkeiten.
+Andere CCUs (CCU3, debmatic) funktionieren nur, soweit sie dieselben Fähigkeiten haben; für sie
+wird nichts eingeschränkt oder angepasst.
 
 ### Status
 
@@ -41,7 +56,14 @@ Noch nicht verfügbar.
 
 ### Bauen
 
-Noch nicht verfügbar.
+Es gibt noch nichts zu bauen. Das Repository ist ein npm-Workspaces-Monorepo und braucht Node.js 24
+oder neuer:
+
+```sh
+npm ci          # Werkzeuge installieren
+npm run check   # Formatprüfung, Typprüfung, Lint und Tests, wie sie die CI ausführt
+npm run format  # alle Dateien formatieren
+```
 
 ## AI disclaimer
 

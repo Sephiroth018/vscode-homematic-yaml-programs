@@ -8,10 +8,13 @@ loaded.
 
 # Project
 
-A VS Code extension for editing the programs of a Homematic CCU (OpenCCU, CCU3, debmatic) as YAML
-files, with a language server that validates them against the CCU's devices, channels, system
-variables and programs. The YAML files in Git are the source of truth; the CCU is the deploy
-target.
+A VS Code extension for editing the programs of a Homematic CCU as YAML files, with a language
+server that validates them against the CCU's devices, channels, system variables and programs. The
+YAML files in Git are the source of truth; the CCU is the deploy target.
+
+**The target platform is OpenCCU**, with all its capabilities. Other CCUs (CCU3, debmatic) are
+supported only as far as they have the same capabilities; nothing is restricted or adapted for
+them.
 
 **The README is bilingual**, English and German, overriding "English everywhere" for that file
 only: the main audience is the German-speaking Homematic forum.
@@ -20,10 +23,121 @@ The language is TypeScript. The shared files have no TypeScript part yet: its ru
 here, in this Project part, as the project takes shape, and only then moved to
 `claude-instructions` as its TypeScript part, which this file then imports.
 
+**The TypeScript rules and the tooling are provisional.** Whenever one works badly or could be done
+better, report it with the trade-off; the user decides. Never work around a rule silently.
+
+## Toolchain and enforcement
+
+Tools enforce every rule they can; a rule a tool could check belongs in its configuration, not in
+this file.
+
+- **An npm workspaces monorepo:** packages live in `packages/*`, and all tooling, its configuration
+  and the `package-lock.json` are at the root. Node 24 or later.
+- **npm's own commands** (`npm install`, `npm uninstall`, `npm init -w`) are the ones "Hygiene"
+  lets change files. Dependencies are `^` ranges.
+- **TypeScript is the type checker only** (`tsc --build`, nothing emitted). `tsconfig.base.json`
+  holds the compiler options every package's `tsconfig.json` extends; the root `tsconfig.json`
+  covers the root's own configuration files and references each package. A package it doesn't
+  reference isn't type-checked, so the reference is added together with the package.
+- **TypeScript stays at 6.0** (`~6.0.3`) although 7 is stable, because `typescript-eslint` doesn't
+  support 7 yet. This is an exception to "Latest stable version only"; it ends when
+  `typescript-eslint` supports 7. `@types/node` isn't one: it follows the minimum Node version.
+- **Prettier is the formatter**, for every file type it knows, Markdown, JSON and YAML included.
+  Its rules are in `.prettierrc.json`, plus the indentation and line endings it reads from
+  `.editorconfig`.
+- **ESLint is the linter**, configured in `eslint.config.mjs` and run with `--max-warnings 0`:
+  `typescript-eslint`'s strict and stylistic type-checked presets, `eslint-plugin-import-x` (import
+  order, cycles), `eslint-plugin-n` (Node), `@vitest/eslint-plugin` (tests) and `@eslint/json`.
+- **Vitest is the test framework**, configured in `vitest.config.ts`.
+- **esbuild is the bundler**, `@vscode/vsce` packages the extension and `@vscode/test-electron`
+  runs tests inside VS Code. None is installed yet: each is added with the package that needs it.
+- **CI (GitHub Actions)** runs the steps of `npm run check` (see "Verification").
+
+## TypeScript testing
+
+- **Each package's tests are in its `test/` folder, which mirrors `src/`:** a module's test has the
+  module's path and name (`src/model/programModel.ts`, `test/model/programModel.test.ts`). No test
+  file is in `src/`. Moving or renaming a module moves its test in the same commit.
+- **Test-only files are in `test/support/`:** the typed builders and the fixture files.
+- **A test reaches internals through what the module exports**, imported by relative path; a
+  package's `index.ts` decides what other packages see.
+- **`test`, never `it`**, in one `describe` per unit under test; parameterized tests are
+  `test.each`. The linter enforces the structure.
+- **Names:** the `describe` names the unit, the `test` the scenario and the expected result
+  (`describe("parseProgram")` around `test("empty input returns no rules")`).
+- **Test doubles are a library's own fake where it ships one, else Vitest's `vi`** (`vi.fn`,
+  `vi.spyOn`, `vi.useFakeTimers`, `vi.stubGlobal`). The configuration restores mocks and stubs
+  after each test; a test that fakes timers restores them in `afterEach`. `vi.mock` of a whole
+  module only at a boundary.
+- **Coverage is measured by `@vitest/coverage-v8`.** The thresholds are set in `vitest.config.ts`,
+  so every `npm run test` enforces them, CI's included.
+
+## TypeScript naming
+
+The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casing: `camelCase`,
+`PascalCase` for types, `UPPER_SNAKE_CASE` allowed for module-level constants. What it can't check:
+
+- **Files are `camelCase`**, named after what they export (`programModel.ts`).
+- **No suffix that only says "type"** (`Type`, `Interface`).
+- **`UPPER_SNAKE_CASE` only for a module-level literal fixed when the code is written**
+  (`MAX_RETRIES`, `DEFAULT_PORT`), never for a computed value, an object built at runtime or a
+  function.
+- **`_` prefix only for a parameter deliberately ignored**, never for one that's used.
+- **Properties are `camelCase` too, except a key that mirrors an external format**, which keeps
+  that format's spelling (see "External names stay in their own world"). The linter doesn't check
+  property names, since it can't tell the two apart.
+
+## TypeScript conventions
+
+What the tools enforce lives in `tsconfig.base.json` and `eslint.config.mjs`; this section holds
+what needs judgment.
+
+- **A package exports through its `index.ts`**, the only entry in its `package.json` `exports`, so
+  nothing imports another package's inner modules. It's the package's only `index.ts`: folders
+  inside a package have none, and modules there import each other directly. A module exports only
+  what another module or its test uses.
+- **Functions and plain data by default.** A class only for state with a lifecycle (a connection,
+  the language server); the model is plain objects, so it can be written to a file and read back.
+- **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
+  `const` bindings.
+- **No mutable module-level state, and boundaries are passed in:** the CCU client, the file system
+  and the clock are interfaces handed to the code that uses them, never imported singletons.
+- **A choice is a discriminated union**, one member per case, with a literal `kind` property. A
+  `switch` over it lists every member and has no `default` (the linter enforces both), so a new
+  member is reported everywhere it has to be handled.
+- **String literal unions, not enums.** Where the members are also needed at runtime (a schema, a
+  validator), they're one `as const` array and the type is derived from it
+  (`const TRIGGER_MODES = [...] as const`, `type TriggerMode = (typeof TRIGGER_MODES)[number]`),
+  never a second list.
+- **`unknown` at boundaries, never `any`:** what comes from outside (parsed YAML or JSON, a CCU
+  response) is `unknown` until it's validated into a type.
+- **`undefined` means absent.** A property that can be absent is optional (`name?: string`) and is
+  left out, never set to `undefined`; `name: string | undefined` only where the key must be
+  present. `null` only where an external format has it; `== null` checks for both.
+- **No escape hatches** (`any`, an `as` cast, a non-null `!`, `@ts-expect-error`, an
+  `eslint-disable` comment) without a narrow reason stated in a comment next to it. Narrow with a
+  type guard or an assertion function rather than an `as` cast. `as const` and `satisfies` aren't
+  escape hatches.
+- **Async all the way:** `async` functions and `await`, not `.then` chains.
+- **An expected failure is a return value, not an exception:** invalid input, an unknown channel
+  or a refused login comes back as diagnostics or as a member of a discriminated union. `throw` is
+  for a bug or a broken invariant, always with an `Error` object.
+- **Doc comments are TSDoc and link symbols with `{@link}`**; `//` comments use the plain name.
+
 ## Verification
 
-Not yet defined.
+`npm run check` runs what CI runs, in this order:
+
+1. `npm run format:check`: Prettier reports no unformatted file (`npm run format` fixes them).
+2. `npm run typecheck`: `tsc --build` reports no error.
+3. `npm run lint`: ESLint reports nothing, warnings included.
+4. `npm run test`: all tests pass with coverage at or above the thresholds.
+
+There are no manual checks yet. They're defined here once the extension can run in VS Code.
 
 ## Versioning
 
-Not yet defined.
+Semantic versioning, with one version for the whole repository: the root `package.json` and every
+package carry the same number. It stays `0.0.0` until the first release. How a release is made
+(version bump, tag, changelog, publishing to the Marketplace) is not yet defined: it's decided in
+the milestone that first publishes.

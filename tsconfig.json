@@ -1,0 +1,5 @@
+{
+  // The root project holds the root-level configuration files.
+  "extends": "./tsconfig.base.json",
+  "include": ["*.ts"]
+}
