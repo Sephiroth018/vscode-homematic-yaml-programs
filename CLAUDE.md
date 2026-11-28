@@ -109,15 +109,16 @@ what needs judgment.
 - **A package exports through its `index.ts`**, the only entry in its `package.json` `exports`, so
   nothing imports another package's inner modules. It's the package's only `index.ts`: folders
   inside a package have none, and modules there import each other directly. A module exports only
-  what another module or its test uses.
+  what another module uses (see the helpers below for tests).
 - **Functions and plain data by default; behaviour handed around as an object is a class.** A
   client, a transport, a scheduler or anything else with state or methods is a class, created with
   `new`; an interface for its role stays where other code receives it. Object literals are for
   data only (and test doubles): the model is plain objects, so it can be written to a file and
   read back.
 - **A helper that uses an instance's state is a private method**, with JavaScript's `#`, not
-  TypeScript's `private`. A helper that doesn't is a function the module doesn't export, unless
-  its test needs it.
+  TypeScript's `private`. A helper that doesn't is a function the module doesn't export, tested
+  through what the module exports; one that deserves tests of its own is its own module. Nothing
+  is exported only for a test, except a constant the test would otherwise repeat.
 - **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
   `const` bindings.
 - **No mutable module-level state, and boundaries are passed in:** the CCU client, the file system
