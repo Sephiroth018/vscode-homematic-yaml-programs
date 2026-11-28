@@ -1,43 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
 import { addProfile, editProfile, editProfilesJson, removeProfile, showProfiles } from "../../src/profileCommands";
 import { passwordKey } from "../../src/profiles";
-import { aConnection, aProfile, callAnswering, methodsCalled, success } from "../support/ccuFakes";
-import { commands, window, workspace } from "../support/vscodeMock";
-import type { Mock } from "vitest";
-import type { SecretStorage } from "vscode";
-import type { CommandContext } from "../../src/commands";
-import type { CallMock } from "../support/ccuFakes";
+import { aCommandContext, aProfile, callAnswering, HOME_ENTRY, methodsCalled, success } from "../support/ccuFakes";
+import { givenInputs, givenProfiles } from "../support/vscodeAnswers";
+import { commands, window } from "../support/vscodeMock";
 
 vi.mock("vscode", () => import("../support/vscodeMock"));
 
-const HOME_ENTRY = { name: "Home", url: "https://ccu.local", username: "Admin" };
 const GARDEN_ENTRY = { name: "Garden", url: "https://garden.local", username: "Admin" };
-
-/** Returns the configuration's mocked update, with the entries in the user settings. */
-function givenProfiles(...entries: readonly unknown[]): Mock {
-  const update = vi.fn();
-  workspace.getConfiguration.mockReturnValue({
-    get: () => entries,
-    inspect: () => ({ key: "profiles", globalValue: entries }),
-    update,
-  });
-  return update;
-}
-
-function aCommandContext(call: CallMock = callAnswering()): CommandContext {
-  return {
-    connection: aConnection(call).connection,
-    secrets: {
-      get: vi.fn<SecretStorage["get"]>().mockResolvedValue("secret"),
-      store: vi.fn<SecretStorage["store"]>(),
-      delete: vi.fn<SecretStorage["delete"]>(),
-    },
-  };
-}
-
-function givenInputs(...inputs: readonly string[]): void {
-  inputs.forEach((input) => window.showInputBox.mockResolvedValueOnce(input));
-}
 
 describe("addProfile", () => {
   test("the profile asked for is added to the setting", async () => {
@@ -65,7 +35,7 @@ describe("addProfile", () => {
     givenProfiles();
     givenInputs("Home", "http://ccu.local", "Admin");
     window.showInformationMessage.mockResolvedValue("Connect");
-    const context = aCommandContext(callAnswering(success("abc")));
+    const context = aCommandContext(callAnswering(success("abc")), "secret");
 
     await addProfile(context);
 

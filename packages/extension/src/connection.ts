@@ -13,6 +13,11 @@ export type ConnectionState =
   | { readonly kind: "connecting"; readonly profile: Profile; readonly login: Promise<LoginResult> }
   | { readonly kind: "connected"; readonly profile: Profile; readonly session: CcuSession };
 
+/** Returns the state's kind if the state is the profile's, else disconnected. */
+export function profileConnectionState(state: ConnectionState, profile: Profile): ConnectionState["kind"] {
+  return state.kind !== "disconnected" && state.profile.name === profile.name ? state.kind : "disconnected";
+}
+
 /** A connect's result: the login's, or that another connection is open or opening. */
 type ConnectResult = LoginResult | { readonly kind: "busy"; readonly profile: Profile };
 

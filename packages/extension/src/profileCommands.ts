@@ -1,6 +1,7 @@
 import { commands, window } from "vscode";
 import { PROFILES_VIEW } from "./commandIds";
 import { connectToProfile, disconnectFromCcu } from "./commands";
+import { profileConnectionState } from "./connection";
 import { askForProfile } from "./profileInput";
 import { passwordKey, withoutProfile, withProfile } from "./profiles";
 import { pickProfile, PROFILES_SETTING, readProfileSetting, updateProfileSetting } from "./profileSetting";
@@ -52,8 +53,7 @@ export async function removeProfile(context: CommandContext, profile?: Profile):
   if (choice === undefined) {
     return;
   }
-  const { state } = context.connection;
-  if (state.kind !== "disconnected" && state.profile.name === target.name) {
+  if (profileConnectionState(context.connection.state, target) !== "disconnected") {
     await disconnectFromCcu(context);
   }
   const { profiles } = readProfileSetting();

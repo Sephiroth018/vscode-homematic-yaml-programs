@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { ccuOrigin, passwordKey, readProfiles, withoutProfile, withProfile } from "../../src/profiles";
-import { aProfile } from "../support/ccuFakes";
+import { aProfile, HOME_ENTRY } from "../support/ccuFakes";
 
 const NO_CCU_URL = "has no URL of the form http(s)://host[:port]";
-const HOME_ENTRY = { name: "Home", url: "https://ccu.local", username: "Admin" };
 
 describe("readProfiles", () => {
   test("a valid entry returns its profile", () => {

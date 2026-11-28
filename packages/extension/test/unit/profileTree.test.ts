@@ -1,7 +1,7 @@
-import { assert, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { ProfileTree } from "../../src/profileTree";
-import { aConnection, aProfile, callAnswering, success } from "../support/ccuFakes";
-import { EventEmitter, workspace } from "../support/vscodeMock";
+import { aConnection, aProfile, callAnswering, HOME_ENTRY, success } from "../support/ccuFakes";
+import { firstEventEmitter, givenProfiles } from "../support/vscodeAnswers";
 import type { Connection } from "../../src/connection";
 import type { Profile } from "../../src/profiles";
 
@@ -15,9 +15,7 @@ async function aConnectionTo(profile: Profile): Promise<Connection> {
 
 describe("ProfileTree", () => {
   test("the root has the setting's profiles", () => {
-    workspace.getConfiguration.mockReturnValue({
-      get: () => [{ name: "Home", url: "https://ccu.local", username: "Admin" }, "invalid"],
-    });
+    givenProfiles(HOME_ENTRY, "invalid");
 
     expect(new ProfileTree(() => ({ kind: "disconnected" })).getChildren()).toStrictEqual([aProfile()]);
   });
@@ -72,8 +70,7 @@ describe("ProfileTree", () => {
 
     tree.refresh();
 
-    const [emitter] = EventEmitter.mock.results;
-    assert(emitter?.type === "return");
-    expect([tree.onDidChangeTreeData, emitter.value.fire.mock.calls.length]).toStrictEqual([emitter.value.event, 1]);
+    const { event, fire } = firstEventEmitter();
+    expect([tree.onDidChangeTreeData, fire.mock.calls.length]).toStrictEqual([event, 1]);
   });
 });

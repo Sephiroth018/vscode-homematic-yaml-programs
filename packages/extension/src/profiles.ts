@@ -6,7 +6,7 @@ export interface Profile extends CcuAddress {
   readonly username: string;
 }
 
-interface ProfilesReading {
+export interface ProfilesReading {
   readonly profiles: readonly Profile[];
   /** Why entries of the setting were left out. */
   readonly problems: readonly string[];

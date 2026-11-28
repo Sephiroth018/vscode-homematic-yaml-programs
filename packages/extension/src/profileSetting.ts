@@ -1,14 +1,14 @@
 import { commands, ConfigurationTarget, window, workspace } from "vscode";
 import { ADD_PROFILE_COMMAND } from "./commandIds";
 import { readProfiles } from "./profiles";
-import type { Profile } from "./profiles";
+import type { Profile, ProfilesReading } from "./profiles";
 
 const SECTION = "homematicYamlPrograms";
 const KEY = "profiles";
 export const PROFILES_SETTING = `${SECTION}.${KEY}`;
 
 /** Reads the profiles from the setting, leaving out the entries that aren't valid. */
-export function readProfileSetting(): ReturnType<typeof readProfiles> {
+export function readProfileSetting(): ProfilesReading {
   return readProfiles(workspace.getConfiguration(SECTION).get(KEY));
 }
 

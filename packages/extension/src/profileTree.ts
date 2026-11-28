@@ -1,4 +1,5 @@
 import { EventEmitter, ThemeIcon, TreeItem, TreeItemCollapsibleState } from "vscode";
+import { profileConnectionState } from "./connection";
 import { readProfileSetting } from "./profileSetting";
 import type { Event, TreeDataProvider } from "vscode";
 import type { ConnectionState } from "./connection";
@@ -33,9 +34,7 @@ export class ProfileTree implements TreeDataProvider<Profile> {
   }
 
   getTreeItem(profile: Profile): TreeItem {
-    const state = this.#connectionState();
-    const stateKind =
-      state.kind !== "disconnected" && state.profile.name === profile.name ? state.kind : "disconnected";
+    const stateKind = profileConnectionState(this.#connectionState(), profile);
     const item = new TreeItem(profile.name, TreeItemCollapsibleState.None);
     item.description = profile.url;
     item.tooltip = `${profile.username} on ${profile.url}`;

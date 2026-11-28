@@ -1,14 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
 import { askForProfile } from "../../src/profileInput";
 import { aProfile } from "../support/ccuFakes";
+import { givenInputs } from "../support/vscodeAnswers";
 import { window } from "../support/vscodeMock";
 import type { InputBoxOptions } from "vscode";
 
 vi.mock("vscode", () => import("../support/vscodeMock"));
-
-function givenInputs(...inputs: readonly string[]): void {
-  inputs.forEach((input) => window.showInputBox.mockResolvedValueOnce(input));
-}
 
 function givenCertificateChoice(label: string): void {
   window.showQuickPick.mockImplementation((choices: readonly { readonly label: string }[]) =>

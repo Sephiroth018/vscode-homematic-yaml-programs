@@ -1,10 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
 import { updateProfileSetting } from "../../src/profileSetting";
+import { HOME_ENTRY } from "../support/ccuFakes";
 import { ConfigurationTarget, workspace } from "../support/vscodeMock";
 
 vi.mock("vscode", () => import("../support/vscodeMock"));
-
-const HOME_ENTRY = { name: "Home", url: "https://ccu.local", username: "Admin" };
 
 /** Returns the configuration's mocked update, with the setting's values in the user and the workspace settings. */
 function givenSettingValues(values: { readonly globalValue?: unknown; readonly workspaceValue?: unknown }) {

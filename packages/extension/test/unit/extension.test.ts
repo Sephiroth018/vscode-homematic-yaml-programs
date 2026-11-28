@@ -1,8 +1,9 @@
 import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DEACTIVATE_LIMIT_MS, Extension } from "../../src/extension";
-import { aProfile, methodsCalled, success } from "../support/ccuFakes";
-import { commands, EventEmitter, window, workspace } from "../support/vscodeMock";
+import { aProfile, HOME_ENTRY, methodsCalled, success } from "../support/ccuFakes";
+import { firstEventEmitter, givenProfiles } from "../support/vscodeAnswers";
+import { commands, window, workspace } from "../support/vscodeMock";
 import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
 import type { Mock } from "vitest";
 import type { ExtensionContext } from "vscode";
@@ -27,11 +28,7 @@ function anExtensionContext(deleteSecret = vi.fn()): ExtensionContext {
 
 /** Returns the mocked fire of the profiles view's change event. */
 function profileViewChanges(): Mock {
-  const [emitter] = EventEmitter.mock.results;
-  if (emitter?.type !== "return") {
-    throw new Error("the profiles view has no change event");
-  }
-  return emitter.value.fire;
+  return firstEventEmitter().fire;
 }
 
 function registeredCommand(id: string): (...rest: readonly unknown[]) => Promise<void> {
@@ -53,9 +50,7 @@ describe("Extension", () => {
   beforeEach(() => {
     statusBarItem = { text: "", command: undefined, show: vi.fn(), dispose: vi.fn() };
     window.createStatusBarItem.mockReturnValue(statusBarItem);
-    workspace.getConfiguration.mockReturnValue({
-      get: () => [{ name: "Home", url: "https://ccu.local", username: "Admin" }],
-    });
+    givenProfiles(HOME_ENTRY);
     call = vi.fn<JsonRpcClient["call"]>().mockResolvedValue(success("abc"));
   });
 
