@@ -179,7 +179,8 @@ its diff touches as a checklist in its PR:
 
 - **Connect:** connecting to a profile without a stored password asks for it, connects, and the
   status bar shows the profile; the next connect doesn't ask.
-- **Wrong password:** a wrong password reports the refused login, and the next connect asks again.
+- **Wrong password:** a wrong password reports the refused login with "Enter Password" and
+  "Forget Password"; entering the right one connects and replaces the stored one.
 - **Self-signed certificate:** the `https` URL is rejected with the hint to accept the certificate,
   and connects once the profile accepts it.
 - **Disconnect:** clicking the status bar item while connected logs out and shows it disconnected.

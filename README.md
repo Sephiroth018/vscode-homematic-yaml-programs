@@ -34,7 +34,8 @@ workspace settings:
 
 - **Homematic: Connect to CCU** logs in to a profile's CCU. It asks for the password the first
   time and keeps it in VS Code's secret storage, not in the settings. While connected, the
-  extension renews the session; disconnecting or closing VS Code logs out.
+  extension renews the session; disconnecting or closing VS Code logs out. If the CCU refuses the
+  login, the stored password stays, and the error offers to enter it anew or to forget it.
 - **Homematic: Disconnect from CCU** logs out. The status bar shows the connection; clicking it
   connects or disconnects.
 - **Homematic: Forget CCU Password** deletes a profile's stored password.
@@ -100,7 +101,8 @@ den Arbeitsbereichseinstellungen:
 - **Homematic: Connect to CCU** meldet sich an der CCU eines Profils an. Beim ersten Mal fragt es
   nach dem Passwort und legt es im Secret Storage von VS Code ab, nicht in den Einstellungen.
   Solange die Verbindung besteht, erneuert die Erweiterung die Sitzung; Trennen oder Schließen von
-  VS Code meldet ab.
+  VS Code meldet ab. Lehnt die CCU die Anmeldung ab, bleibt das gespeicherte Passwort erhalten,
+  und die Fehlermeldung bietet an, es neu einzugeben oder zu vergessen.
 - **Homematic: Disconnect from CCU** meldet ab. Die Statusleiste zeigt die Verbindung; ein Klick
   darauf verbindet oder trennt.
 - **Homematic: Forget CCU Password** löscht das gespeicherte Passwort eines Profils.

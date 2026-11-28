@@ -9,6 +9,9 @@ export const CONNECT_COMMAND = "homematicYamlPrograms.connect";
 export const DISCONNECT_COMMAND = "homematicYamlPrograms.disconnect";
 export const FORGET_PASSWORD_COMMAND = "homematicYamlPrograms.forgetPassword";
 
+const ENTER_PASSWORD_CHOICE = "Enter Password";
+const FORGET_PASSWORD_CHOICE = "Forget Password";
+
 export interface CommandContext {
   readonly connection: Connection;
   readonly secrets: Pick<SecretStorage, "get" | "store" | "delete">;
@@ -30,40 +33,63 @@ export async function connectToProfile(context: CommandContext, profile: Profile
     return;
   }
   await disconnectFromCcu(context);
-  const key = passwordKey(profile);
-  const storedPassword = await secrets.get(key);
-  const password =
-    storedPassword ??
-    (await window.showInputBox({
-      title: `Connect to ${profile.name}`,
-      prompt: `Password of ${profile.username}`,
-      password: true,
-      ignoreFocusOut: true,
-    }));
-  if (password === undefined) {
-    return;
+  const password = (await secrets.get(passwordKey(profile))) ?? (await askForPassword(profile));
+  if (password !== undefined) {
+    await logIn(context, profile, password);
   }
-  const result = await connection.connect(profile, password);
+}
+
+async function askForPassword(profile: Profile): Promise<string | undefined> {
+  return window.showInputBox({
+    title: `Connect to ${profile.name}`,
+    prompt: `Password of ${profile.username}`,
+    password: true,
+    ignoreFocusOut: true,
+  });
+}
+
+/** Connects with the password and stores it once the CCU accepts it. */
+async function logIn(context: CommandContext, profile: Profile, password: string): Promise<void> {
+  const result = await context.connection.connect(profile, password);
   switch (result.kind) {
     case "busy":
       // Another connect got there while this one asked for the password.
       void window.showInformationMessage(`Already connected or connecting to ${result.profile.name}.`);
       return;
     case "loggedIn":
-      await secrets.store(key, password);
+      await context.secrets.store(passwordKey(profile), password);
       return;
     case "refused":
-      // The CCU's refusal doesn't tell a wrong password from too many sessions, so the user is asked again.
-      await secrets.delete(key);
-      void window.showErrorMessage(
-        `${profile.name} refused the login: ${result.message}. Connect again to enter the password.`,
-      );
+      await offerPasswordChoices(context, profile, result.message);
       return;
     case "unreachable":
     case "certificateRejected":
     case "rpcError":
     case "invalidResponse":
       void window.showErrorMessage(`Connecting to ${profile.name} failed: ${describeFailure(result)}.`);
+  }
+}
+
+/** Reports a refused login and offers to enter the password anew or to forget it. */
+async function offerPasswordChoices(context: CommandContext, profile: Profile, message: string): Promise<void> {
+  // The CCU's refusal doesn't tell a wrong password from too many sessions, so the stored password stays.
+  const choice = await window.showErrorMessage(
+    `${profile.name} refused the login: ${message}.`,
+    ENTER_PASSWORD_CHOICE,
+    FORGET_PASSWORD_CHOICE,
+  );
+  switch (choice) {
+    case undefined:
+      return;
+    case ENTER_PASSWORD_CHOICE: {
+      const password = await askForPassword(profile);
+      if (password !== undefined) {
+        await logIn(context, profile, password);
+      }
+      return;
+    }
+    case FORGET_PASSWORD_CHOICE:
+      await forgetProfilePassword(context, profile);
   }
 }
 
@@ -91,9 +117,13 @@ export async function disconnectFromCcu(context: CommandContext): Promise<void> 
 export async function forgetPassword(context: CommandContext): Promise<void> {
   const profile = await pickProfile("CCU whose password to forget");
   if (profile !== undefined) {
-    await context.secrets.delete(passwordKey(profile));
-    void window.showInformationMessage(`Forgot the password of ${profile.username} on ${profile.name}.`);
+    await forgetProfilePassword(context, profile);
   }
+}
+
+async function forgetProfilePassword(context: CommandContext, profile: Profile): Promise<void> {
+  await context.secrets.delete(passwordKey(profile));
+  void window.showInformationMessage(`Forgot the password of ${profile.username} on ${profile.name}.`);
 }
 
 export function describeFailure(failure: JsonRpcCallFailure): string {

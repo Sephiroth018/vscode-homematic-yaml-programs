@@ -105,16 +105,50 @@ describe("connectToCcu", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
-  test("a refused login deletes the stored password and reports the refusal", async () => {
+  test("a refused login keeps the stored password and offers to enter or forget it", async () => {
     givenProfiles([PROFILE_ENTRY]);
     const context = aCommandContext(callAnswering(rpcError(501, "invalid credentials")), "old");
 
     await connectToCcu(context);
 
     expect([vi.mocked(context.secrets.delete).mock.calls, window.showErrorMessage.mock.calls]).toStrictEqual([
-      [[passwordKey(aProfile())]],
-      [["Home refused the login: invalid credentials. Connect again to enter the password."]],
+      [],
+      [["Home refused the login: invalid credentials.", "Enter Password", "Forget Password"]],
     ]);
+  });
+
+  test("entering the password after a refusal connects and stores it", async () => {
+    givenProfiles([PROFILE_ENTRY]);
+    window.showErrorMessage.mockResolvedValueOnce("Enter Password");
+    window.showInputBox.mockResolvedValue("new");
+    const context = aCommandContext(callAnswering(rpcError(501, "invalid credentials"), success("abc")), "old");
+
+    await connectToCcu(context);
+
+    expect([context.connection.state.kind, vi.mocked(context.secrets.store).mock.calls]).toStrictEqual([
+      "connected",
+      [[passwordKey(aProfile()), "new"]],
+    ]);
+  });
+
+  test("cancelling the password entered after a refusal calls nothing more", async () => {
+    givenProfiles([PROFILE_ENTRY]);
+    window.showErrorMessage.mockResolvedValueOnce("Enter Password");
+    const call = callAnswering(rpcError(501, "invalid credentials"));
+
+    await connectToCcu(aCommandContext(call, "old"));
+
+    expect(call).toHaveBeenCalledOnce();
+  });
+
+  test("forgetting the password after a refusal deletes it", async () => {
+    givenProfiles([PROFILE_ENTRY]);
+    window.showErrorMessage.mockResolvedValueOnce("Forget Password");
+    const context = aCommandContext(callAnswering(rpcError(501, "invalid credentials")), "old");
+
+    await connectToCcu(context);
+
+    expect(context.secrets.delete).toHaveBeenCalledWith(passwordKey(aProfile()));
   });
 
   test("a failed login reports why", async () => {
