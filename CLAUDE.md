@@ -36,14 +36,18 @@ this file.
 - **npm's own commands** (`npm install`, `npm uninstall`, `npm init -w`) are the ones "Hygiene"
   lets change files. Dependencies are `^` ranges.
 - **TypeScript is the type checker only** (`tsc --build`). `tsconfig.base.json` holds the compiler
-  options every package's `tsconfig.json` extends; the root `tsconfig.json` covers the root's own
-  configuration files and references each package. A package it doesn't reference isn't
-  type-checked, so the reference is added together with the package, and a package that imports
-  another references it too. A referenced project has to emit, so each package is `composite`
-  and emits only declarations, into its git-ignored `out/tsc/`; the root emits nothing.
+  options; every package's `tsconfig.json` extends `tsconfig.package.json`, which adds what a
+  package needs, and the root `tsconfig.json` covers the root's own configuration files and
+  references each package. A package it doesn't reference isn't type-checked, so the reference is
+  added together with the package, and a package that imports another references it too. A
+  referenced project has to emit, so each package is `composite` and emits only declarations,
+  into its git-ignored `out/tsc/`; the root emits nothing.
 - **TypeScript stays at 6.0** (`~6.0.3`) although 7 is stable, because `typescript-eslint` doesn't
   support 7 yet. This is an exception to "Latest stable version only"; it ends when
   `typescript-eslint` supports 7. `@types/node` isn't one: it follows the minimum Node version.
+- **`@types/vscode` matches the minimum VS Code version**, the extension's `engines.vscode`, and
+  is pinned with `~` so the code uses no API that version lacks. Both change together, by
+  decision.
 - **Prettier is the formatter**, for every file type it knows, Markdown, JSON and YAML included.
   Its rules are in `.prettierrc.json`, plus the indentation and line endings it reads from
   `.editorconfig`.
@@ -51,8 +55,10 @@ this file.
   `typescript-eslint`'s strict and stylistic type-checked presets, `eslint-plugin-import-x` (import
   order, cycles), `eslint-plugin-n` (Node), `@vitest/eslint-plugin` (tests) and `@eslint/json`.
 - **Vitest is the test framework**, configured in `vitest.config.ts`.
-- **esbuild is the bundler**, `@vscode/vsce` packages the extension and `@vscode/test-electron`
-  runs tests inside VS Code. None is installed yet: each is added with the package that needs it.
+- **esbuild is the bundler:** the extension's `build` script bundles it, `core` included, as
+  CommonJS into `dist/extension.cjs`, the manifest's `main`. `@vscode/vsce` packages the extension
+  and `@vscode/test-electron` runs tests inside VS Code; neither is installed yet, each is added
+  with what first needs it.
 - **CI (GitHub Actions)** runs the steps of `npm run check` (see "Verification").
 
 ## TypeScript testing
@@ -71,6 +77,9 @@ this file.
   `vi.spyOn`, `vi.useFakeTimers`, `vi.stubGlobal`). The configuration restores mocks and stubs
   after each test; a test that fakes timers restores them in `afterEach`. `vi.mock` of a whole
   module only at a boundary.
+- **The VS Code API is a boundary:** no `vscode` module exists outside VS Code, so the
+  extension's tests replace it with `vi.mock("vscode")` and the `vi.fn` members in
+  `test/support/vscodeMock.ts`, which holds only what the extension uses.
 - **Coverage is measured by `@vitest/coverage-v8`.** The thresholds are set in `vitest.config.ts`,
   so every `npm run test` enforces them, CI's included.
 
@@ -128,6 +137,16 @@ what needs judgment.
   for a bug or a broken invariant, always with an `Error` object.
 - **Doc comments are TSDoc and link symbols with `{@link}`**; `//` comments use the plain name.
 
+## Glossary
+
+- **Profile:** a CCU to connect to, with its name, URL, username and whether it accepts a
+  self-signed certificate (the setting `homematicYamlPrograms.profiles`). Its password is in the
+  secret storage.
+- **Session:** a login on a CCU, identified by the session ID `Session.login` returns, renewed
+  while connected and logged out on disconnect.
+- **Connection:** the extension's one connection to a CCU at a time: disconnected, connecting or
+  connected with a session.
+
 ## Test CCU
 
 A non-production OpenCCU in a container (`test-ccu/`, Docker Desktop on Windows), with system
@@ -152,7 +171,18 @@ run it.
 3. `npm run lint`: ESLint reports nothing, warnings included.
 4. `npm run test`: all tests pass with coverage at or above the thresholds.
 
-There are no manual checks yet. They're defined here once the extension can run in VS Code.
+The manual checks run in the Extension Development Host ("Run Extension" in VS Code's Run and
+Debug view), against the test CCU with a profile for each of its URLs. A change lists those that
+its diff touches as a checklist in its PR:
+
+- **Connect:** connecting to a profile without a stored password asks for it, connects, and the
+  status bar shows the profile; the next connect doesn't ask.
+- **Wrong password:** a wrong password reports the refused login, and the next connect asks again.
+- **Self-signed certificate:** the `https` URL is rejected with the hint to accept the certificate,
+  and connects once the profile accepts it.
+- **Disconnect:** clicking the status bar item while connected logs out and shows it disconnected.
+- **Lost session:** after `npm run ccu:down` while connected, the next renewal (within five
+  minutes) reports the lost connection and offers to reconnect.
 
 ## Versioning
 
