@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CcuSession, RENEW_INTERVAL_MS, SystemScheduler } from "../../src/ccu/ccuSession";
+import { CcuSession, RENEW_INTERVAL_MS } from "../../src/ccu/ccuSession";
 import { HttpJsonRpcClient } from "../../src/ccu/jsonRpcClient";
 import { sessionParams } from "../../src/ccu/jsonRpcWire";
+import { SystemScheduler } from "../../src/systemScheduler";
 import { errorAnswer, resultAnswer } from "../support/jsonRpcAnswers";
 import type { LoginResult, SessionOptions } from "../../src/ccu/ccuSession";
 import type { HttpTransport } from "../../src/ccu/jsonRpcClient";

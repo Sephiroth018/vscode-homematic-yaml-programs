@@ -1,4 +1,5 @@
 import { sessionParams } from "./jsonRpcWire";
+import type { Scheduler } from "../systemScheduler";
 import type { JsonRpcCallFailure, JsonRpcClient } from "./jsonRpcClient";
 
 /** How often a session is renewed: the CCU ends one after 900 s without a request (`session_timeout`). */
@@ -6,22 +7,6 @@ export const RENEW_INTERVAL_MS = 300_000;
 
 /** The error code of `Session.login` for wrong credentials, and also for too many open sessions. */
 const LOGIN_REFUSED_CODE = 501;
-
-/** Calls a function repeatedly, standing in for the clock. */
-export interface Scheduler {
-  /** Calls `callback` every `intervalMs` until the returned function is called. */
-  repeat(callback: () => void, intervalMs: number): () => void;
-}
-
-/** Schedules with the system clock. */
-export class SystemScheduler implements Scheduler {
-  repeat(callback: () => void, intervalMs: number): () => void {
-    const timer = setInterval(callback, intervalMs);
-    return () => {
-      clearInterval(timer);
-    };
-  }
-}
 
 interface Credentials {
   readonly username: string;
