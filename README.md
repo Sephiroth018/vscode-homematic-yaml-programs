@@ -33,6 +33,15 @@ npm run check   # format check, type check, lint and tests, as CI runs them
 npm run format  # format all files
 ```
 
+A test CCU to develop against runs in a container; [test-ccu/README.md](test-ccu/README.md)
+describes its setup:
+
+```sh
+npm run ccu:up    # start the test CCU
+npm run ccu:seed  # create its system variables and devices
+npm run ccu:down  # stop it
+```
+
 ## Deutsch
 
 Eine VS-Code-Erweiterung, mit der sich die Programme einer Homematic CCU als YAML-Dateien
@@ -63,6 +72,15 @@ oder neuer:
 npm ci          # Werkzeuge installieren
 npm run check   # Formatprüfung, Typprüfung, Lint und Tests, wie sie die CI ausführt
 npm run format  # alle Dateien formatieren
+```
+
+Eine Test-CCU für die Entwicklung läuft in einem Container; [test-ccu/README.md](test-ccu/README.md)
+beschreibt ihre Einrichtung (auf Englisch):
+
+```sh
+npm run ccu:up    # Test-CCU starten
+npm run ccu:seed  # ihre Systemvariablen und Geräte anlegen
+npm run ccu:down  # Test-CCU stoppen
 ```
 
 ## AI disclaimer
