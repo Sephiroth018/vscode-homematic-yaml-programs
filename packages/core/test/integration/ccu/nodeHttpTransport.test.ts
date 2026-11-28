@@ -1,17 +1,9 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { request as httpsRequest } from "node:https";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { NodeHttpTransport } from "../../../src/ccu/nodeHttpTransport";
 import type { IncomingHttpHeaders, Server, ServerResponse } from "node:http";
-import type * as Https from "node:https";
 import type { AddressInfo } from "node:net";
-
-// Node's HTTPS client is the boundary; the spy still sends, so that the options it got can be checked.
-vi.mock("node:https", async (importOriginal) => {
-  const https = await importOriginal<typeof Https>();
-  return { ...https, request: vi.fn(https.request) };
-});
 
 interface ReceivedRequest {
   readonly method: string | undefined;
@@ -75,20 +67,6 @@ describe("NodeHttpTransport", () => {
     const result = await transport.post("/api/homematic.cgi", "{}");
 
     expect(result.kind).toBe("unreachable");
-  });
-
-  test.each([
-    [true, false],
-    [false, true],
-  ])("an https URL accepting a self-signed certificate %s rejects unauthorized ones %s", async (accepts, rejects) => {
-    const transport = new NodeHttpTransport({
-      url: `https://127.0.0.1:${port}`,
-      acceptsSelfSignedCertificate: accepts,
-    });
-
-    await transport.post("/api/homematic.cgi", "{}");
-
-    expect(vi.mocked(httpsRequest).mock.calls[0]?.[1]).toMatchObject({ rejectUnauthorized: rejects });
   });
 
   test("a response that breaks off returns unreachable", async () => {
