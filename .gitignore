@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out/
+*.tsbuildinfo
+*.vsix
+
+# Test output
+coverage/
+.vscode-test/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db

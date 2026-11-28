@@ -1,0 +1,14 @@
+{
+  "name": "vscode-homematic-yaml-programs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VS Code extension for editing Homematic CCU programs as YAML",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sephiroth018/vscode-homematic-yaml-programs.git"
+  },
+  "workspaces": [
+    "packages/*"
+  ]
+}
