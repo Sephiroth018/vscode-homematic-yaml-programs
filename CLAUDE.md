@@ -95,21 +95,32 @@ what needs judgment.
 - **A package exports through its `index.ts`**, the only entry in its `package.json` `exports`, so
   nothing imports another package's inner modules. Inside a package, a module exports only what
   another module or its test uses.
+- **Functions and plain data by default.** A class only for state with a lifecycle (a connection,
+  the language server); the model is plain objects, so it can be written to a file and read back.
 - **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
   `const` bindings.
+- **No mutable module-level state, and boundaries are passed in:** the CCU client, the file system
+  and the clock are interfaces handed to the code that uses them, never imported singletons.
 - **A choice is a discriminated union**, one member per case, with a literal `kind` property. A
   `switch` over it lists every member and has no `default` (the linter enforces both), so a new
   member is reported everywhere it has to be handled.
-- **String literal unions, not enums.**
+- **String literal unions, not enums.** Where the members are also needed at runtime (a schema, a
+  validator), they're one `as const` array and the type is derived from it
+  (`const TRIGGER_MODES = [...] as const`, `type TriggerMode = (typeof TRIGGER_MODES)[number]`),
+  never a second list.
 - **`unknown` at boundaries, never `any`:** what comes from outside (parsed YAML or JSON, a CCU
   response) is `unknown` until it's validated into a type.
-- **`undefined` means absent.** `null` only where an external format has it; `== null` checks for
-  both.
+- **`undefined` means absent.** A property that can be absent is optional (`name?: string`) and is
+  left out, never set to `undefined`; `name: string | undefined` only where the key must be
+  present. `null` only where an external format has it; `== null` checks for both.
 - **No escape hatches** (`any`, an `as` cast, a non-null `!`, `@ts-expect-error`, an
-  `eslint-disable` comment) without a narrow reason stated in a comment next to it. `as const` and
-  `satisfies` aren't escape hatches.
+  `eslint-disable` comment) without a narrow reason stated in a comment next to it. Narrow with a
+  type guard or an assertion function rather than an `as` cast. `as const` and `satisfies` aren't
+  escape hatches.
 - **Async all the way:** `async` functions and `await`, not `.then` chains.
-- **A failure that callers tell apart is its own `Error` subclass.**
+- **An expected failure is a return value, not an exception:** invalid input, an unknown channel
+  or a refused login comes back as diagnostics or as a member of a discriminated union. `throw` is
+  for a bug or a broken invariant, always with an `Error` object.
 - **Doc comments are TSDoc and link symbols with `{@link}`**; `//` comments use the plain name.
 
 ## Verification
