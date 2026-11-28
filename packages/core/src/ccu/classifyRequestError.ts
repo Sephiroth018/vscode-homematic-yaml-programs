@@ -1,4 +1,4 @@
-import type { HttpPostResult } from "./jsonRpcClient";
+import type { NoResponse } from "./jsonRpcClient";
 
 // The OpenSSL error codes Node reports for a server certificate it doesn't trust.
 const CERTIFICATE_ERROR_CODES = [
@@ -11,8 +11,8 @@ const CERTIFICATE_ERROR_CODES = [
   "ERR_TLS_CERT_ALTNAME_INVALID",
 ];
 
-/** Returns why a request that failed with the error got no response. */
-export function noResponseFor(error: NodeJS.ErrnoException): HttpPostResult {
+/** Returns why a request that Node's HTTP client failed with the error got no response. */
+export function classifyRequestError(error: NodeJS.ErrnoException): NoResponse {
   return error.code !== undefined && CERTIFICATE_ERROR_CODES.includes(error.code)
     ? { kind: "certificateRejected", message: error.message }
     : { kind: "unreachable", message: error.message };

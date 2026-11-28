@@ -9,7 +9,7 @@ export interface HttpTransport {
 export type HttpPostResult = { readonly kind: "response"; readonly status: number; readonly body: string } | NoResponse;
 
 /** Why a request got no HTTP response. */
-type NoResponse =
+export type NoResponse =
   | { readonly kind: "unreachable"; readonly message: string }
   | { readonly kind: "certificateRejected"; readonly message: string };
 

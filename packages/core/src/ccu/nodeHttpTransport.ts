@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { text } from "node:stream/consumers";
-import { noResponseFor } from "./classifyRequestError";
+import { classifyRequestError } from "./classifyRequestError";
 import type { IncomingMessage } from "node:http";
 import type { RequestOptions } from "node:https";
 import type { HttpPostResult, HttpTransport } from "./jsonRpcClient";
@@ -44,7 +44,7 @@ export class NodeHttpTransport implements HttpTransport {
       // The error of an abort depends on how far the response got, so the deadline tells.
       return deadline.aborted
         ? { kind: "unreachable", message: `no answer within ${REQUEST_TIMEOUT_MS} ms` }
-        : noResponseFor(error);
+        : classifyRequestError(error);
     }
   }
 
