@@ -1,0 +1,91 @@
+! Creates the test CCU's system variables, room and function. Objects that already exist are kept
+! as they are, so the script can run again.
+
+object systemVariables = dom.GetObject(ID_SYSTEM_VARIABLES);
+object rooms = dom.GetObject(ID_ROOMS);
+object functions = dom.GetObject(ID_FUNCTIONS);
+object created;
+
+if (!systemVariables.Get("Test logic")) {
+  created = dom.CreateObject(OT_VARDP);
+  created.Name("Test logic");
+  systemVariables.Add(created.ID());
+  created.DPInfo("Logic value for tests");
+  created.ValueType(ivtBinary);
+  created.ValueSubType(istBool);
+  created.ValueName0("off");
+  created.ValueName1("on");
+  created.State(false);
+  WriteLine("created system variable Test logic");
+}
+
+if (!systemVariables.Get("Test value list")) {
+  created = dom.CreateObject(OT_VARDP);
+  created.Name("Test value list");
+  systemVariables.Add(created.ID());
+  created.DPInfo("Value list for tests");
+  created.ValueType(ivtInteger);
+  created.ValueSubType(istEnum);
+  created.ValueList("absent;present;asleep");
+  created.State(0);
+  WriteLine("created system variable Test value list");
+}
+
+if (!systemVariables.Get("Test number")) {
+  created = dom.CreateObject(OT_VARDP);
+  created.Name("Test number");
+  systemVariables.Add(created.ID());
+  created.DPInfo("Number for tests");
+  created.ValueType(ivtFloat);
+  created.ValueSubType(istGeneric);
+  created.ValueMin(0);
+  created.ValueMax(100);
+  created.ValueUnit("%");
+  created.State(21.5);
+  WriteLine("created system variable Test number");
+}
+
+if (!systemVariables.Get("Test string")) {
+  created = dom.CreateObject(OT_VARDP);
+  created.Name("Test string");
+  systemVariables.Add(created.ID());
+  created.DPInfo("String for tests");
+  created.ValueType(ivtString);
+  created.ValueSubType(istChar8859);
+  created.State("initial");
+  WriteLine("created system variable Test string");
+}
+
+if (!systemVariables.Get("Test alarm")) {
+  created = dom.CreateObject(OT_ALARMDP);
+  created.Name("Test alarm");
+  systemVariables.Add(created.ID());
+  created.DPInfo("Alarm for tests");
+  created.ValueType(ivtBinary);
+  created.ValueSubType(istAlarm);
+  created.ValueName0("not triggered");
+  created.ValueName1("triggered");
+  created.AlType(atSystem);
+  created.AlArm(true);
+  created.State(false);
+  WriteLine("created system variable Test alarm");
+}
+
+if (!rooms.Get("Test room")) {
+  created = dom.CreateObject(OT_ENUM);
+  created.Name("Test room");
+  created.EnumType(etRoom);
+  rooms.Add(created.ID());
+  WriteLine("created room Test room");
+}
+
+if (!functions.Get("Test function")) {
+  created = dom.CreateObject(OT_ENUM);
+  created.Name("Test function");
+  created.EnumType(etFunction);
+  functions.Add(created.ID());
+  WriteLine("created function Test function");
+}
+
+! ReGa otherwise writes its objects to disk only when it shuts down.
+system.Save();

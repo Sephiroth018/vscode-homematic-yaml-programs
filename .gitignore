@@ -18,6 +18,7 @@ npm-debug.log*
 # Environment and local settings
 .env
 .env.*
+!.env.example
 .claude/settings.local.json
 
 # OS files
