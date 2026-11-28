@@ -84,8 +84,8 @@ export default defineConfig(
         { selector: "typeLike", format: ["PascalCase"] },
         { selector: "interface", format: ["PascalCase"], custom: { regex: "^I[A-Z]", match: false } },
         { selector: "import", format: ["camelCase", "PascalCase"] },
-        // A quoted key is an external system's spelling.
-        { selector: ["objectLiteralProperty", "typeProperty"], modifiers: ["requiresQuotes"], format: null },
+        // A property can mirror an external format's key, which keeps its spelling.
+        { selector: ["objectLiteralProperty", "typeProperty"], format: null },
       ],
     },
   },
@@ -116,7 +116,7 @@ export default defineConfig(
     extends: ["json/recommended"],
   },
   {
-    files: ["**/tsconfig.json", "**/tsconfig.*.json"],
+    files: ["**/tsconfig.json", "**/tsconfig.*.json", ".vscode/*.json"],
     language: "json/jsonc",
   },
 

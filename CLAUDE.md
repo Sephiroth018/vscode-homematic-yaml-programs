@@ -37,10 +37,11 @@ this file.
   lets change files. Dependencies are `^` ranges.
 - **TypeScript is the type checker only** (`tsc --build`, nothing emitted). `tsconfig.base.json`
   holds the compiler options every package's `tsconfig.json` extends; the root `tsconfig.json`
-  covers the root's own configuration files and references each package.
+  covers the root's own configuration files and references each package. A package it doesn't
+  reference isn't type-checked, so the reference is added together with the package.
 - **TypeScript stays at 6.0** (`~6.0.3`) although 7 is stable, because `typescript-eslint` doesn't
-  support 7 yet. This is the one exception to "Latest stable version only"; it ends when
-  `typescript-eslint` supports 7.
+  support 7 yet. This is an exception to "Latest stable version only"; it ends when
+  `typescript-eslint` supports 7. `@types/node` isn't one: it follows the minimum Node version.
 - **Prettier is the formatter**, for every file type it knows, Markdown, JSON and YAML included.
   Its rules are in `.prettierrc.json`, plus the indentation and line endings it reads from
   `.editorconfig`.
@@ -78,8 +79,9 @@ The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casi
 - **`UPPER_SNAKE_CASE` only for a module-level constant that never changes**, not for every
   module-level `const`.
 - **`_` prefix only for a parameter deliberately ignored**, never for one that's used.
-- **A quoted property key is an external system's spelling** and is exempt from the casing rule
-  (see "External names stay in their own world").
+- **Properties are `camelCase` too, except a key that mirrors an external format**, which keeps
+  that format's spelling (see "External names stay in their own world"). The linter doesn't check
+  property names, since it can't tell the two apart.
 
 ## TypeScript conventions
 
