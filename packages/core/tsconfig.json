@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // A project another one references has to emit; declarations are all it emits.
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "out/tsc"
+  },
+  "include": ["src", "test"]
+}

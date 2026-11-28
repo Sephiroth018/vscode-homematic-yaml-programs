@@ -8,6 +8,19 @@ import tseslint from "typescript-eslint";
 
 const TS_FILES = ["**/*.ts"];
 const CONFIG_FILES = ["*.config.ts", "*.config.mjs"];
+// The modules that declare an external format's types, and their tests.
+const WIRE_FILES = ["packages/*/src/**/*Wire.ts", "packages/*/test/**/*Wire.test.ts"];
+
+const NAMING_CONVENTION = [
+  { selector: "default", format: ["camelCase"] },
+  { selector: "variable", modifiers: ["const", "global"], format: ["camelCase", "UPPER_CASE"] },
+  { selector: "parameter", format: ["camelCase"], leadingUnderscore: "allow" },
+  { selector: "typeLike", format: ["PascalCase"] },
+  { selector: "interface", format: ["PascalCase"], custom: { regex: "^I[A-Z]", match: false } },
+  { selector: "import", format: ["camelCase", "PascalCase"] },
+  // A key that needs quotes, such as an HTTP header's name, can't be camelCase.
+  { selector: ["objectLiteralProperty", "typeProperty"], modifiers: ["requiresQuotes"], format: null },
+];
 
 export default defineConfig(
   globalIgnores(["**/dist/", "**/out/", "**/coverage/", "**/.vscode-test/", ".claude/", "package-lock.json"]),
@@ -76,15 +89,16 @@ export default defineConfig(
       "@typescript-eslint/prefer-destructuring": ["error", { object: true, array: false }],
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true, allowBoolean: true }],
       "@typescript-eslint/switch-exhaustiveness-check": ["error", { allowDefaultCaseForExhaustiveSwitch: false }],
+      "@typescript-eslint/naming-convention": ["error", ...NAMING_CONVENTION],
+    },
+  },
+  // There, a property mirrors an external format's key, which keeps its spelling.
+  {
+    files: WIRE_FILES,
+    rules: {
       "@typescript-eslint/naming-convention": [
         "error",
-        { selector: "default", format: ["camelCase"] },
-        { selector: "variable", modifiers: ["const", "global"], format: ["camelCase", "UPPER_CASE"] },
-        { selector: "parameter", format: ["camelCase"], leadingUnderscore: "allow" },
-        { selector: "typeLike", format: ["PascalCase"] },
-        { selector: "interface", format: ["PascalCase"], custom: { regex: "^I[A-Z]", match: false } },
-        { selector: "import", format: ["camelCase", "PascalCase"] },
-        // A property can mirror an external format's key, which keeps its spelling.
+        ...NAMING_CONVENTION,
         { selector: ["objectLiteralProperty", "typeProperty"], format: null },
       ],
     },

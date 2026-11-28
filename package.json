@@ -20,7 +20,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --build",
     "lint": "eslint . --max-warnings 0",
-    "test": "vitest run --coverage --passWithNoTests",
+    "test": "vitest run --coverage",
     "ccu:up": "docker compose --file test-ccu/compose.yaml up --detach --wait",
     "ccu:down": "docker compose --file test-ccu/compose.yaml down",
     "ccu:seed": "docker compose --file test-ccu/compose.yaml exec ccu sh /seed/seed.sh",

@@ -35,10 +35,12 @@ this file.
   and the `package-lock.json` are at the root. Node 24 or later.
 - **npm's own commands** (`npm install`, `npm uninstall`, `npm init -w`) are the ones "Hygiene"
   lets change files. Dependencies are `^` ranges.
-- **TypeScript is the type checker only** (`tsc --build`, nothing emitted). `tsconfig.base.json`
-  holds the compiler options every package's `tsconfig.json` extends; the root `tsconfig.json`
-  covers the root's own configuration files and references each package. A package it doesn't
-  reference isn't type-checked, so the reference is added together with the package.
+- **TypeScript is the type checker only** (`tsc --build`). `tsconfig.base.json` holds the compiler
+  options every package's `tsconfig.json` extends; the root `tsconfig.json` covers the root's own
+  configuration files and references each package. A package it doesn't reference isn't
+  type-checked, so the reference is added together with the package, and a package that imports
+  another references it too. A referenced project has to emit, so each package is `composite`
+  and emits only declarations, into its git-ignored `out/tsc/`; the root emits nothing.
 - **TypeScript stays at 6.0** (`~6.0.3`) although 7 is stable, because `typescript-eslint` doesn't
   support 7 yet. This is an exception to "Latest stable version only"; it ends when
   `typescript-eslint` supports 7. `@types/node` isn't one: it follows the minimum Node version.
@@ -84,8 +86,10 @@ The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casi
   function.
 - **`_` prefix only for a parameter deliberately ignored**, never for one that's used.
 - **Properties are `camelCase` too, except a key that mirrors an external format**, which keeps
-  that format's spelling (see "External names stay in their own world"). The linter doesn't check
-  property names, since it can't tell the two apart.
+  that format's spelling (see "External names stay in their own world"). Such keys appear only in
+  the modules that declare the format's types, named `*Wire.ts` (`jsonRpcWire.ts`), which map
+  them to our model so no other code sees them. The linter checks property names everywhere else,
+  except keys that need quotes (an HTTP header's name).
 
 ## TypeScript conventions
 
