@@ -63,10 +63,26 @@ this file.
 
 ## TypeScript testing
 
-- **Each package's tests are in its `test/` folder, which mirrors `src/`:** a module's test has the
-  module's path and name (`src/model/programModel.ts`, `test/model/programModel.test.ts`). No test
-  file is in `src/`. Moving or renaming a module moves its test in the same commit.
-- **Test-only files are in `test/support/`:** the typed builders and the fixture files.
+- **Three test levels, each a Vitest project in `vitest.config.ts` and a folder of each package's
+  `test/`:**
+  - **Unit** (`test/unit/`): only our code is real; every boundary is a test double. The General
+    rule "no real time, randomness, network" holds here in full.
+  - **Integration** (`test/integration/`): one boundary is real, locally and deterministically:
+    a server on the loopback interface, a temporary directory. No other network.
+  - **End-to-end** (`test/e2e/`): the test CCU is real, running and seeded (see "Test CCU"), and
+    later VS Code itself. A test leaves no state on the CCU that a second run would trip over,
+    such as an open session.
+
+  `npm run test` runs unit and integration, which CI runs and coverage counts; `npm run test:e2e`
+  runs end-to-end, which CI can't. A test sits at the lowest level that can show its behaviour.
+  The General part's testing rules still say "no network" for every test; that it applies to unit
+  tests only belongs in `claude-instructions`.
+
+- **Each level's folder mirrors `src/`:** a module's test has the module's path and name
+  (`src/model/programModel.ts`, `test/unit/model/programModel.test.ts`). No test file is in
+  `src/`. Moving or renaming a module moves its tests in the same commit.
+- **Test-only files are in `test/support/`**, shared by the levels: the typed builders, the
+  fixture files and the test CCU's addresses.
 - **A test reaches internals through what the module exports**, imported by relative path; a
   package's `index.ts` decides what other packages see.
 - **`test`, never `it`**, in one `describe` per unit under test; parameterized tests are
@@ -163,7 +179,7 @@ A non-production OpenCCU in a container (`test-ccu/`, Docker Desktop on Windows)
 variables and CUxD devices but no radio hardware, so no HmIP or BidCos devices. `npm run ccu:up`
 starts it, `npm run ccu:seed` fills it and `npm run ccu:down` stops it; `test-ccu/README.md` has
 the setup, the addresses and what the seed creates. It listens on `127.0.0.1` only, and CI doesn't
-run it.
+run it; the end-to-end tests use it.
 
 - **Everything a test or a trial needs on the CCU goes into the seed** (`test-ccu/seed/`), never
   only into the running container, so an empty CCU can be rebuilt.
@@ -179,7 +195,10 @@ run it.
 1. `npm run format:check`: Prettier reports no unformatted file (`npm run format` fixes them).
 2. `npm run typecheck`: `tsc --build` reports no error.
 3. `npm run lint`: ESLint reports nothing, warnings included.
-4. `npm run test`: all tests pass with coverage at or above the thresholds.
+4. `npm run test`: the unit and integration tests pass with coverage at or above the thresholds.
+
+`npm run test:e2e` runs the end-to-end tests against the test CCU. A change that touches code they
+cover runs them before it's marked ready, and its PR says so.
 
 The manual checks run in the Extension Development Host ("Run Extension" in VS Code's Run and
 Debug view), against the test CCU with a profile for each of its URLs. A change lists those that

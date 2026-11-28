@@ -64,6 +64,7 @@ describes its setup:
 ```sh
 npm run ccu:up    # start the test CCU
 npm run ccu:seed  # create its system variables and devices
+npm run test:e2e  # run the end-to-end tests against it
 npm run ccu:down  # stop it
 ```
 
@@ -131,6 +132,7 @@ beschreibt ihre Einrichtung (auf Englisch):
 ```sh
 npm run ccu:up    # Test-CCU starten
 npm run ccu:seed  # ihre Systemvariablen und Geräte anlegen
+npm run test:e2e  # die End-to-End-Tests gegen sie ausführen
 npm run ccu:down  # Test-CCU stoppen
 ```
 
