@@ -30,10 +30,10 @@ log_in_as_admin() {
     sed -n 's/.*"result": *"\([^"]*\)".*/\1/p'
 }
 
-# Calls a JSON-RPC method that answers true, with the session and the given further parameters
-# (each starting with a comma), and stops the seed when it answers anything else.
+# Calls a JSON-RPC method that answers true, with the session and, when given, one more parameter
+# as its name and value, and stops the seed when it answers anything else.
 call_in_session() {
-  if ! call_json_rpc "{\"method\":\"$1\",\"params\":{\"_session_id_\":\"$session_id\"${2-}}}" | grep -q '"result": *true'; then
+  if ! call_json_rpc "{\"method\":\"$1\",\"params\":{\"_session_id_\":\"$session_id\"${2+,\"$2\":\"$3\"}}}" | grep -q '"result": *true'; then
     echo "$1 failed" >&2
     exit 1
   fi
@@ -85,9 +85,12 @@ session_id=$(log_in_as_admin "")
 if [ -n "$session_id" ]; then
   admin_id=$(echo 'Write(dom.GetObject(ID_USERS).Get("Admin").ID());' | run_hm_script)
   # ReGa sets a password only in the request the WebUI sends for it (saveUserPwd), not in a script.
-  send --data-binary "string action = 'saveUserPwd';integer userId = $admin_id;string pw = '$CCU_ADMIN_PASSWORD';" \
-    "http://127.0.0.1/esp/system.htm?sid=@$session_id@"
-  echo
+  if ! send --data-binary "string action = 'saveUserPwd';integer userId = $admin_id;string pw = '$CCU_ADMIN_PASSWORD';" \
+    "http://127.0.0.1/esp/system.htm?sid=@$session_id@" | grep -q "Password for user Admin set"; then
+    echo "setting the password of Admin failed" >&2
+    exit 1
+  fi
+  echo "set the password of Admin"
   # A new CCU logs every WebUI visitor in as Admin; the WebUI's password dialog switches that off.
   echo 'object users = dom.GetObject(ID_USERS); users.UsersDefaultLogin(dwcPC, 0); users.UsersDefaultLogin(dwcPDA, 0);' |
     run_hm_script
@@ -102,16 +105,17 @@ fi
 # The WebUI asks for these on the first login: the security level (with it the firewall) and the
 # confirmations of its security hint and install wizard.
 if [ ! -e /etc/config/firewallConfigured ]; then
-  call_in_session CCU.setSecurityLevel ',"level":"HIGH"'
-  call_in_session CCU.setFirewallConfigured
+  call_in_session CCU.setSecurityLevel level HIGH
   call_in_session CCU.setSecurityHint
   call_in_session CCU.setUserAckInstallWizard
+  # Last, because it creates the file this block is skipped for.
+  call_in_session CCU.setFirewallConfigured
   echo "answered the WebUI's first-login dialogs with security level HIGH"
 fi
 
-# Also asked for on the first login. It names the CCU's own rooms, functions and system variables.
+# Also asked for on the first login.
 if [ ! -e /etc/config/systemLanguage ]; then
-  call_in_session CCU.setSystemLanguage ',"lang":"de"'
+  call_in_session CCU.setSystemLanguage lang de
   echo "set the system language to de"
 fi
 
