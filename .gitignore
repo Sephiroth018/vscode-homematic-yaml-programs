@@ -21,6 +21,9 @@ npm-debug.log*
 !.env.example
 .claude/settings.local.json
 
+# Add-on archives for the test CCU, downloaded by hand
+test-ccu/addons/
+
 # OS files
 .DS_Store
 Thumbs.db

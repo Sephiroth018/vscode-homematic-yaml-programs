@@ -1,5 +1,5 @@
-! Creates the test CCU's system variables, room and function. Objects that already exist are kept
-! as they are, so the script can run again.
+! Creates the test CCU's system variables, room and function, and sets up its CUxD devices, which
+! exist by now. Objects that already exist are kept as they are, so the script can run again.
 
 object systemVariables = dom.GetObject(ID_SYSTEM_VARIABLES);
 object rooms = dom.GetObject(ID_ROOMS);
@@ -86,6 +86,26 @@ if (!functions.Get("Test function")) {
   functions.Add(created.ID());
   WriteLine("created function Test function");
 }
+
+! A new device waits in the WebUI's inbox until it and its channels are marked as configured
+! (setReadyConfig in the WebUI's devices.fn).
+string deviceId;
+string channelId;
+object device;
+foreach (deviceId, dom.GetObject(ID_DEVICES).EnumUsedIDs()) {
+  device = dom.GetObject(deviceId);
+  if (!device.ReadyConfig()) {
+    foreach (channelId, device.Channels().EnumUsedIDs()) {
+      dom.GetObject(channelId).ReadyConfig(true);
+    }
+    device.ReadyConfig(true, false);
+    WriteLine("took device " # device.Name() # " out of the inbox");
+  }
+}
+
+object switchChannel = dom.GetObject("Test switch:1");
+rooms.Get("Test room").Add(switchChannel.ID());
+functions.Get("Test function").Add(switchChannel.ID());
 
 ! ReGa otherwise writes its objects to disk only when it shuts down.
 system.Save();
