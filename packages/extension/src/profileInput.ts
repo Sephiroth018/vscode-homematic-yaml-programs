@@ -9,13 +9,15 @@ import type { Profile } from "./profiles";
 export async function askForProfile(profiles: readonly Profile[], current?: Profile): Promise<Profile | undefined> {
   const title = current === undefined ? "Add CCU Profile" : `Edit CCU Profile ${current.name}`;
   const otherNames = profiles.map(({ name }) => name).filter((name) => name !== current?.name);
-  const name = await window.showInputBox({
-    title,
-    prompt: "The profile's name",
-    value: current?.name ?? "",
-    ignoreFocusOut: true,
-    validateInput: (value) => nameProblem(value, otherNames),
-  });
+  const name = (
+    await window.showInputBox({
+      title,
+      prompt: "The profile's name",
+      value: current?.name ?? "",
+      ignoreFocusOut: true,
+      validateInput: (value) => nameProblem(value.trim(), otherNames),
+    })
+  )?.trim();
   if (name === undefined) {
     return undefined;
   }
@@ -31,13 +33,15 @@ export async function askForProfile(profiles: readonly Profile[], current?: Prof
   if (origin === undefined) {
     return undefined;
   }
-  const username = await window.showInputBox({
-    title,
-    prompt: "The CCU user to log in as",
-    value: current?.username ?? "",
-    ignoreFocusOut: true,
-    validateInput: (value) => (value === "" ? "Enter a username." : undefined),
-  });
+  const username = (
+    await window.showInputBox({
+      title,
+      prompt: "The CCU user to log in as",
+      value: current?.username ?? "",
+      ignoreFocusOut: true,
+      validateInput: (value) => (value.trim() === "" ? "Enter a username." : undefined),
+    })
+  )?.trim();
   if (username === undefined) {
     return undefined;
   }

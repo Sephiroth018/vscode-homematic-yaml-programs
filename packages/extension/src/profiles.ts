@@ -33,18 +33,20 @@ export function readProfiles(setting: unknown): ProfilesReading {
 }
 
 /**
- * Returns the setting's value with the profile's entry in place of the one named `replacedName`, or added at the end
- * when no entry has that name. Entries that aren't valid profiles stay as they are.
+ * Returns the setting's value with the profile's entry in place of the first one named `replacedName`, or added at the
+ * end without one. The other entries stay as they are, including those that aren't valid profiles.
  */
-export function withProfile(setting: unknown, profile: Profile, replacedName = profile.name): readonly unknown[] {
+export function withProfile(setting: unknown, profile: Profile, replacedName?: string): readonly unknown[] {
   const entries = entriesOf(setting);
-  const index = entries.findIndex((entry) => isNamed(entry, replacedName));
+  const index = replacedName === undefined ? -1 : firstNamed(entries, replacedName);
   return index === -1 ? [...entries, entryOf(profile)] : entries.with(index, entryOf(profile));
 }
 
-/** Returns the setting's value without the entry named `name`. */
+/** Returns the setting's value without the first entry named `name`, the one {@link readProfiles} reads. */
 export function withoutProfile(setting: unknown, name: string): readonly unknown[] {
-  return entriesOf(setting).filter((entry) => !isNamed(entry, name));
+  const entries = entriesOf(setting);
+  const index = firstNamed(entries, name);
+  return index === -1 ? entries : entries.toSpliced(index, 1);
 }
 
 /** Returns the key of a profile's password in the secret storage, which a rename of the profile keeps. */
@@ -70,14 +72,14 @@ function profileOf(entry: unknown): Profile | string {
     return "is not an object";
   }
   const { name, url, username, acceptsSelfSignedCertificate } = entry;
-  if (typeof name !== "string" || name === "") {
+  if (typeof name !== "string" || name.trim() === "") {
     return "has no name";
   }
   const origin = typeof url === "string" ? ccuOrigin(url) : undefined;
   if (origin === undefined) {
     return `"${name}" has no URL of the form http(s)://host[:port]`;
   }
-  if (typeof username !== "string" || username === "") {
+  if (typeof username !== "string" || username.trim() === "") {
     return `"${name}" has no username`;
   }
   if (acceptsSelfSignedCertificate !== undefined && typeof acceptsSelfSignedCertificate !== "boolean") {
@@ -97,8 +99,8 @@ function entriesOf(setting: unknown): readonly unknown[] {
   return Array.isArray(setting) ? setting : [];
 }
 
-function isNamed(entry: unknown, name: string): boolean {
-  return isRecord(entry) && entry.name === name;
+function firstNamed(entries: readonly unknown[], name: string): number {
+  return entries.findIndex((entry) => isRecord(entry) && entry.name === name);
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {

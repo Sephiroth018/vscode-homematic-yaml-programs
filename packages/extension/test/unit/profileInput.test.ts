@@ -29,6 +29,12 @@ describe("askForProfile", () => {
     await expect(askForProfile([])).resolves.toStrictEqual(aProfile({ url: "http://ccu.local" }));
   });
 
+  test("the name and the username are trimmed", async () => {
+    givenInputs(" Home ", "http://ccu.local", " Admin ");
+
+    await expect(askForProfile([])).resolves.toStrictEqual(aProfile({ url: "http://ccu.local" }));
+  });
+
   test("an https profile asks whether to accept a self-signed certificate", async () => {
     givenInputs("Home", "https://ccu.local", "Admin");
     givenCertificateChoice("Accept it");
@@ -64,10 +70,13 @@ describe("askForProfile", () => {
   test.each([
     { input: "the name", index: 0, value: "", problem: "Enter a name." },
     { input: "the name", index: 0, value: "Garden", problem: 'There is a profile named "Garden" already.' },
+    { input: "the name", index: 0, value: " ", problem: "Enter a name." },
+    { input: "the name", index: 0, value: "Garden ", problem: 'There is a profile named "Garden" already.' },
     { input: "the name", index: 0, value: "Home", problem: undefined },
     { input: "the URL", index: 1, value: "ccu.local", problem: "Enter an address of the form http(s)://host[:port]." },
     { input: "the URL", index: 1, value: "https://ccu.local", problem: undefined },
     { input: "the username", index: 2, value: "", problem: "Enter a username." },
+    { input: "the username", index: 2, value: " ", problem: "Enter a username." },
     { input: "the username", index: 2, value: "Admin", problem: undefined },
   ])("$input $value returns the problem $problem", async ({ index, value, problem }) => {
     givenInputs("Home", "http://ccu.local", "Admin");

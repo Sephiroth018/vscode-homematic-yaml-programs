@@ -47,7 +47,9 @@ describe("readProfiles", () => {
       { name: "Home", url: "https://ccu.local?x", username: "Admin" },
       `entry 1 "Home" ${NO_CCU_URL}`,
     ],
+    ["a blank name", { name: " ", url: "https://ccu.local", username: "Admin" }, "entry 1 has no name"],
     ["no username", { name: "Home", url: "https://ccu.local" }, 'entry 1 "Home" has no username'],
+    ["a blank username", { name: "Home", url: "https://ccu.local", username: " " }, 'entry 1 "Home" has no username'],
     [
       "a certificate option that is no boolean",
       { name: "Home", url: "https://ccu.local", username: "Admin", acceptsSelfSignedCertificate: "yes" },
@@ -91,9 +93,24 @@ describe("withProfile", () => {
   });
 
   test("entries that aren't valid stay", () => {
-    expect(withProfile(["invalid", HOME_ENTRY], aProfile({ url: "http://ccu.local" }))).toStrictEqual([
+    expect(withProfile(["invalid", HOME_ENTRY], aProfile({ url: "http://ccu.local" }), "Home")).toStrictEqual([
       "invalid",
       { ...HOME_ENTRY, url: "http://ccu.local" },
+    ]);
+  });
+
+  test("a profile added keeps an entry that isn't valid of its name", () => {
+    const invalid = { name: "Home" };
+
+    expect(withProfile([invalid], aProfile())).toStrictEqual([invalid, HOME_ENTRY]);
+  });
+
+  test("a profile replaces only the first entry of the name", () => {
+    const repeated = { ...HOME_ENTRY, username: "Other" };
+
+    expect(withProfile([HOME_ENTRY, repeated], aProfile({ name: "Renamed" }), "Home")).toStrictEqual([
+      { ...HOME_ENTRY, name: "Renamed" },
+      repeated,
     ]);
   });
 
@@ -107,6 +124,16 @@ describe("withoutProfile", () => {
     const garden = { name: "Garden", url: "https://garden.local", username: "Admin" };
 
     expect(withoutProfile(["invalid", { ...garden, name: "Home" }, garden], "Home")).toStrictEqual(["invalid", garden]);
+  });
+
+  test("only the first entry of the name is left out", () => {
+    const repeated = { ...HOME_ENTRY, username: "Other" };
+
+    expect(withoutProfile([HOME_ENTRY, repeated], "Home")).toStrictEqual([repeated]);
+  });
+
+  test("without an entry of the name the setting stays", () => {
+    expect(withoutProfile([HOME_ENTRY], "Garden")).toStrictEqual([HOME_ENTRY]);
   });
 });
 

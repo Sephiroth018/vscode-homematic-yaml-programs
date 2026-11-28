@@ -19,7 +19,7 @@ export function givenInputs(...inputs: readonly string[]): void {
 }
 
 /** Returns the first event emitter created, such as the profiles view's change event. */
-export function firstEventEmitter(): { readonly event: Mock; readonly fire: Mock } {
+export function firstEventEmitter(): { readonly event: Mock; readonly fire: Mock; readonly dispose: Mock } {
   const [emitter] = EventEmitter.mock.results;
   assert(emitter?.type === "return", "no event emitter was created");
   return emitter.value;

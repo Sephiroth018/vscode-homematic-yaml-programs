@@ -95,7 +95,7 @@
     "viewsWelcome": [
       {
         "view": "homematicYamlPrograms.profiles",
-        "contents": "There is no CCU profile yet.\n[Add Profile](command:homematicYamlPrograms.addProfile)"
+        "contents": "There is no valid CCU profile.\n[Add Profile](command:homematicYamlPrograms.addProfile)\nProfiles that aren't valid can be fixed in [settings.json](command:homematicYamlPrograms.editProfilesJson)."
       }
     ],
     "menus": {

@@ -1,7 +1,7 @@
 import { EventEmitter, ThemeIcon, TreeItem, TreeItemCollapsibleState } from "vscode";
 import { profileConnectionState } from "./connection";
 import { readProfileSetting } from "./profileSetting";
-import type { Event, TreeDataProvider } from "vscode";
+import type { Disposable, Event, TreeDataProvider } from "vscode";
 import type { ConnectionState } from "./connection";
 import type { Profile } from "./profiles";
 
@@ -12,7 +12,7 @@ const STATE_ICONS = {
 } as const satisfies Record<ConnectionState["kind"], string>;
 
 /** The profiles in the CCU profiles view, each marked with the connection's state where it's the connection's. */
-export class ProfileTree implements TreeDataProvider<Profile> {
+export class ProfileTree implements TreeDataProvider<Profile>, Disposable {
   readonly #connectionState: () => ConnectionState;
   readonly #changes = new EventEmitter<undefined>();
 
@@ -27,6 +27,10 @@ export class ProfileTree implements TreeDataProvider<Profile> {
   /** Shows the profiles anew, after the setting or the connection changed. */
   refresh(): void {
     this.#changes.fire(undefined);
+  }
+
+  dispose(): void {
+    this.#changes.dispose();
   }
 
   getChildren(profile?: Profile): Profile[] {

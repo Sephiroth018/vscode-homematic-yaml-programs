@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import type { Mock } from "vitest";
-import type { Disposable, InputBoxOptions } from "vscode";
+import type { ConfigurationChangeEvent, Disposable, InputBoxOptions } from "vscode";
 
 type MockedMembers<Name extends string> = Readonly<Record<Name, Mock>>;
 
@@ -22,7 +22,11 @@ export const window: MockedMembers<
   showWarningMessage: vi.fn(),
 };
 
-export const workspace: MockedMembers<"getConfiguration" | "onDidChangeConfiguration"> = {
+export const workspace: MockedMembers<"getConfiguration"> & {
+  readonly onDidChangeConfiguration: Mock<
+    (listener: (change: Pick<ConfigurationChangeEvent, "affectsConfiguration">) => void) => Disposable
+  >;
+} = {
   getConfiguration: vi.fn(),
   onDidChangeConfiguration: vi.fn(),
 };
@@ -35,9 +39,11 @@ export const commands = {
 // The classes are mocked by functions, which `new` can call, that return their instance's members.
 
 // eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's class.
-export const EventEmitter: Mock<() => { readonly event: Mock; readonly fire: Mock }> = vi.fn(function () {
-  return { event: vi.fn(), fire: vi.fn() };
-});
+export const EventEmitter: Mock<() => { readonly event: Mock; readonly fire: Mock; readonly dispose: Mock }> = vi.fn(
+  function () {
+    return { event: vi.fn(), fire: vi.fn(), dispose: vi.fn() };
+  },
+);
 
 // eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's class.
 export const ThemeIcon: Mock<(id: string) => { readonly id: string }> = vi.fn(function (id: string) {

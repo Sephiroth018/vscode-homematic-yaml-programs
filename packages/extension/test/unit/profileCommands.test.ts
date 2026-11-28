@@ -66,6 +66,17 @@ describe("editProfile", () => {
     expect(update).toHaveBeenCalledOnce();
   });
 
+  test("a given profile that the setting no longer has is reported and not asked for", async () => {
+    givenProfiles(GARDEN_ENTRY);
+
+    await editProfile(aCommandContext(), aProfile());
+
+    expect([window.showWarningMessage.mock.calls, window.showInputBox.mock.calls]).toStrictEqual([
+      [["There is no CCU profile named Home anymore."]],
+      [],
+    ]);
+  });
+
   test("without profiles nothing is asked for", async () => {
     givenProfiles();
 

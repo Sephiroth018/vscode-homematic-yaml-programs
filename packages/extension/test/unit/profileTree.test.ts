@@ -73,4 +73,10 @@ describe("ProfileTree", () => {
     const { event, fire } = firstEventEmitter();
     expect([tree.onDidChangeTreeData, fire.mock.calls.length]).toStrictEqual([event, 1]);
   });
+
+  test("disposing disposes the change event", () => {
+    new ProfileTree(() => ({ kind: "disconnected" })).dispose();
+
+    expect(firstEventEmitter().dispose).toHaveBeenCalledOnce();
+  });
 });

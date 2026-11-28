@@ -28,6 +28,11 @@ export async function editProfile(context: CommandContext, profile?: Profile): P
     return;
   }
   const { profiles } = readProfileSetting();
+  // A view item can outlive its entry, when the setting was changed in settings.json since.
+  if (!profiles.some(({ name }) => name === current.name)) {
+    void window.showWarningMessage(`There is no CCU profile named ${current.name} anymore.`);
+    return;
+  }
   const edited = await askForProfile(profiles, current);
   if (edited === undefined) {
     return;

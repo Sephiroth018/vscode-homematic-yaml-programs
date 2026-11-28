@@ -1,5 +1,5 @@
 import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
 import { DEACTIVATE_LIMIT_MS, Extension } from "../../src/extension";
 import { aProfile, HOME_ENTRY, methodsCalled, success } from "../support/ccuFakes";
 import { firstEventEmitter, givenProfiles } from "../support/vscodeAnswers";
@@ -74,7 +74,7 @@ describe("Extension", () => {
         "homematicYamlPrograms.showProfiles",
         "homematicYamlPrograms.editProfilesJson",
       ],
-      11,
+      12,
     ]);
   });
 
@@ -89,7 +89,8 @@ describe("Extension", () => {
     { scenario: "another setting", isAffected: false, refreshes: 0 },
   ])("a change of $scenario refreshes the profiles view $refreshes times", ({ isAffected, refreshes }) => {
     anExtension().activate(anExtensionContext());
-    const [[onChange]] = workspace.onDidChangeConfiguration.mock.calls as [[(change: unknown) => void]];
+    const onChange = workspace.onDidChangeConfiguration.mock.lastCall?.[0];
+    assert(onChange !== undefined, "no configuration listener is registered");
 
     onChange({ affectsConfiguration: (section: string) => isAffected && section === "homematicYamlPrograms.profiles" });
 
@@ -147,9 +148,9 @@ describe("Extension", () => {
   test("the edit profile command edits the profile it's given", async () => {
     anExtension().activate(anExtensionContext());
 
-    await registeredCommand("homematicYamlPrograms.editProfile")(aProfile({ name: "Garden" }));
+    await registeredCommand("homematicYamlPrograms.editProfile")(aProfile());
 
-    expect(window.showInputBox).toHaveBeenCalledWith(expect.objectContaining({ title: "Edit CCU Profile Garden" }));
+    expect(window.showInputBox).toHaveBeenCalledWith(expect.objectContaining({ title: "Edit CCU Profile Home" }));
   });
 
   test("the remove profile command asks to remove the profile it's given", async () => {

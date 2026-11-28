@@ -57,6 +57,7 @@ export class Extension {
     // The profiles view passes the profile of the item whose action runs a command; elsewhere it gets none.
     context.subscriptions.push(
       statusBarItem,
+      profileTree,
       window.registerTreeDataProvider(PROFILES_VIEW, profileTree),
       workspace.onDidChangeConfiguration((change) => {
         if (change.affectsConfiguration(PROFILES_SETTING)) {
