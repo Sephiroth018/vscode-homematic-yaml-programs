@@ -79,8 +79,9 @@ The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casi
 
 - **Files are `camelCase`**, named after what they export (`programModel.ts`).
 - **No suffix that only says "type"** (`Type`, `Interface`).
-- **`UPPER_SNAKE_CASE` only for a module-level constant that never changes**, not for every
-  module-level `const`.
+- **`UPPER_SNAKE_CASE` only for a module-level literal fixed when the code is written**
+  (`MAX_RETRIES`, `DEFAULT_PORT`), never for a computed value, an object built at runtime or a
+  function.
 - **`_` prefix only for a parameter deliberately ignored**, never for one that's used.
 - **Properties are `camelCase` too, except a key that mirrors an external format**, which keeps
   that format's spelling (see "External names stay in their own world"). The linter doesn't check
