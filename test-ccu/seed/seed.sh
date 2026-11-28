@@ -81,6 +81,10 @@ if [ -n "$session_id" ]; then
   echo
 else
   session_id=$(log_in_as_admin "$CCU_ADMIN_PASSWORD")
+  if [ -z "$session_id" ]; then
+    echo "Admin has another password than CCU_ADMIN_PASSWORD in test-ccu/.env" >&2
+    exit 1
+  fi
 fi
 
 echo "$CUXD_DEVICES" | while read -r form_fields name; do
@@ -93,4 +97,9 @@ done
 
 call_json_rpc "{\"method\":\"Session.logout\",\"params\":{\"_session_id_\":\"$session_id\"}}" >/dev/null
 
-run_hm_script </seed/seed.hms
+seed_output=$(run_hm_script </seed/seed.hms)
+echo "$seed_output"
+if ! echo "$seed_output" | grep -q -x "seed complete"; then
+  echo "seed.hms stopped before its end" >&2
+  exit 1
+fi

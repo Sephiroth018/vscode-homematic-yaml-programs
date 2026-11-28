@@ -109,3 +109,6 @@ functions.Get("Test function").Add(switchChannel.ID());
 
 ! ReGa otherwise writes its objects to disk only when it shuts down.
 system.Save();
+
+! ReGa stops a script at its first failing call without a message; the seed checks for this line.
+WriteLine("seed complete");
