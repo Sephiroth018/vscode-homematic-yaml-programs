@@ -97,6 +97,20 @@ describe("Extension", () => {
     expect(profileViewChanges()).toHaveBeenCalledTimes(refreshes);
   });
 
+  test("a change of the connected profile in the setting logs out", async () => {
+    anExtension().activate(anExtensionContext());
+    await registeredCommand("homematicYamlPrograms.connect")();
+    const onChange = workspace.onDidChangeConfiguration.mock.lastCall?.[0];
+    assert(onChange !== undefined, "no configuration listener is registered");
+    givenProfiles({ ...HOME_ENTRY, name: "Office" });
+
+    onChange({ affectsConfiguration: () => true });
+
+    await vi.waitFor(() => {
+      expect(methodsCalled(call)).toStrictEqual(["Session.login", "Session.logout"]);
+    });
+  });
+
   test("the profiles view follows the connection", async () => {
     anExtension().activate(anExtensionContext());
 

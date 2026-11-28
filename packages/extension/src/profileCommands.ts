@@ -1,7 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import { commands, window } from "vscode";
 import { PROFILES_VIEW } from "./commandIds";
 import { connectToProfile, disconnectFromCcu } from "./commands";
-import { profileConnectionState } from "./connection";
 import { askForProfile } from "./profileInput";
 import { passwordKey, withoutProfile, withProfile } from "./profiles";
 import { pickProfile, PROFILES_SETTING, readProfileSetting, updateProfileSetting } from "./profileSetting";
@@ -58,12 +58,22 @@ export async function removeProfile(context: CommandContext, profile?: Profile):
   if (choice === undefined) {
     return;
   }
-  if (profileConnectionState(context.connection.state, target) !== "disconnected") {
-    await disconnectFromCcu(context);
-  }
   const { profiles } = readProfileSetting();
   await updateProfileSetting((setting) => withoutProfile(setting, target.name));
   await deleteUnsharedPassword(context, target, profiles);
+}
+
+/** Logs out when the setting no longer has the connection's profile as it connected, after the setting changed. */
+export async function disconnectFromChangedProfile(context: CommandContext): Promise<void> {
+  const { state } = context.connection;
+  if (state.kind === "disconnected") {
+    return;
+  }
+  const isUnchanged = readProfileSetting().profiles.some((profile) => isDeepStrictEqual(profile, state.profile));
+  if (!isUnchanged) {
+    void window.showInformationMessage(`Disconnected from ${state.profile.name}, as its profile changed.`);
+    await disconnectFromCcu(context);
+  }
 }
 
 /** Shows the view of the CCU profiles. */

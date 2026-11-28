@@ -12,7 +12,14 @@ import {
 } from "./commandIds";
 import { connectToCcu, connectToProfile, describeFailure, disconnectFromCcu, forgetPassword } from "./commands";
 import { Connection } from "./connection";
-import { addProfile, editProfile, editProfilesJson, removeProfile, showProfiles } from "./profileCommands";
+import {
+  addProfile,
+  disconnectFromChangedProfile,
+  editProfile,
+  editProfilesJson,
+  removeProfile,
+  showProfiles,
+} from "./profileCommands";
 import { PROFILES_SETTING } from "./profileSetting";
 import { ProfileTree } from "./profileTree";
 import { showConnectionState } from "./statusBar";
@@ -62,6 +69,7 @@ export class Extension {
       workspace.onDidChangeConfiguration((change) => {
         if (change.affectsConfiguration(PROFILES_SETTING)) {
           profileTree.refresh();
+          void disconnectFromChangedProfile(commandContext);
         }
       }),
       commands.registerCommand(CONNECT_COMMAND, (profile?: Profile) => connectToCcu(commandContext, profile)),

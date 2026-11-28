@@ -1,5 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
-import { addProfile, editProfile, editProfilesJson, removeProfile, showProfiles } from "../../src/profileCommands";
+import {
+  addProfile,
+  disconnectFromChangedProfile,
+  editProfile,
+  editProfilesJson,
+  removeProfile,
+  showProfiles,
+} from "../../src/profileCommands";
 import { passwordKey } from "../../src/profiles";
 import { aCommandContext, aProfile, callAnswering, HOME_ENTRY, methodsCalled, success } from "../support/ccuFakes";
 import { givenInputs, givenProfiles } from "../support/vscodeAnswers";
@@ -155,21 +162,6 @@ describe("removeProfile", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  test("the profile connected to is disconnected first", async () => {
-    givenProfiles(HOME_ENTRY);
-    window.showWarningMessage.mockResolvedValue("Remove");
-    const call = callAnswering(success("abc"));
-    const context = aCommandContext(call);
-    await context.connection.connect(aProfile(), "secret");
-
-    await removeProfile(context, aProfile());
-
-    expect([context.connection.state.kind, methodsCalled(call)]).toStrictEqual([
-      "disconnected",
-      ["Session.login", "Session.logout"],
-    ]);
-  });
-
   test("a password another profile logs in with stays", async () => {
     givenProfiles(HOME_ENTRY, { ...HOME_ENTRY, name: "Copy" });
     window.showWarningMessage.mockResolvedValue("Remove");
@@ -178,6 +170,47 @@ describe("removeProfile", () => {
     await removeProfile(context, aProfile());
 
     expect(context.secrets.delete).not.toHaveBeenCalled();
+  });
+});
+
+describe("disconnectFromChangedProfile", () => {
+  test("an unchanged profile stays connected", async () => {
+    givenProfiles(GARDEN_ENTRY, HOME_ENTRY);
+    const context = aCommandContext(callAnswering(success("abc")));
+    await context.connection.connect(aProfile(), "secret");
+
+    await disconnectFromChangedProfile(context);
+
+    expect(context.connection.state.kind).toBe("connected");
+  });
+
+  test.each([
+    { change: "renamed", entries: [{ ...HOME_ENTRY, name: "Office" }] },
+    { change: "given another URL", entries: [{ ...HOME_ENTRY, url: "https://other.local" }] },
+    { change: "given another username", entries: [{ ...HOME_ENTRY, username: "Other" }] },
+    { change: "set to accept a certificate", entries: [{ ...HOME_ENTRY, acceptsSelfSignedCertificate: true }] },
+    { change: "removed", entries: [GARDEN_ENTRY] },
+  ])("the connected profile $change logs out and says so", async ({ entries }) => {
+    givenProfiles(...entries);
+    const call = callAnswering(success("abc"));
+    const context = aCommandContext(call);
+    await context.connection.connect(aProfile(), "secret");
+
+    await disconnectFromChangedProfile(context);
+
+    expect([methodsCalled(call), window.showInformationMessage.mock.calls]).toStrictEqual([
+      ["Session.login", "Session.logout"],
+      [["Disconnected from Home, as its profile changed."]],
+    ]);
+  });
+
+  test("no connection calls nothing", async () => {
+    givenProfiles();
+    const call = callAnswering();
+
+    await disconnectFromChangedProfile(aCommandContext(call));
+
+    expect(call).not.toHaveBeenCalled();
   });
 });
 

@@ -29,6 +29,7 @@ actions next to each one; **Homematic: Show CCU Profiles** opens it.
 
 - **Homematic: Add CCU Profile** asks for a new profile's values one at a time;
   **Homematic: Edit CCU Profile** and **Homematic: Remove CCU Profile** change or remove one.
+  Changing or removing the profile connected to logs out.
 - **Homematic: Connect to CCU** logs in to a profile's CCU. It asks for the password the first
   time and keeps it in VS Code's secret storage, not in the settings. While connected, the
   extension renews the session; disconnecting or closing VS Code logs out. If the CCU refuses the
@@ -97,6 +98,7 @@ listet die Profile unter „CCU Profiles“, mit ihren Aktionen neben jedem Prof
 
 - **Homematic: Add CCU Profile** fragt die Werte eines neuen Profils nacheinander ab;
   **Homematic: Edit CCU Profile** und **Homematic: Remove CCU Profile** ändern oder entfernen eines.
+  Ändern oder Entfernen des verbundenen Profils meldet ab.
 - **Homematic: Connect to CCU** meldet sich an der CCU eines Profils an. Beim ersten Mal fragt es
   nach dem Passwort und legt es im Secret Storage von VS Code ab, nicht in den Einstellungen.
   Solange die Verbindung besteht, erneuert die Erweiterung die Sitzung; Trennen oder Schließen von
