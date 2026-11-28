@@ -17,7 +17,7 @@ import type { ExtensionContext } from "vscode";
 import type { CommandContext } from "./commands";
 import type { Profile } from "./profiles";
 
-export interface Extension {
+interface Extension {
   readonly activate: (context: ExtensionContext) => void;
   readonly deactivate: () => Promise<void>;
 }

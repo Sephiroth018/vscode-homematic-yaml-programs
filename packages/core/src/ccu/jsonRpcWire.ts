@@ -2,14 +2,14 @@
 export const JSON_RPC_PATH = "/api/homematic.cgi";
 
 /** An error the CCU's JSON-RPC API returns in place of a result. */
-export interface JsonRpcError {
+interface JsonRpcError {
   readonly name: string;
   readonly code: number;
   readonly message: string;
 }
 
 /** A response of the CCU's JSON-RPC API; `error` is `null` when the call succeeded. */
-export interface JsonRpcResponse {
+interface JsonRpcResponse {
   readonly result: unknown;
   readonly error: JsonRpcError | null;
 }

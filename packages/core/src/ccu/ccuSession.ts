@@ -22,7 +22,7 @@ export const systemScheduler: Scheduler = {
   },
 };
 
-export interface Credentials {
+interface Credentials {
   readonly username: string;
   readonly password: string;
 }

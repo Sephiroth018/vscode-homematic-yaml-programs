@@ -14,7 +14,7 @@ export type ConnectionState =
   | { readonly kind: "connected"; readonly profile: Profile; readonly session: CcuSession };
 
 /** A connect's result: the login's, or that another connection is open or opening. */
-export type ConnectResult = LoginResult | { readonly kind: "busy"; readonly profile: Profile };
+type ConnectResult = LoginResult | { readonly kind: "busy"; readonly profile: Profile };
 
 export interface ConnectionDependencies {
   readonly createClient: (profile: Profile) => JsonRpcClient;
