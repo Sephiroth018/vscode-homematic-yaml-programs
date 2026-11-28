@@ -28,6 +28,9 @@ devices, and there are no HmIP or BidCos devices.
 
 The seed can run again at any time: it only adds what is missing.
 
+`test-ccu/.env` and the CUxD archive aren't committed, so keep them in the main checkout:
+`.worktreeinclude` copies them from there into every worktree Claude Code creates.
+
 ## What you get
 
 - The WebUI and the JSON-RPC API on `http://127.0.0.1:8080`, and on `https://127.0.0.1:8443` with
