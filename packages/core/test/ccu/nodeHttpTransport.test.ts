@@ -1,12 +1,17 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { createServer as createHttpsServer } from "node:https";
+import { request as httpsRequest } from "node:https";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { NodeHttpTransport, noResponseFor } from "../../src/ccu/nodeHttpTransport";
-import { LOOPBACK_CERTIFICATE, LOOPBACK_KEY } from "../support/loopbackCertificate";
+import { NodeHttpTransport } from "../../src/ccu/nodeHttpTransport";
 import type { IncomingHttpHeaders, Server, ServerResponse } from "node:http";
-import type { Server as HttpsServer } from "node:https";
+import type * as Https from "node:https";
 import type { AddressInfo } from "node:net";
+
+// Node's HTTPS client is the boundary; the spy still sends, so that the options it got can be checked.
+vi.mock("node:https", async (importOriginal) => {
+  const https = await importOriginal<typeof Https>();
+  return { ...https, request: vi.fn(https.request) };
+});
 
 interface ReceivedRequest {
   readonly method: string | undefined;
@@ -72,6 +77,20 @@ describe("NodeHttpTransport", () => {
     expect(result.kind).toBe("unreachable");
   });
 
+  test.each([
+    [true, false],
+    [false, true],
+  ])("an https URL accepting a self-signed certificate %s rejects unauthorized ones %s", async (accepts, rejects) => {
+    const transport = new NodeHttpTransport({
+      url: `https://127.0.0.1:${port}`,
+      acceptsSelfSignedCertificate: accepts,
+    });
+
+    await transport.post("/api/homematic.cgi", "{}");
+
+    expect(vi.mocked(httpsRequest).mock.calls[0]?.[1]).toMatchObject({ rejectUnauthorized: rejects });
+  });
+
   test("a response that breaks off returns unreachable", async () => {
     server.removeAllListeners("request");
     server.on("request", (_request, response: ServerResponse) => {
@@ -113,55 +132,5 @@ describe("NodeHttpTransport", () => {
     const result = await transport.post("/api/homematic.cgi", "{}");
 
     expect(result.kind).toBe("unreachable");
-  });
-});
-
-describe("NodeHttpTransport over TLS", () => {
-  let server: HttpsServer;
-  let url: string;
-
-  beforeEach(async () => {
-    server = createHttpsServer({ cert: LOOPBACK_CERTIFICATE, key: LOOPBACK_KEY }, (_request, response) => {
-      response.end("{}");
-    });
-    server.listen(0, "127.0.0.1");
-    await once(server, "listening");
-    const { port } = server.address() as AddressInfo; // listen() on a TCP port always has an AddressInfo.
-    url = `https://127.0.0.1:${port}`;
-  });
-
-  afterEach(async () => {
-    server.close();
-    await once(server, "close");
-  });
-
-  test("a self-signed certificate returns certificate rejected", async () => {
-    const result = await new NodeHttpTransport({ url, acceptsSelfSignedCertificate: false }).post("/", "{}");
-
-    expect(result.kind).toBe("certificateRejected");
-  });
-
-  test("a self-signed certificate that the address accepts returns the response", async () => {
-    const result = await new NodeHttpTransport({ url, acceptsSelfSignedCertificate: true }).post("/", "{}");
-
-    expect(result).toStrictEqual({ kind: "response", status: 200, body: "{}" });
-  });
-});
-
-describe("noResponseFor", () => {
-  test.each(["DEPTH_ZERO_SELF_SIGNED_CERT", "CERT_HAS_EXPIRED", "ERR_TLS_CERT_ALTNAME_INVALID"])(
-    "the certificate error %s returns certificate rejected",
-    (code) => {
-      const error = Object.assign(new Error("untrusted"), { code });
-
-      expect(noResponseFor(error)).toStrictEqual({ kind: "certificateRejected", message: "untrusted" });
-    },
-  );
-
-  test.each([
-    ["ECONNREFUSED", Object.assign(new Error("refused"), { code: "ECONNREFUSED" })],
-    ["no code", new Error("refused")],
-  ])("an error with %s returns unreachable", (_scenario, error) => {
-    expect(noResponseFor(error)).toStrictEqual({ kind: "unreachable", message: "refused" });
   });
 });

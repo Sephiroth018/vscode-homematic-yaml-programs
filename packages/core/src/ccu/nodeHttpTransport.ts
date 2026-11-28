@@ -2,23 +2,13 @@ import { once } from "node:events";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { text } from "node:stream/consumers";
+import { noResponseFor } from "./noResponse";
 import type { IncomingMessage } from "node:http";
 import type { RequestOptions } from "node:https";
 import type { HttpPostResult, HttpTransport } from "./jsonRpcClient";
 
 /** How long a request may take before the CCU counts as unreachable. */
 const REQUEST_TIMEOUT_MS = 30_000;
-
-// The OpenSSL error codes Node reports for a server certificate it doesn't trust.
-const CERTIFICATE_ERROR_CODES = [
-  "DEPTH_ZERO_SELF_SIGNED_CERT",
-  "SELF_SIGNED_CERT_IN_CHAIN",
-  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
-  "CERT_HAS_EXPIRED",
-  "CERT_NOT_YET_VALID",
-  "ERR_TLS_CERT_ALTNAME_INVALID",
-];
 
 export interface CcuAddress {
   /** The CCU's URL, `http:` or `https:`, such as `https://192.168.1.10`. */
@@ -66,10 +56,4 @@ export class NodeHttpTransport implements HttpTransport {
       rejectUnauthorized: !this.#address.acceptsSelfSignedCertificate,
     };
   }
-}
-
-export function noResponseFor(error: NodeJS.ErrnoException): HttpPostResult {
-  return error.code !== undefined && CERTIFICATE_ERROR_CODES.includes(error.code)
-    ? { kind: "certificateRejected", message: error.message }
-    : { kind: "unreachable", message: error.message };
 }
