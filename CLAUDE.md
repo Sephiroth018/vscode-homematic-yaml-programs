@@ -88,7 +88,8 @@ this file.
 The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casing: `camelCase`,
 `PascalCase` for types, `UPPER_SNAKE_CASE` allowed for module-level constants. What it can't check:
 
-- **Files are `camelCase`**, named after what they export (`programModel.ts`).
+- **Files are `camelCase`**, named after what they export (`programModel.ts`). A file holds at most
+  one class, which it's named after; the interface of its role and its types may sit with it.
 - **No suffix that only says "type"** (`Type`, `Interface`).
 - **`UPPER_SNAKE_CASE` only for a module-level literal fixed when the code is written**
   (`MAX_RETRIES`, `DEFAULT_PORT`), never for a computed value, an object built at runtime or a
