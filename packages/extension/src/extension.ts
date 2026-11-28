@@ -24,6 +24,7 @@ interface Extension {
 
 /** Returns the extension's entry points, which share the connection that deactivating logs out. */
 export function createExtension(): Extension {
+  // Module-level state by exception: VS Code passes deactivate nothing that could reach the connection.
   let connection: Connection | undefined;
   return {
     activate(context) {

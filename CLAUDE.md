@@ -114,7 +114,9 @@ what needs judgment.
 - **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
   `const` bindings.
 - **No mutable module-level state, and boundaries are passed in:** the CCU client, the file system
-  and the clock are interfaces handed to the code that uses them, never imported singletons.
+  and the clock are interfaces handed to the code that uses them, never imported singletons. The
+  one exception is the extension's entry point, which keeps the connection between `activate` and
+  `deactivate`: VS Code gives them no other shared channel.
 - **A choice is a discriminated union**, one member per case, with a literal `kind` property. A
   `switch` over it lists every member and has no `default` (the linter enforces both), so a new
   member is reported everywhere it has to be handled.
