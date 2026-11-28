@@ -1,10 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
-import { showConnectionState } from "../src/statusBar";
-import { aConnection, aProfile, callAnswering, success } from "./support/ccuFakes";
+import { showConnectionState } from "../../src/statusBar";
+import { aConnection, aProfile, callAnswering, success } from "../support/ccuFakes";
 import type { LoginResult } from "@vscode-homematic-yaml-programs/core";
 import type { StatusBarItem } from "vscode";
 
-vi.mock("vscode", () => import("./support/vscodeMock"));
+vi.mock("vscode", () => import("../support/vscodeMock"));
 
 function anItem(): Pick<StatusBarItem, "text" | "tooltip" | "command"> {
   return { text: "", tooltip: undefined, command: undefined };

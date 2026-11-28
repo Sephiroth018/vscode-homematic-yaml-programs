@@ -1,6 +1,6 @@
 import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { aConnection, aProfile, callAnswering, methodsCalled, rpcError, success } from "./support/ccuFakes";
+import { aConnection, aProfile, callAnswering, methodsCalled, rpcError, success } from "../support/ccuFakes";
 import type { JsonRpcCallResult } from "@vscode-homematic-yaml-programs/core";
 
 describe("Connection", () => {

@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { NodeHttpTransport } from "../../src/ccu/nodeHttpTransport";
+import { NodeHttpTransport } from "../../../src/ccu/nodeHttpTransport";
 import type { IncomingHttpHeaders, Server, ServerResponse } from "node:http";
 import type * as Https from "node:https";
 import type { AddressInfo } from "node:net";

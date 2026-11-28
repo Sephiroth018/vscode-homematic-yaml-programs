@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { SystemScheduler } from "../src/systemScheduler";
+import { SystemScheduler } from "../../src/systemScheduler";
 
 describe("SystemScheduler", () => {
   afterEach(() => {

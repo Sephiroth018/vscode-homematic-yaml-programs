@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isJsonRpcResponse, jsonRpcRequestBody, sessionParams } from "../../src/ccu/jsonRpcWire";
+import { isJsonRpcResponse, jsonRpcRequestBody, sessionParams } from "../../../src/ccu/jsonRpcWire";
 
 describe("jsonRpcRequestBody", () => {
   test("a method with parameters returns a version 1.1 request", () => {

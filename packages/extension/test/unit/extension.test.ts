@@ -1,13 +1,13 @@
 import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { DEACTIVATE_LIMIT_MS, Extension } from "../src/extension";
-import { methodsCalled, success } from "./support/ccuFakes";
-import { commands, window, workspace } from "./support/vscodeMock";
+import { DEACTIVATE_LIMIT_MS, Extension } from "../../src/extension";
+import { methodsCalled, success } from "../support/ccuFakes";
+import { commands, window, workspace } from "../support/vscodeMock";
 import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
 import type { ExtensionContext } from "vscode";
-import type { CallMock } from "./support/ccuFakes";
+import type { CallMock } from "../support/ccuFakes";
 
-vi.mock("vscode", () => import("./support/vscodeMock"));
+vi.mock("vscode", () => import("../support/vscodeMock"));
 
 interface FakeStatusBarItem {
   text: string;

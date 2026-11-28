@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { passwordKey, readProfiles } from "../src/profiles";
-import { aProfile } from "./support/ccuFakes";
+import { passwordKey, readProfiles } from "../../src/profiles";
+import { aProfile } from "../support/ccuFakes";
 
 const NO_CCU_URL = "has no URL of the form http(s)://host[:port]";
 

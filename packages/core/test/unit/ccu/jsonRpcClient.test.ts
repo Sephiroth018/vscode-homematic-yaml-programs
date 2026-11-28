@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
-import { HttpJsonRpcClient } from "../../src/ccu/jsonRpcClient";
-import { errorAnswer, resultAnswer } from "../support/jsonRpcAnswers";
-import type { HttpPostResult, HttpTransport } from "../../src/ccu/jsonRpcClient";
+import { HttpJsonRpcClient } from "../../../src/ccu/jsonRpcClient";
+import { errorAnswer, resultAnswer } from "../../support/jsonRpcAnswers";
+import type { HttpPostResult, HttpTransport } from "../../../src/ccu/jsonRpcClient";
 
 function transportAnswering(answer: HttpPostResult): HttpTransport {
   return { post: vi.fn<HttpTransport["post"]>().mockResolvedValue(answer) };

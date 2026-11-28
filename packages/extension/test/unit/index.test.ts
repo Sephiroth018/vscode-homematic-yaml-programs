@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
-import { activate, deactivate } from "../src/index";
-import { commands, window } from "./support/vscodeMock";
+import { activate, deactivate } from "../../src/index";
+import { commands, window } from "../support/vscodeMock";
 import type { ExtensionContext } from "vscode";
 
-vi.mock("vscode", () => import("./support/vscodeMock"));
+vi.mock("vscode", () => import("../support/vscodeMock"));
 
 describe("index", () => {
   test("the entry points activate and deactivate the extension", async () => {

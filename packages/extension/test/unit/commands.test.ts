@@ -1,14 +1,14 @@
 import { describe, expect, test, vi } from "vitest";
-import { connectToCcu, describeFailure, disconnectFromCcu, forgetPassword } from "../src/commands";
-import { passwordKey } from "../src/profiles";
-import { aConnection, aProfile, callAnswering, methodsCalled, rpcError, success } from "./support/ccuFakes";
-import { commands, window, workspace } from "./support/vscodeMock";
+import { connectToCcu, describeFailure, disconnectFromCcu, forgetPassword } from "../../src/commands";
+import { passwordKey } from "../../src/profiles";
+import { aConnection, aProfile, callAnswering, methodsCalled, rpcError, success } from "../support/ccuFakes";
+import { commands, window, workspace } from "../support/vscodeMock";
 import type { JsonRpcCallResult } from "@vscode-homematic-yaml-programs/core";
 import type { SecretStorage } from "vscode";
-import type { CommandContext } from "../src/commands";
-import type { CallMock } from "./support/ccuFakes";
+import type { CommandContext } from "../../src/commands";
+import type { CallMock } from "../support/ccuFakes";
 
-vi.mock("vscode", () => import("./support/vscodeMock"));
+vi.mock("vscode", () => import("../support/vscodeMock"));
 
 const PROFILE_ENTRY = { name: "Home", url: "https://ccu.local", username: "Admin" };
 
