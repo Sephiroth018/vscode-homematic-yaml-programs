@@ -55,9 +55,12 @@ this file.
 
 ## TypeScript testing
 
-- **Tests are `*.test.ts` files next to the module they test**, named after it
-  (`programModel.ts`, `programModel.test.ts`). A test reaches internals through what the module
-  exports; a package's `index.ts` decides what other packages see.
+- **Each package's tests are in its `test/` folder, which mirrors `src/`:** a module's test has the
+  module's path and name (`src/model/programModel.ts`, `test/model/programModel.test.ts`). No test
+  file is in `src/`. Moving or renaming a module moves its test in the same commit.
+- **Test-only files are in `test/support/`:** the typed builders and the fixture files.
+- **A test reaches internals through what the module exports**, imported by relative path; a
+  package's `index.ts` decides what other packages see.
 - **`test`, never `it`**, in one `describe` per unit under test; parameterized tests are
   `test.each`. The linter enforces the structure.
 - **Names:** the `describe` names the unit, the `test` the scenario and the expected result
