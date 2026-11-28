@@ -24,7 +24,14 @@ Not available yet.
 
 ### Building
 
-Not available yet.
+There is nothing to build yet. The repository is an npm workspaces monorepo and needs Node.js 24
+or later:
+
+```sh
+npm ci          # install the tooling
+npm run check   # format check, type check, lint and tests, as CI runs them
+npm run format  # format all files
+```
 
 ## Deutsch
 
@@ -49,7 +56,14 @@ Noch nicht verfügbar.
 
 ### Bauen
 
-Noch nicht verfügbar.
+Es gibt noch nichts zu bauen. Das Repository ist ein npm-Workspaces-Monorepo und braucht Node.js 24
+oder neuer:
+
+```sh
+npm ci          # Werkzeuge installieren
+npm run check   # Formatprüfung, Typprüfung, Lint und Tests, wie sie die CI ausführt
+npm run format  # alle Dateien formatieren
+```
 
 ## AI disclaimer
 
