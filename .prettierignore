@@ -1,0 +1,7 @@
+# Prettier also skips everything in .gitignore (node_modules/, dist/, coverage/).
+
+# Tool-owned
+package-lock.json
+
+# The shared instruction files are replaced as a whole, never edited here.
+.claude/
