@@ -104,6 +104,11 @@ export default defineConfig(
     },
   },
 
+  // Tests and tooling run on the development Node (the root package's engines), not a package's.
+  {
+    files: ["packages/*/test/**/*.ts", ...CONFIG_FILES],
+    settings: { n: { version: ">=24.10.0" } },
+  },
   {
     files: ["**/*.test.ts"],
     extends: [vitest.configs.recommended],

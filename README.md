@@ -46,7 +46,7 @@ for that CCU, so use it only in a network you trust.
 
 ### Building
 
-The repository is an npm workspaces monorepo and needs Node.js 24 or later:
+The repository is an npm workspaces monorepo and needs Node.js 24.10 or later:
 
 ```sh
 npm ci          # install the tooling
@@ -114,7 +114,7 @@ jedes Zertifikat, also nur in einem vertrauenswürdigen Netz verwenden.
 
 ### Bauen
 
-Das Repository ist ein npm-Workspaces-Monorepo und braucht Node.js 24 oder neuer:
+Das Repository ist ein npm-Workspaces-Monorepo und braucht Node.js 24.10 oder neuer:
 
 ```sh
 npm ci          # Werkzeuge installieren

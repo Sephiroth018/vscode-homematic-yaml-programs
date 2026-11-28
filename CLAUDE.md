@@ -32,7 +32,8 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 this file.
 
 - **An npm workspaces monorepo:** packages live in `packages/*`, and all tooling, its configuration
-  and the `package-lock.json` are at the root. Node 24 or later.
+  and the `package-lock.json` are at the root. Development needs Node 24.10 or later (the root's
+  `engines`, which the linter applies to tests and configuration files); the packages need Node 24.
 - **npm's own commands** (`npm install`, `npm uninstall`, `npm init -w`) are the ones "Hygiene"
   lets change files. Dependencies are `^` ranges.
 - **TypeScript is the type checker only** (`tsc --build`). `tsconfig.base.json` holds the compiler
