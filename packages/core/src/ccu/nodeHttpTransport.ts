@@ -1,5 +1,8 @@
+import { once } from "node:events";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
+import { text } from "node:stream/consumers";
+import type { IncomingMessage } from "node:http";
 import type { RequestOptions } from "node:https";
 import type { HttpPostResult, HttpTransport } from "./jsonRpcClient";
 
@@ -27,31 +30,23 @@ export interface CcuAddress {
 /** Returns a transport that sends requests to the CCU with Node's own HTTP client. */
 export function createNodeHttpTransport(address: CcuAddress): HttpTransport {
   return {
-    post(path, body) {
+    async post(path, body) {
       const url = new URL(path, address.url);
-      const request = url.protocol === "https:" ? httpsRequest : httpRequest;
-      return new Promise<HttpPostResult>((resolve) => {
-        const outgoing = request(url, requestOptionsFor(address), (response) => {
-          const chunks: Buffer[] = [];
-          response.on("data", (chunk: Buffer) => chunks.push(chunk));
-          // A response that breaks off reports it here, not on the request.
-          response.on("error", (error: NodeJS.ErrnoException) => {
-            resolve(noResponseFor(error));
-          });
-          response.on("end", () => {
-            resolve({
-              kind: "response",
-              status: response.statusCode ?? 0,
-              body: Buffer.concat(chunks).toString("utf8"),
-            });
-          });
-        });
-        outgoing.on("timeout", () => outgoing.destroy(new Error(`no answer within ${REQUEST_TIMEOUT_MS} ms`)));
-        outgoing.on("error", (error: NodeJS.ErrnoException) => {
-          resolve(noResponseFor(error));
-        });
-        outgoing.end(body);
-      });
+      const send = url.protocol === "https:" ? httpsRequest : httpRequest;
+      const request = send(url, requestOptionsFor(address));
+      request.on("timeout", () => request.destroy(new Error(`no answer within ${REQUEST_TIMEOUT_MS} ms`)));
+      request.end(body);
+      try {
+        // Until the response arrives, errors reject the wait for it; after that, they make reading it fail.
+        // once types the event's arguments as any; "response" passes one IncomingMessage (ClientRequest's event).
+        const [response] = (await once(request, "response")) as [IncomingMessage];
+        return { kind: "response", status: response.statusCode ?? 0, body: await text(response) };
+      } catch (error) {
+        if (!(error instanceof Error)) {
+          throw error;
+        }
+        return noResponseFor(error);
+      }
     },
   };
 }
