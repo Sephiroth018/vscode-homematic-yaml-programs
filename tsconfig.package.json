@@ -1,0 +1,10 @@
+{
+  // What every package's tsconfig.json extends. A project another one references has to emit, so a package emits
+  // declarations, and only them, into the outDir it sets.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true
+  }
+}

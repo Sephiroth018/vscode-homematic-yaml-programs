@@ -1,0 +1,26 @@
+import { CONNECT_COMMAND, DISCONNECT_COMMAND } from "./commands";
+import type { StatusBarItem } from "vscode";
+import type { ConnectionState } from "./connection";
+
+/** Shows the connection's state in the status bar item, which connects or disconnects when clicked. */
+export function showConnectionState(
+  item: Pick<StatusBarItem, "text" | "tooltip" | "command">,
+  state: ConnectionState,
+): void {
+  switch (state.kind) {
+    case "disconnected":
+      item.text = "$(debug-disconnect) CCU";
+      item.tooltip = "Not connected to a CCU. Click to connect.";
+      item.command = CONNECT_COMMAND;
+      return;
+    case "connecting":
+      item.text = `$(sync~spin) ${state.profile.name}`;
+      item.tooltip = `Connecting to ${state.profile.url}…`;
+      item.command = undefined;
+      return;
+    case "connected":
+      item.text = `$(plug) ${state.profile.name}`;
+      item.tooltip = `Connected to ${state.profile.url} as ${state.profile.username}. Click to disconnect.`;
+      item.command = DISCONNECT_COMMAND;
+  }
+}

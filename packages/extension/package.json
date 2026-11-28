@@ -1,0 +1,89 @@
+{
+  "name": "homematic-yaml-programs",
+  "displayName": "Homematic YAML Programs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Edit the programs of a Homematic CCU as YAML files",
+  "license": "MIT",
+  "publisher": "Sephiroth018",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sephiroth018/vscode-homematic-yaml-programs.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24",
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./dist/extension.cjs",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --external:vscode --sourcemap --outfile=dist/extension.cjs"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "homematicYamlPrograms.connect",
+        "title": "Connect to CCU",
+        "category": "Homematic"
+      },
+      {
+        "command": "homematicYamlPrograms.disconnect",
+        "title": "Disconnect from CCU",
+        "category": "Homematic"
+      },
+      {
+        "command": "homematicYamlPrograms.forgetPassword",
+        "title": "Forget CCU Password",
+        "category": "Homematic"
+      }
+    ],
+    "configuration": {
+      "title": "Homematic YAML Programs",
+      "properties": {
+        "homematicYamlPrograms.profiles": {
+          "type": "array",
+          "default": [],
+          "markdownDescription": "The CCUs to connect to. Their passwords are kept in VS Code's secret storage, not here.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "url",
+              "username"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The profile's name, unique among the profiles."
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https?://",
+                "description": "The CCU's URL, such as https://192.168.1.10."
+              },
+              "username": {
+                "type": "string",
+                "description": "The CCU user to log in as."
+              },
+              "acceptsSelfSignedCertificate": {
+                "type": "boolean",
+                "default": false,
+                "description": "Accept the certificate the CCU signed itself. This accepts any certificate, so only use it in a network you trust."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "@vscode-homematic-yaml-programs/core": "^0.0.0"
+  }
+}
