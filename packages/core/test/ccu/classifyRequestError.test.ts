@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { noResponseFor } from "../../src/ccu/noResponse";
+import { noResponseFor } from "../../src/ccu/classifyRequestError";
 
 describe("noResponseFor", () => {
   test.each(["DEPTH_ZERO_SELF_SIGNED_CERT", "CERT_HAS_EXPIRED", "ERR_TLS_CERT_ALTNAME_INVALID"])(
