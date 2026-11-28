@@ -32,7 +32,9 @@ The seed can run again at any time: it only adds what is missing.
 
 - The WebUI and the JSON-RPC API on `http://127.0.0.1:8080`, and on `https://127.0.0.1:8443` with
   a self-signed certificate. Nothing is reachable from other machines.
-- The user `Admin` with the password from `.env`.
+- The user `Admin` with the password from `.env`, and the WebUI's auto-login switched off.
+- The WebUI's first-login dialogs answered: security level `HIGH` and system language `de`, which
+  gives the CCU's own rooms, functions and system variables their German names.
 - System variables, one of each type: `Test logic`, `Test value list`, `Test number`,
   `Test string` and `Test alarm`.
 - The room `Test room` and the function `Test function`, each holding the channel `Test switch:1`.

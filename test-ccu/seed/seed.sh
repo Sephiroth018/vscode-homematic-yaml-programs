@@ -30,6 +30,15 @@ log_in_as_admin() {
     sed -n 's/.*"result": *"\([^"]*\)".*/\1/p'
 }
 
+# Calls a JSON-RPC method that answers true, with the session and the given further parameters
+# (each starting with a comma), and stops the seed when it answers anything else.
+call_in_session() {
+  if ! call_json_rpc "{\"method\":\"$1\",\"params\":{\"_session_id_\":\"$session_id\"${2-}}}" | grep -q '"result": *true'; then
+    echo "$1 failed" >&2
+    exit 1
+  fi
+}
+
 wait_until() {
   attempts=0
   until "$@"; do
@@ -79,12 +88,31 @@ if [ -n "$session_id" ]; then
   send --data-binary "string action = 'saveUserPwd';integer userId = $admin_id;string pw = '$CCU_ADMIN_PASSWORD';" \
     "http://127.0.0.1/esp/system.htm?sid=@$session_id@"
   echo
+  # A new CCU logs every WebUI visitor in as Admin; the WebUI's password dialog switches that off.
+  echo 'object users = dom.GetObject(ID_USERS); users.UsersDefaultLogin(dwcPC, 0); users.UsersDefaultLogin(dwcPDA, 0);' |
+    run_hm_script
 else
   session_id=$(log_in_as_admin "$CCU_ADMIN_PASSWORD")
   if [ -z "$session_id" ]; then
     echo "Admin has another password than CCU_ADMIN_PASSWORD in test-ccu/.env" >&2
     exit 1
   fi
+fi
+
+# The WebUI asks for these on the first login: the security level (with it the firewall) and the
+# confirmations of its security hint and install wizard.
+if [ ! -e /etc/config/firewallConfigured ]; then
+  call_in_session CCU.setSecurityLevel ',"level":"HIGH"'
+  call_in_session CCU.setFirewallConfigured
+  call_in_session CCU.setSecurityHint
+  call_in_session CCU.setUserAckInstallWizard
+  echo "answered the WebUI's first-login dialogs with security level HIGH"
+fi
+
+# Also asked for on the first login. It names the CCU's own rooms, functions and system variables.
+if [ ! -e /etc/config/systemLanguage ]; then
+  call_in_session CCU.setSystemLanguage ',"lang":"de"'
+  echo "set the system language to de"
 fi
 
 echo "$CUXD_DEVICES" | while read -r form_fields name; do
@@ -95,7 +123,7 @@ echo "$CUXD_DEVICES" | while read -r form_fields name; do
   fi
 done
 
-call_json_rpc "{\"method\":\"Session.logout\",\"params\":{\"_session_id_\":\"$session_id\"}}" >/dev/null
+call_in_session Session.logout
 
 seed_output=$(run_hm_script </seed/seed.hms)
 echo "$seed_output"
