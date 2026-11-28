@@ -3,11 +3,12 @@
 # Every step leaves alone what is already there, so the script can run again.
 set -eu
 
-# One line per CUxD device: the fields of the form on CUxD's "Geräte" page, then the device's name.
-CUXD_DEVICES='dtype=28&dtype2=0&dserial=1&dname=Test+timer&dbase=10025 Test timer
-dtype=28&dtype2=1&dserial=1&dname=Test+switch&dbase=10030&dcontrol=1 Test switch
-dtype=28&dtype2=1&dserial=2&dname=Test+dimmer&dbase=10048&dcontrol=3 Test dimmer
-dtype=90&dtype2=0&dserial=1&dname=Test+transform&dbase=10004 Test transform'
+# One line per CUxD device: the fields of the form on CUxD's "Geräte" page except the name (dname),
+# then the name.
+CUXD_DEVICES='dtype=28&dtype2=0&dserial=1&dbase=10025 Test timer
+dtype=28&dtype2=1&dserial=1&dbase=10030&dcontrol=1 Test switch
+dtype=28&dtype2=1&dserial=2&dbase=10048&dcontrol=3 Test dimmer
+dtype=90&dtype2=0&dserial=1&dbase=10004 Test transform'
 
 send() {
   curl --silent --show-error --fail --max-time 60 "$@"
@@ -29,11 +30,6 @@ log_in_as_admin() {
     sed -n 's/.*"result": *"\([^"]*\)".*/\1/p'
 }
 
-list_device_names() {
-  echo 'string id; foreach (id, dom.GetObject(ID_DEVICES).EnumUsedIDs()) { WriteLine(dom.GetObject(id).Name()); }' |
-    run_hm_script
-}
-
 wait_until() {
   attempts=0
   until "$@"; do
@@ -52,7 +48,8 @@ rega_answers() {
 
 # CUxD names a device as the last step of creating it, and drops a request that comes before that.
 has_device_named() {
-  list_device_names | grep -q -x "$1"
+  echo 'string id; foreach (id, dom.GetObject(ID_DEVICES).EnumUsedIDs()) { WriteLine(dom.GetObject(id).Name()); }' |
+    run_hm_script | grep -q -x "$1"
 }
 
 is_cuxd_connected_to_rega() {
@@ -88,7 +85,7 @@ fi
 
 echo "$CUXD_DEVICES" | while read -r form_fields name; do
   if ! has_device_named "$name"; then
-    send --data "$form_fields" "http://127.0.0.1/addons/cuxd/index.ccc?sid=@$session_id@&m=3" >/dev/null
+    send --data "$form_fields" --data-urlencode "dname=$name" "http://127.0.0.1/addons/cuxd/index.ccc?sid=@$session_id@&m=3" >/dev/null
     wait_until has_device_named "$name"
     echo "created CUxD device $name"
   fi
