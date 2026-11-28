@@ -38,8 +38,9 @@ export class NodeHttpTransport implements HttpTransport {
   async post(path: string, body: string): Promise<HttpPostResult> {
     const url = new URL(path, this.#address.url);
     const send = url.protocol === "https:" ? httpsRequest : httpRequest;
-    const request = send(url, requestOptionsFor(this.#address));
-    request.on("timeout", () => request.destroy(new Error(`no answer within ${REQUEST_TIMEOUT_MS} ms`)));
+    // Aborts the request, its response included, once the time is up.
+    const deadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const request = send(url, this.#requestOptions(deadline));
     request.end(body);
     try {
       // Until the response arrives, errors reject the wait for it; after that, they make reading it fail.
@@ -50,18 +51,21 @@ export class NodeHttpTransport implements HttpTransport {
       if (!(error instanceof Error)) {
         throw error;
       }
-      return noResponseFor(error);
+      // The error of an abort depends on how far the response got, so the deadline tells.
+      return deadline.aborted
+        ? { kind: "unreachable", message: `no answer within ${REQUEST_TIMEOUT_MS} ms` }
+        : noResponseFor(error);
     }
   }
-}
 
-export function requestOptionsFor(address: CcuAddress): RequestOptions {
-  return {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    timeout: REQUEST_TIMEOUT_MS,
-    rejectUnauthorized: !address.acceptsSelfSignedCertificate,
-  };
+  #requestOptions(signal: AbortSignal): RequestOptions {
+    return {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+      rejectUnauthorized: !this.#address.acceptsSelfSignedCertificate,
+    };
+  }
 }
 
 export function noResponseFor(error: NodeJS.ErrnoException): HttpPostResult {

@@ -1,8 +1,11 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { NodeHttpTransport, noResponseFor, requestOptionsFor } from "../../src/ccu/nodeHttpTransport";
+import { createServer as createHttpsServer } from "node:https";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { NodeHttpTransport, noResponseFor } from "../../src/ccu/nodeHttpTransport";
+import { LOOPBACK_CERTIFICATE, LOOPBACK_KEY } from "../support/loopbackCertificate";
 import type { IncomingHttpHeaders, Server, ServerResponse } from "node:http";
+import type { Server as HttpsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 
 interface ReceivedRequest {
@@ -83,6 +86,23 @@ describe("NodeHttpTransport", () => {
     expect(result.kind).toBe("unreachable");
   });
 
+  test("a response that takes too long returns unreachable with the time limit", async () => {
+    // AbortSignal.timeout stands in for the clock, which the test runs out by aborting.
+    const deadline = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+    server.removeAllListeners("request");
+    server.on("request", (_request, response: ServerResponse) => {
+      response.writeHead(200).write("{", () => {
+        deadline.abort();
+      });
+    });
+    const transport = new NodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
+
+    const result = await transport.post("/api/homematic.cgi", "{}");
+
+    expect(result).toStrictEqual({ kind: "unreachable", message: "no answer within 30000 ms" });
+  });
+
   test("a port nobody listens on returns unreachable", async () => {
     const transport = new NodeHttpTransport({ url: `http://127.0.0.1:${port}`, acceptsSelfSignedCertificate: false });
     server.close();
@@ -96,14 +116,35 @@ describe("NodeHttpTransport", () => {
   });
 });
 
-describe("requestOptionsFor", () => {
-  test.each([
-    [true, false],
-    [false, true],
-  ])("accepting a self-signed certificate %s rejects unauthorized certificates %s", (accepts, rejects) => {
-    const options = requestOptionsFor({ url: "https://ccu", acceptsSelfSignedCertificate: accepts });
+describe("NodeHttpTransport over TLS", () => {
+  let server: HttpsServer;
+  let url: string;
 
-    expect(options.rejectUnauthorized).toBe(rejects);
+  beforeEach(async () => {
+    server = createHttpsServer({ cert: LOOPBACK_CERTIFICATE, key: LOOPBACK_KEY }, (_request, response) => {
+      response.end("{}");
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const { port } = server.address() as AddressInfo; // listen() on a TCP port always has an AddressInfo.
+    url = `https://127.0.0.1:${port}`;
+  });
+
+  afterEach(async () => {
+    server.close();
+    await once(server, "close");
+  });
+
+  test("a self-signed certificate returns certificate rejected", async () => {
+    const result = await new NodeHttpTransport({ url, acceptsSelfSignedCertificate: false }).post("/", "{}");
+
+    expect(result.kind).toBe("certificateRejected");
+  });
+
+  test("a self-signed certificate that the address accepts returns the response", async () => {
+    const result = await new NodeHttpTransport({ url, acceptsSelfSignedCertificate: true }).post("/", "{}");
+
+    expect(result).toStrictEqual({ kind: "response", status: 200, body: "{}" });
   });
 });
 
