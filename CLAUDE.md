@@ -135,6 +135,9 @@ run it.
 - **Everything a test or a trial needs on the CCU goes into the seed** (`test-ccu/seed/`), never
   only into the running container, so an empty CCU can be rebuilt.
 - **The seed only adds what is missing**, so it can run again on a CCU that's in use.
+- **The two git-ignored files it needs are kept in the main checkout** (`test-ccu/.env` and the
+  CUxD archive in `test-ccu/addons/`): `.worktreeinclude` copies them from there into every
+  worktree Claude Code creates.
 
 ## Verification
 
