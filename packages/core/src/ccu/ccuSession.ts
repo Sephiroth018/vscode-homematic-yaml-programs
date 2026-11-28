@@ -2,7 +2,7 @@ import { sessionParams } from "./jsonRpcWire";
 import type { JsonRpcCallFailure, JsonRpcClient } from "./jsonRpcClient";
 
 /** How often a session is renewed: the CCU ends one after 900 s without a request (`session_timeout`). */
-const RENEW_INTERVAL_MS = 300_000;
+export const RENEW_INTERVAL_MS = 300_000;
 
 /** The error code of `Session.login` for wrong credentials, and also for too many open sessions. */
 const LOGIN_REFUSED_CODE = 501;
@@ -68,7 +68,7 @@ export class CcuSession {
           ? { kind: "loggedIn", session: new CcuSession(client, result.result, options) }
           : { kind: "invalidResponse", message: "the login returned no session ID" };
       case "rpcError":
-        return result.error.code === LOGIN_REFUSED_CODE ? { kind: "refused", message: result.error.message } : result;
+        return result.code === LOGIN_REFUSED_CODE ? { kind: "refused", message: result.message } : result;
       case "unreachable":
       case "certificateRejected":
       case "invalidResponse":

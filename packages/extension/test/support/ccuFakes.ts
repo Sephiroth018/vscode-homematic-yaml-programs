@@ -1,8 +1,12 @@
 import { vi } from "vitest";
 import { Connection } from "../../src/connection";
-import type { HttpPostResult, HttpTransport, Scheduler } from "@vscode-homematic-yaml-programs/core";
+import type { JsonRpcCallResult, JsonRpcClient, Scheduler } from "@vscode-homematic-yaml-programs/core";
+import type { Mock } from "vitest";
 import type { ConnectionDependencies } from "../../src/connection";
 import type { Profile } from "../../src/profiles";
+
+/** A mocked {@link JsonRpcClient.call}, standing in for the CCU. */
+export type CallMock = Mock<JsonRpcClient["call"]>;
 
 export function aProfile(overrides: Partial<Profile> = {}): Profile {
   return {
@@ -14,34 +18,39 @@ export function aProfile(overrides: Partial<Profile> = {}): Profile {
   };
 }
 
-/** The CCU's answer to a call that succeeded with `result`. */
-export function resultAnswer(result: unknown): HttpPostResult {
-  return { kind: "response", status: 200, body: JSON.stringify({ version: "1.1", result, error: null }) };
+export function success(result: unknown): JsonRpcCallResult {
+  return { kind: "success", result };
 }
 
-/** The CCU's answer to a call that failed with a JSON-RPC error. */
-export function errorAnswer(code: number, message: string): HttpPostResult {
-  return {
-    kind: "response",
-    status: 200,
-    body: JSON.stringify({ version: "1.1", result: null, error: { name: "JSONRPCError", code, message } }),
-  };
+export function rpcError(code: number, message: string): JsonRpcCallResult {
+  return { kind: "rpcError", code, message };
+}
+
+/** Returns a call that answers with `answers` in turn, then with success. */
+export function callAnswering(...answers: readonly JsonRpcCallResult[]): CallMock {
+  return answers.reduce(
+    (call, answer) => call.mockResolvedValueOnce(answer),
+    vi.fn<JsonRpcClient["call"]>().mockResolvedValue(success(true)),
+  );
+}
+
+/** Returns the JSON-RPC methods called, in order. */
+export function methodsCalled(call: CallMock): readonly string[] {
+  return call.mock.calls.map(([method]) => method);
 }
 
 /** A scheduler that never calls back, for tests that don't renew. */
-export function idleScheduler(): Scheduler {
+function idleScheduler(): Scheduler {
   return { repeat: vi.fn(() => vi.fn()) };
 }
 
-export type PostMock = ReturnType<typeof vi.fn<HttpTransport["post"]>>;
-
-/** Returns a connection whose CCU answers through `post`, with mocked state and session-lost callbacks. */
+/** Returns a connection whose CCU answers through `call`, with mocked state and session-lost callbacks. */
 export function aConnection(
-  post: PostMock,
+  call: CallMock,
   overrides: Partial<ConnectionDependencies> = {},
 ): { readonly connection: Connection; readonly dependencies: ConnectionDependencies } {
   const dependencies: ConnectionDependencies = {
-    createTransport: () => ({ post }),
+    createClient: () => ({ call }),
     scheduler: idleScheduler(),
     onStateChange: vi.fn(),
     onSessionLost: vi.fn(),

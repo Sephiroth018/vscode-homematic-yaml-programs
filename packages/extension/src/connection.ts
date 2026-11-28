@@ -1,7 +1,7 @@
-import { CcuSession, createJsonRpcClient } from "@vscode-homematic-yaml-programs/core";
+import { CcuSession } from "@vscode-homematic-yaml-programs/core";
 import type {
-  HttpTransport,
   JsonRpcCallFailure,
+  JsonRpcClient,
   LoginResult,
   LogoutResult,
   Scheduler,
@@ -10,11 +10,14 @@ import type { Profile } from "./profiles";
 
 export type ConnectionState =
   | { readonly kind: "disconnected" }
-  | { readonly kind: "connecting"; readonly profile: Profile }
+  | { readonly kind: "connecting"; readonly profile: Profile; readonly login: Promise<LoginResult> }
   | { readonly kind: "connected"; readonly profile: Profile; readonly session: CcuSession };
 
+/** A connect's result: the login's, or that another connection is open or opening. */
+export type ConnectResult = LoginResult | { readonly kind: "busy"; readonly profile: Profile };
+
 export interface ConnectionDependencies {
-  readonly createTransport: (profile: Profile) => HttpTransport;
+  readonly createClient: (profile: Profile) => JsonRpcClient;
   readonly scheduler: Scheduler;
   readonly onStateChange: (state: ConnectionState) => void;
   /** Called when a connected session is lost, after the state changed to disconnected. */
@@ -25,7 +28,6 @@ export interface ConnectionDependencies {
 export class Connection {
   readonly #dependencies: ConnectionDependencies;
   #state: ConnectionState = { kind: "disconnected" };
-  #pendingLogin: Promise<LoginResult> | undefined;
 
   constructor(dependencies: ConnectionDependencies) {
     this.#dependencies = dependencies;
@@ -35,25 +37,24 @@ export class Connection {
     return this.#state;
   }
 
-  /** Logs in to the profile's CCU; only while disconnected. */
-  async connect(profile: Profile, password: string): Promise<LoginResult> {
+  /** Logs in to the profile's CCU, unless another connection is open or opening. */
+  async connect(profile: Profile, password: string): Promise<ConnectResult> {
     if (this.#state.kind !== "disconnected") {
-      throw new Error(`connect called while ${this.#state.kind}`);
+      return { kind: "busy", profile: this.#state.profile };
     }
-    this.#setState({ kind: "connecting", profile });
-    const client = createJsonRpcClient(this.#dependencies.createTransport(profile));
-    this.#pendingLogin = CcuSession.logIn(
-      client,
+    const login = CcuSession.logIn(
+      this.#dependencies.createClient(profile),
       { username: profile.username, password },
       {
         scheduler: this.#dependencies.scheduler,
         onLost: (failure) => {
-          this.#loseSession(profile, failure);
+          this.#setState({ kind: "disconnected" });
+          this.#dependencies.onSessionLost(profile, failure);
         },
       },
     );
-    const result = await this.#pendingLogin;
-    this.#pendingLogin = undefined;
+    this.#setState({ kind: "connecting", profile, login });
+    const result = await login;
     this.#setState(
       result.kind === "loggedIn" ? { kind: "connected", profile, session: result.session } : { kind: "disconnected" },
     );
@@ -62,18 +63,15 @@ export class Connection {
 
   /** Logs out, after the login under way if there is one. */
   async disconnect(): Promise<LogoutResult> {
-    await this.#pendingLogin;
+    if (this.#state.kind === "connecting") {
+      await this.#state.login;
+    }
     if (this.#state.kind !== "connected") {
       return { kind: "loggedOut" };
     }
     const { session } = this.#state;
     this.#setState({ kind: "disconnected" });
     return session.logOut();
-  }
-
-  #loseSession(profile: Profile, failure: JsonRpcCallFailure): void {
-    this.#setState({ kind: "disconnected" });
-    this.#dependencies.onSessionLost(profile, failure);
   }
 
   #setState(state: ConnectionState): void {

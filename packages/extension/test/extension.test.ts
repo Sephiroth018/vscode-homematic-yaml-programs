@@ -1,20 +1,18 @@
-import { createNodeHttpTransport } from "@vscode-homematic-yaml-programs/core";
+import { createJsonRpcClient } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createExtension } from "../src/extension";
-import { resultAnswer } from "./support/ccuFakes";
+import { methodsCalled, success } from "./support/ccuFakes";
 import { commands, window, workspace } from "./support/vscodeMock";
-import type { HttpTransport } from "@vscode-homematic-yaml-programs/core";
+import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
 import type { ExtensionContext } from "vscode";
-import type { PostMock } from "./support/ccuFakes";
+import type { CallMock } from "./support/ccuFakes";
 
 vi.mock("vscode", () => import("./support/vscodeMock"));
-// The transport is the boundary to the CCU.
+// The JSON-RPC client is the boundary to the CCU.
 vi.mock(import("@vscode-homematic-yaml-programs/core"), async (importOriginal) => ({
   ...(await importOriginal()),
-  createNodeHttpTransport: vi.fn(),
+  createJsonRpcClient: vi.fn(),
 }));
-
-const RENEW_INTERVAL_MS = 300_000;
 
 interface FakeStatusBarItem {
   text: string;
@@ -41,7 +39,7 @@ function registeredCommand(id: string): () => Promise<void> {
 
 describe("createExtension", () => {
   let statusBarItem: FakeStatusBarItem;
-  let post: PostMock;
+  let call: CallMock;
 
   beforeEach(() => {
     statusBarItem = { text: "", command: undefined, show: vi.fn(), dispose: vi.fn() };
@@ -49,8 +47,8 @@ describe("createExtension", () => {
     workspace.getConfiguration.mockReturnValue({
       get: () => [{ name: "Home", url: "https://ccu.local", username: "Admin" }],
     });
-    post = vi.fn<HttpTransport["post"]>().mockResolvedValue(resultAnswer("abc"));
-    vi.mocked(createNodeHttpTransport).mockReturnValue({ post });
+    call = vi.fn<JsonRpcClient["call"]>().mockResolvedValue(success("abc"));
+    vi.mocked(createJsonRpcClient).mockReturnValue({ call });
   });
 
   afterEach(() => {
@@ -110,7 +108,7 @@ describe("createExtension", () => {
 
     await extension.deactivate();
 
-    expect(post.mock.calls[1]?.[1]).toContain('"method":"Session.logout"');
+    expect(methodsCalled(call)).toStrictEqual(["Session.login", "Session.logout"]);
   });
 
   test("deactivating before activating does nothing", async () => {
@@ -122,9 +120,9 @@ describe("createExtension", () => {
     window.showWarningMessage.mockResolvedValue("Reconnect");
     createExtension().activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
-    post.mockResolvedValueOnce({ kind: "unreachable", message: "timed out" });
+    call.mockResolvedValueOnce({ kind: "unreachable", message: "timed out" });
 
-    await vi.advanceTimersByTimeAsync(RENEW_INTERVAL_MS);
+    await vi.advanceTimersToNextTimerAsync();
 
     expect([window.showWarningMessage.mock.calls, statusBarItem.text]).toStrictEqual([
       [["Lost the connection to Home: the CCU can't be reached (timed out).", "Reconnect"]],
@@ -136,9 +134,9 @@ describe("createExtension", () => {
     vi.useFakeTimers();
     createExtension().activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
-    post.mockResolvedValueOnce({ kind: "unreachable", message: "timed out" });
+    call.mockResolvedValueOnce({ kind: "unreachable", message: "timed out" });
 
-    await vi.advanceTimersByTimeAsync(RENEW_INTERVAL_MS);
+    await vi.advanceTimersToNextTimerAsync();
 
     expect(statusBarItem.text).toBe("$(debug-disconnect) CCU");
   });

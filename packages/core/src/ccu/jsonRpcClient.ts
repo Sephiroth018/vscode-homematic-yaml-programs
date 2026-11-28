@@ -1,5 +1,4 @@
 import { isJsonRpcResponse, JSON_RPC_PATH, jsonRpcRequestBody } from "./jsonRpcWire";
-import type { JsonRpcError } from "./jsonRpcWire";
 
 /** Sends HTTP POST requests to one CCU. */
 export interface HttpTransport {
@@ -17,7 +16,8 @@ type NoResponse =
 /** Why a JSON-RPC call failed. */
 export type JsonRpcCallFailure =
   | NoResponse
-  | { readonly kind: "rpcError"; readonly error: JsonRpcError }
+  /** The CCU returned an error in place of a result. */
+  | { readonly kind: "rpcError"; readonly code: number; readonly message: string }
   | { readonly kind: "invalidResponse"; readonly message: string };
 
 export type JsonRpcCallResult = { readonly kind: "success"; readonly result: unknown } | JsonRpcCallFailure;
@@ -51,7 +51,9 @@ function callResultOf(status: number, body: string): JsonRpcCallResult {
   if (!isJsonRpcResponse(parsed)) {
     return { kind: "invalidResponse", message: "not a JSON-RPC response" };
   }
-  return parsed.error === null ? { kind: "success", result: parsed.result } : { kind: "rpcError", error: parsed.error };
+  return parsed.error === null
+    ? { kind: "success", result: parsed.result }
+    : { kind: "rpcError", code: parsed.error.code, message: parsed.error.message };
 }
 
 function parseJson(text: string): unknown {

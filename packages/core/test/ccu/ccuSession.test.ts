@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CcuSession, systemScheduler } from "../../src/ccu/ccuSession";
+import { CcuSession, RENEW_INTERVAL_MS, systemScheduler } from "../../src/ccu/ccuSession";
 import { createJsonRpcClient } from "../../src/ccu/jsonRpcClient";
 import { sessionParams } from "../../src/ccu/jsonRpcWire";
 import { errorAnswer, resultAnswer } from "../support/jsonRpcAnswers";
 import type { LoginResult, SessionOptions } from "../../src/ccu/ccuSession";
 import type { HttpTransport } from "../../src/ccu/jsonRpcClient";
 
-const RENEW_INTERVAL_MS = 300_000;
 const CREDENTIALS = { username: "Admin", password: "secret" };
 
 function sessionOptions(): SessionOptions {
@@ -68,7 +67,7 @@ describe("CcuSession", () => {
     [
       "another error",
       errorAnswer(503, "service not available"),
-      { kind: "rpcError", error: { name: "JSONRPCError", code: 503, message: "service not available" } },
+      { kind: "rpcError", code: 503, message: "service not available" },
     ],
     ["no response", { kind: "unreachable", message: "refused" }, { kind: "unreachable", message: "refused" }],
   ] as const)("a login answered with %s returns why it failed", async (_scenario, answer, expected) => {
@@ -100,10 +99,7 @@ describe("CcuSession", () => {
 
     await vi.advanceTimersByTimeAsync(RENEW_INTERVAL_MS);
 
-    expect(options.onLost).toHaveBeenCalledWith({
-      kind: "rpcError",
-      error: { name: "JSONRPCError", code: 400, message: "access denied" },
-    });
+    expect(options.onLost).toHaveBeenCalledWith({ kind: "rpcError", code: 400, message: "access denied" });
   });
 
   test("a lost session is no longer renewed", async () => {

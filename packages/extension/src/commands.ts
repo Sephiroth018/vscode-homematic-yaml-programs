@@ -45,6 +45,10 @@ export async function connectToProfile(context: CommandContext, profile: Profile
   }
   const result = await connection.connect(profile, password);
   switch (result.kind) {
+    case "busy":
+      // Another connect got there while this one asked for the password.
+      void window.showInformationMessage(`Already connected or connecting to ${result.profile.name}.`);
+      return;
     case "loggedIn":
       await secrets.store(key, password);
       return;
@@ -99,7 +103,7 @@ export function describeFailure(failure: JsonRpcCallFailure): string {
         "if the CCU uses a certificate it signed itself, set acceptsSelfSignedCertificate in the profile"
       );
     case "rpcError":
-      return `the CCU returned error ${failure.error.code} (${failure.error.message})`;
+      return `the CCU returned error ${failure.code} (${failure.message})`;
     case "invalidResponse":
       return `the CCU's answer is no JSON-RPC response (${failure.message})`;
   }

@@ -1,12 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 import { connectToCcu, describeFailure, disconnectFromCcu, forgetPassword } from "../src/commands";
 import { passwordKey } from "../src/profiles";
-import { aConnection, aProfile, errorAnswer, resultAnswer } from "./support/ccuFakes";
+import { aConnection, aProfile, callAnswering, methodsCalled, rpcError, success } from "./support/ccuFakes";
 import { commands, window, workspace } from "./support/vscodeMock";
-import type { HttpPostResult, HttpTransport } from "@vscode-homematic-yaml-programs/core";
+import type { JsonRpcCallResult } from "@vscode-homematic-yaml-programs/core";
 import type { SecretStorage } from "vscode";
 import type { CommandContext } from "../src/commands";
-import type { PostMock } from "./support/ccuFakes";
+import type { CallMock } from "./support/ccuFakes";
 
 vi.mock("vscode", () => import("./support/vscodeMock"));
 
@@ -16,9 +16,9 @@ function givenProfiles(setting: unknown): void {
   workspace.getConfiguration.mockReturnValue({ get: () => setting });
 }
 
-function aCommandContext(post: PostMock, storedPassword?: string): CommandContext {
+function aCommandContext(call: CallMock, storedPassword?: string): CommandContext {
   return {
-    connection: aConnection(post).connection,
+    connection: aConnection(call).connection,
     secrets: {
       get: vi.fn<SecretStorage["get"]>().mockResolvedValue(storedPassword),
       store: vi.fn<SecretStorage["store"]>(),
@@ -27,23 +27,12 @@ function aCommandContext(post: PostMock, storedPassword?: string): CommandContex
   };
 }
 
-function answering(...answers: readonly HttpPostResult[]): PostMock {
-  return answers.reduce(
-    (post, answer) => post.mockResolvedValueOnce(answer),
-    vi.fn<HttpTransport["post"]>().mockResolvedValue(resultAnswer(true)),
-  );
-}
-
-function methodsCalled(post: PostMock): readonly string[] {
-  return post.mock.calls.map(([, body]) => /"method":"([^"]+)"/.exec(body)?.[1] ?? "");
-}
-
 describe("connectToCcu", () => {
   test("without profiles offers to open the settings", async () => {
     givenProfiles([]);
     window.showInformationMessage.mockResolvedValue("Open Settings");
 
-    await connectToCcu(aCommandContext(answering()));
+    await connectToCcu(aCommandContext(callAnswering()));
 
     expect(commands.executeCommand).toHaveBeenCalledWith(
       "workbench.action.openSettings",
@@ -54,7 +43,7 @@ describe("connectToCcu", () => {
   test("without profiles and the offer dismissed opens nothing", async () => {
     givenProfiles([]);
 
-    await connectToCcu(aCommandContext(answering()));
+    await connectToCcu(aCommandContext(callAnswering()));
 
     expect(commands.executeCommand).not.toHaveBeenCalled();
   });
@@ -62,14 +51,14 @@ describe("connectToCcu", () => {
   test("invalid profiles are reported", async () => {
     givenProfiles(["Home", PROFILE_ENTRY]);
 
-    await connectToCcu(aCommandContext(answering(resultAnswer("abc")), "secret"));
+    await connectToCcu(aCommandContext(callAnswering(success("abc")), "secret"));
 
     expect(window.showWarningMessage).toHaveBeenCalledWith("Some CCU profiles are left out: entry 1 is not an object.");
   });
 
   test("the only profile with a stored password connects without asking", async () => {
     givenProfiles([PROFILE_ENTRY]);
-    const context = aCommandContext(answering(resultAnswer("abc")), "secret");
+    const context = aCommandContext(callAnswering(success("abc")), "secret");
 
     await connectToCcu(context);
 
@@ -79,7 +68,7 @@ describe("connectToCcu", () => {
   test("a profile without a stored password asks for it and stores it after the login", async () => {
     givenProfiles([PROFILE_ENTRY]);
     window.showInputBox.mockResolvedValue("typed");
-    const context = aCommandContext(answering(resultAnswer("abc")));
+    const context = aCommandContext(callAnswering(success("abc")));
 
     await connectToCcu(context);
 
@@ -88,11 +77,11 @@ describe("connectToCcu", () => {
 
   test("cancelling the password calls nothing", async () => {
     givenProfiles([PROFILE_ENTRY]);
-    const post = answering();
+    const call = callAnswering();
 
-    await connectToCcu(aCommandContext(post));
+    await connectToCcu(aCommandContext(call));
 
-    expect(post).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
   });
 
   test("several profiles connect to the one picked", async () => {
@@ -100,7 +89,7 @@ describe("connectToCcu", () => {
     window.showQuickPick.mockImplementation((items: readonly { readonly label: string }[]) =>
       Promise.resolve(items.find(({ label }) => label === "Garden")),
     );
-    const context = aCommandContext(answering(resultAnswer("abc")), "secret");
+    const context = aCommandContext(callAnswering(success("abc")), "secret");
 
     await connectToCcu(context);
 
@@ -109,16 +98,16 @@ describe("connectToCcu", () => {
 
   test("cancelling the pick of several profiles calls nothing", async () => {
     givenProfiles([PROFILE_ENTRY, { ...PROFILE_ENTRY, name: "Garden" }]);
-    const post = answering();
+    const call = callAnswering();
 
-    await connectToCcu(aCommandContext(post, "secret"));
+    await connectToCcu(aCommandContext(call, "secret"));
 
-    expect(post).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
   });
 
   test("a refused login deletes the stored password and reports the refusal", async () => {
     givenProfiles([PROFILE_ENTRY]);
-    const context = aCommandContext(answering(errorAnswer(501, "invalid credentials")), "old");
+    const context = aCommandContext(callAnswering(rpcError(501, "invalid credentials")), "old");
 
     await connectToCcu(context);
 
@@ -131,7 +120,7 @@ describe("connectToCcu", () => {
   test("a failed login reports why", async () => {
     givenProfiles([PROFILE_ENTRY]);
 
-    await connectToCcu(aCommandContext(answering({ kind: "unreachable", message: "refused" }), "secret"));
+    await connectToCcu(aCommandContext(callAnswering({ kind: "unreachable", message: "refused" }), "secret"));
 
     expect(window.showErrorMessage).toHaveBeenCalledWith(
       "Connecting to Home failed: the CCU can't be reached (refused).",
@@ -140,46 +129,64 @@ describe("connectToCcu", () => {
 
   test("connecting while connecting reports it and calls nothing more", async () => {
     givenProfiles([PROFILE_ENTRY]);
-    const { promise: login, resolve: answerLogin } = Promise.withResolvers<HttpPostResult>();
-    const post = vi.fn<HttpTransport["post"]>().mockReturnValueOnce(login);
-    const context = aCommandContext(post, "secret");
+    const { promise: login, resolve: answerLogin } = Promise.withResolvers<JsonRpcCallResult>();
+    const call = callAnswering();
+    call.mockReturnValueOnce(login);
+    const context = aCommandContext(call, "secret");
     const first = connectToCcu(context);
     await vi.waitFor(() => {
-      expect(post).toHaveBeenCalled();
+      expect(call).toHaveBeenCalled();
     });
 
     await connectToCcu(context);
-    answerLogin(resultAnswer("abc"));
+    answerLogin(success("abc"));
     await first;
 
-    expect([window.showInformationMessage.mock.calls, post.mock.calls.length]).toStrictEqual([
+    expect([window.showInformationMessage.mock.calls, call.mock.calls.length]).toStrictEqual([
       [["Already connecting to Home."]],
       1,
     ]);
   });
 
+  test("a connect that another overtook while asking for the password reports it", async () => {
+    givenProfiles([PROFILE_ENTRY]);
+    const { promise: firstPassword, resolve: typeFirstPassword } = Promise.withResolvers<string>();
+    window.showInputBox.mockReturnValueOnce(firstPassword).mockResolvedValueOnce("typed");
+    const context = aCommandContext(callAnswering(success("abc")));
+    const first = connectToCcu(context);
+    await vi.waitFor(() => {
+      expect(window.showInputBox).toHaveBeenCalledOnce();
+    });
+    await connectToCcu(context);
+
+    typeFirstPassword("typed");
+    await first;
+
+    expect(window.showInformationMessage).toHaveBeenCalledWith("Already connected or connecting to Home.");
+  });
+
   test("connecting while connected logs out first", async () => {
     givenProfiles([PROFILE_ENTRY]);
-    const post = answering(resultAnswer("abc"), resultAnswer(true), resultAnswer("def"));
-    const context = aCommandContext(post, "secret");
+    const call = callAnswering(success("abc"), success(true), success("def"));
+    const context = aCommandContext(call, "secret");
     await connectToCcu(context);
 
     await connectToCcu(context);
 
-    expect(methodsCalled(post)).toStrictEqual(["Session.login", "Session.logout", "Session.login"]);
+    expect(methodsCalled(call)).toStrictEqual(["Session.login", "Session.logout", "Session.login"]);
   });
 });
 
 describe("disconnectFromCcu", () => {
   test("a connection logs out", async () => {
     givenProfiles([PROFILE_ENTRY]);
-    const post = answering(resultAnswer("abc"), resultAnswer(true));
-    const context = aCommandContext(post, "secret");
+    const call = callAnswering(success("abc"), success(true));
+    const context = aCommandContext(call, "secret");
     await connectToCcu(context);
 
     await disconnectFromCcu(context);
 
-    expect([context.connection.state.kind, methodsCalled(post)]).toStrictEqual([
+    expect([context.connection.state.kind, methodsCalled(call)]).toStrictEqual([
       "disconnected",
       ["Session.login", "Session.logout"],
     ]);
@@ -187,7 +194,7 @@ describe("disconnectFromCcu", () => {
 
   test("a failed logout reports why", async () => {
     givenProfiles([PROFILE_ENTRY]);
-    const context = aCommandContext(answering(resultAnswer("abc"), errorAnswer(400, "access denied")), "secret");
+    const context = aCommandContext(callAnswering(success("abc"), rpcError(400, "access denied")), "secret");
     await connectToCcu(context);
 
     await disconnectFromCcu(context);
@@ -198,18 +205,18 @@ describe("disconnectFromCcu", () => {
   });
 
   test("no connection calls nothing", async () => {
-    const post = answering();
+    const call = callAnswering();
 
-    await disconnectFromCcu(aCommandContext(post));
+    await disconnectFromCcu(aCommandContext(call));
 
-    expect(post).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
   });
 });
 
 describe("forgetPassword", () => {
   test("the profile's stored password is deleted", async () => {
     givenProfiles([PROFILE_ENTRY]);
-    const context = aCommandContext(answering(), "secret");
+    const context = aCommandContext(callAnswering(), "secret");
 
     await forgetPassword(context);
 
@@ -218,7 +225,7 @@ describe("forgetPassword", () => {
 
   test("without profiles nothing is deleted", async () => {
     givenProfiles([]);
-    const context = aCommandContext(answering(), "secret");
+    const context = aCommandContext(callAnswering(), "secret");
 
     await forgetPassword(context);
 
@@ -236,7 +243,7 @@ describe("describeFailure", () => {
         "if the CCU uses a certificate it signed itself, set acceptsSelfSignedCertificate in the profile",
     },
     {
-      failure: { kind: "rpcError", error: { name: "JSONRPCError", code: 503, message: "service not available" } },
+      failure: { kind: "rpcError", code: 503, message: "service not available" },
       description: "the CCU returned error 503 (service not available)",
     },
     {

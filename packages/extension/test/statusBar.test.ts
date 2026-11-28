@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { showConnectionState } from "../src/statusBar";
-import { aConnection, aProfile, resultAnswer } from "./support/ccuFakes";
+import { aConnection, aProfile, callAnswering, success } from "./support/ccuFakes";
+import type { LoginResult } from "@vscode-homematic-yaml-programs/core";
 import type { StatusBarItem } from "vscode";
 
 vi.mock("vscode", () => import("./support/vscodeMock"));
@@ -25,7 +26,11 @@ describe("showConnectionState", () => {
   test("connecting shows the profile with a spinner and does nothing on a click", () => {
     const item = anItem();
 
-    showConnectionState(item, { kind: "connecting", profile: aProfile() });
+    showConnectionState(item, {
+      kind: "connecting",
+      profile: aProfile(),
+      login: Promise.withResolvers<LoginResult>().promise,
+    });
 
     expect(item).toStrictEqual({
       text: "$(sync~spin) Home",
@@ -35,8 +40,7 @@ describe("showConnectionState", () => {
   });
 
   test("connected shows the profile and disconnects on a click", async () => {
-    const post = vi.fn().mockResolvedValue(resultAnswer("abc"));
-    const { connection } = aConnection(post);
+    const { connection } = aConnection(callAnswering(success("abc")));
     await connection.connect(aProfile(), "secret");
     const item = anItem();
 

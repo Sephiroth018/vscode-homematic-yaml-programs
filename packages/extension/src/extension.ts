@@ -1,4 +1,4 @@
-import { createNodeHttpTransport, systemScheduler } from "@vscode-homematic-yaml-programs/core";
+import { createJsonRpcClient, createNodeHttpTransport, systemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { commands, StatusBarAlignment, window } from "vscode";
 import {
   CONNECT_COMMAND,
@@ -29,7 +29,7 @@ export function createExtension(): Extension {
     activate(context) {
       const statusBarItem = window.createStatusBarItem(StatusBarAlignment.Left);
       const activeConnection = new Connection({
-        createTransport: createNodeHttpTransport,
+        createClient: (profile) => createJsonRpcClient(createNodeHttpTransport(profile)),
         scheduler: systemScheduler,
         onStateChange: (state) => {
           showConnectionState(statusBarItem, state);
