@@ -1,0 +1,19 @@
+# A non-production OpenCCU without radio hardware, to test against.
+name: test-ccu
+
+services:
+  ccu:
+    image: ghcr.io/openccu/openccu:3.89.14.20261121
+    hostname: test-ccu
+    # OpenCCU runs its own init system and mounts its own file systems.
+    privileged: true
+    read_only: true
+    stop_grace_period: 30s
+    ports:
+      - 127.0.0.1:8080:80
+      - 127.0.0.1:8443:443
+    volumes:
+      - ccu-data:/usr/local
+
+volumes:
+  ccu-data:
