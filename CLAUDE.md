@@ -34,31 +34,31 @@ this file.
 - **An npm workspaces monorepo:** packages live in `packages/*`, and all tooling, its configuration
   and the `package-lock.json` are at the root. Node 24 or later.
 - **npm's own commands** (`npm install`, `npm uninstall`, `npm init -w`) are the ones "Hygiene"
-  lets change files. Dependencies are `^` ranges of the latest stable release.
+  lets change files. Dependencies are `^` ranges.
 - **TypeScript is the type checker only** (`tsc --build`, nothing emitted). `tsconfig.base.json`
-  holds the compiler options every package extends; the root `tsconfig.json` covers the root's own
-  configuration files and references each package.
+  holds the compiler options every package's `tsconfig.json` extends; the root `tsconfig.json`
+  covers the root's own configuration files and references each package.
 - **TypeScript stays at 6.0** (`~6.0.3`) although 7 is stable, because `typescript-eslint` doesn't
   support 7 yet. This is the one exception to "Latest stable version only"; it ends when
   `typescript-eslint` supports 7.
-- **Prettier is the formatter** and `.prettierrc.json` the single source of formatting rules. It
-  formats every file type it knows, Markdown, JSON and YAML included.
+- **Prettier is the formatter**, for every file type it knows, Markdown, JSON and YAML included.
+  Its rules are in `.prettierrc.json`, plus the indentation and line endings it reads from
+  `.editorconfig`.
 - **ESLint is the linter**, configured in `eslint.config.mjs` and run with `--max-warnings 0`:
   `typescript-eslint`'s strict and stylistic type-checked presets, `eslint-plugin-import-x` (import
   order, cycles), `eslint-plugin-n` (Node), `@vitest/eslint-plugin` (tests) and `@eslint/json`.
 - **Vitest is the test framework**, configured in `vitest.config.ts`.
 - **esbuild is the bundler**, `@vscode/vsce` packages the extension and `@vscode/test-electron`
   runs tests inside VS Code. None is installed yet: each is added with the package that needs it.
-- **CI (GitHub Actions) is strict:** it runs `npm run check`'s four steps, each of which must pass
-  (see "Verification").
+- **CI (GitHub Actions)** runs the steps of `npm run check` (see "Verification").
 
 ## TypeScript testing
 
 - **Tests are `*.test.ts` files next to the module they test**, named after it
   (`programModel.ts`, `programModel.test.ts`). A test reaches internals through what the module
   exports; a package's `index.ts` decides what other packages see.
-- **`test`, never `it`**, inside one top-level `describe` per unit under test, nested at most two
-  deep. Parameterized tests are `test.each`.
+- **`test`, never `it`**, in one `describe` per unit under test; parameterized tests are
+  `test.each`. The linter enforces the structure.
 - **Names:** the `describe` names the unit, the `test` the scenario and the expected result
   (`describe("parseProgram")` around `test("empty input returns no rules")`).
 - **Test doubles are a library's own fake where it ships one, else Vitest's `vi`** (`vi.fn`,
@@ -70,13 +70,14 @@ this file.
 
 ## TypeScript naming
 
-The linter's naming rule enforces the casing; the rest needs judgment.
+The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casing: `camelCase`,
+`PascalCase` for types, `UPPER_SNAKE_CASE` allowed for module-level constants. What it can't check:
 
-- **`camelCase`** for variables, functions, parameters, properties and files (`programModel.ts`).
-- **`PascalCase`** for types, interfaces, classes and type parameters. No `I` prefix, and no
-  suffix that only says "type" (`Type`, `Interface`).
-- **`UPPER_SNAKE_CASE`** for module-level constants that never change.
-- **`_` prefix for a parameter deliberately ignored**; never for a value that's used.
+- **Files are `camelCase`**, named after what they export (`programModel.ts`).
+- **No suffix that only says "type"** (`Type`, `Interface`).
+- **`UPPER_SNAKE_CASE` only for a module-level constant that never changes**, not for every
+  module-level `const`.
+- **`_` prefix only for a parameter deliberately ignored**, never for one that's used.
 - **A quoted property key is an external system's spelling** and is exempt from the casing rule
   (see "External names stay in their own world").
 
@@ -85,22 +86,22 @@ The linter's naming rule enforces the casing; the rest needs judgment.
 What the tools enforce lives in `tsconfig.base.json` and `eslint.config.mjs`; this section holds
 what needs judgment.
 
-- **Named exports only.** A default export only where a tool requires one (a configuration file).
-- **A package exports through its `index.ts`**; nothing imports another package's inner modules.
-  Inside a package, a module exports only what another module or its test uses.
+- **A package exports through its `index.ts`**, the only entry in its `package.json` `exports`, so
+  nothing imports another package's inner modules. Inside a package, a module exports only what
+  another module or its test uses.
 - **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
   `const` bindings.
-- **A choice is a discriminated union**, one member per case, with a literal `kind` property; a
-  `switch` over it lists every member and has no `default`, so adding a member is a compile error.
-- **String literal unions, not enums**; `erasableSyntaxOnly` rules out enums, namespaces and
-  parameter properties.
+- **A choice is a discriminated union**, one member per case, with a literal `kind` property. A
+  `switch` over it lists every member and has no `default` (the linter enforces both), so a new
+  member is reported everywhere it has to be handled.
+- **String literal unions, not enums.**
 - **`unknown` at boundaries, never `any`:** what comes from outside (parsed YAML or JSON, a CCU
   response) is `unknown` until it's validated into a type.
 - **`undefined` means absent.** `null` only where an external format has it; `== null` checks for
   both.
 - **No escape hatches** (`any`, an `as` cast, a non-null `!`, `@ts-expect-error`, an
   `eslint-disable` comment) without a narrow reason stated in a comment next to it. `as const` and
-  `satisfies` aren't escape hatches. `@ts-ignore` is never used.
+  `satisfies` aren't escape hatches.
 - **Async all the way:** `async` functions and `await`, not `.then` chains.
 - **A failure that callers tell apart is its own `Error` subclass.**
 - **Doc comments are TSDoc and link symbols with `{@link}`**; `//` comments use the plain name.
@@ -121,4 +122,4 @@ There are no manual checks yet. They're defined here once the extension can run 
 Semantic versioning, with one version for the whole repository: the root `package.json` and every
 package carry the same number. It stays `0.0.0` until the first release. How a release is made
 (version bump, tag, changelog, publishing to the Marketplace) is not yet defined: it's decided in
-the milestone that first publishes, so tell the user before relying on it.
+the milestone that first publishes.

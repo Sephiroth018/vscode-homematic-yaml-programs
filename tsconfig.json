@@ -1,9 +1,5 @@
 {
-  // The root project holds the root-level configuration files; each package is a referenced project.
+  // The root project holds the root-level configuration files.
   "extends": "./tsconfig.base.json",
-  "compilerOptions": {
-    "noEmit": true
-  },
-  "include": ["*.ts"],
-  "references": []
+  "include": ["*.ts"]
 }

@@ -7,7 +7,6 @@ export default defineConfig({
     unstubGlobals: true,
     unstubEnvs: true,
     coverage: {
-      provider: "v8",
       include: ["packages/*/src/**/*.ts"],
       thresholds: {
         lines: 90,

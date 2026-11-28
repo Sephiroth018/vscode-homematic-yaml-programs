@@ -7,33 +7,19 @@ import nPlugin from "eslint-plugin-n";
 import tseslint from "typescript-eslint";
 
 const TS_FILES = ["**/*.ts"];
-const TEST_FILES = ["**/*.test.ts"];
-const JSONC_FILES = ["**/tsconfig.json", "**/tsconfig.*.json"];
+const CONFIG_FILES = ["*.config.ts", "*.config.mjs"];
 
 export default defineConfig(
-  globalIgnores(["**/dist/", "**/out/", "coverage/", ".claude/"]),
+  globalIgnores(["**/dist/", "**/out/", "**/coverage/", "**/.vscode-test/", ".claude/", "package-lock.json"]),
 
   {
-    files: ["**/*.mjs"],
-    extends: [js.configs.recommended, nPlugin.configs["flat/recommended-module"]],
-  },
-
-  {
-    files: TS_FILES,
+    files: [...TS_FILES, "**/*.mjs"],
     extends: [
       js.configs.recommended,
-      tseslint.configs.strictTypeChecked,
-      tseslint.configs.stylisticTypeChecked,
       importX.flatConfigs.recommended,
       importX.flatConfigs.typescript,
       nPlugin.configs["flat/recommended-module"],
     ],
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
     rules: {
       "import-x/order": [
         "error",
@@ -45,27 +31,16 @@ export default defineConfig(
         },
       ],
       "import-x/consistent-type-specifier-style": ["error", "prefer-top-level"],
-      "import-x/no-cycle": "error",
-      // It resolves the way Node does, not the way the bundler does; TypeScript and import-x/no-unresolved check this.
-      "n/no-missing-import": "off",
-      "@typescript-eslint/switch-exhaustiveness-check": "error",
-      "@typescript-eslint/consistent-type-imports": ["error", { fixStyle: "separate-type-imports" }],
-      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true, allowBoolean: true }],
-      "prefer-destructuring": "off",
-      "@typescript-eslint/prefer-destructuring": ["error", { object: true, array: false }],
-      "@typescript-eslint/naming-convention": [
-        "error",
-        { selector: "default", format: ["camelCase"], leadingUnderscore: "allow" },
-        { selector: "variable", format: ["camelCase", "UPPER_CASE"], leadingUnderscore: "allow" },
-        { selector: "typeLike", format: ["PascalCase"] },
-        { selector: "import", format: ["camelCase", "PascalCase"] },
-        // A quoted key is an external system's spelling.
-        { selector: ["objectLiteralProperty", "typeProperty"], modifiers: ["requiresQuotes"], format: null },
-      ],
+      "import-x/no-cycle": ["error", { ignoreExternal: true }],
+      "import-x/no-default-export": "error",
+      // Both report a package's default export that has the same members as its named exports, which is how
+      // ESLint plugins are imported.
+      "import-x/no-named-as-default": "off",
+      "import-x/no-named-as-default-member": "off",
 
       curly: ["error", "multi-line"],
       eqeqeq: ["error", "always", { null: "ignore" }],
-      "array-callback-return": ["error", { allowImplicit: false, checkForEach: false }],
+      "array-callback-return": "error",
       "default-case-last": "error",
       "no-unneeded-ternary": "error",
       "no-useless-return": "error",
@@ -74,9 +49,49 @@ export default defineConfig(
       "object-shorthand": ["error", "properties"],
     },
   },
+  // A tool's configuration file has to export its configuration as the default.
+  {
+    files: CONFIG_FILES,
+    rules: { "import-x/no-default-export": "off" },
+  },
 
   {
-    files: TEST_FILES,
+    files: TS_FILES,
+    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      // TypeScript checks these itself, and it resolves imports the way the bundler does, not the way Node does.
+      "import-x/default": "off",
+      "import-x/namespace": "off",
+      "import-x/no-unresolved": "off",
+      "n/no-missing-import": "off",
+
+      "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+      "@typescript-eslint/prefer-destructuring": ["error", { object: true, array: false }],
+      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true, allowBoolean: true }],
+      "@typescript-eslint/switch-exhaustiveness-check": ["error", { allowDefaultCaseForExhaustiveSwitch: false }],
+      "@typescript-eslint/naming-convention": [
+        "error",
+        { selector: "default", format: ["camelCase"] },
+        { selector: "variable", modifiers: ["const", "global"], format: ["camelCase", "UPPER_CASE"] },
+        { selector: "parameter", format: ["camelCase"], leadingUnderscore: "allow" },
+        { selector: "typeLike", format: ["PascalCase"] },
+        { selector: "interface", format: ["PascalCase"], custom: { regex: "^I[A-Z]", match: false } },
+        { selector: "import", format: ["camelCase", "PascalCase"] },
+        // A quoted key is an external system's spelling.
+        { selector: ["objectLiteralProperty", "typeProperty"], modifiers: ["requiresQuotes"], format: null },
+      ],
+    },
+  },
+
+  {
+    files: ["**/*.test.ts"],
     extends: [vitest.configs.recommended],
     rules: {
       "vitest/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }],
@@ -96,16 +111,13 @@ export default defineConfig(
 
   {
     files: ["**/*.json"],
-    ignores: ["package-lock.json", ...JSONC_FILES],
     language: "json/json",
     plugins: { json },
     extends: ["json/recommended"],
   },
   {
-    files: JSONC_FILES,
+    files: ["**/tsconfig.json", "**/tsconfig.*.json"],
     language: "json/jsonc",
-    plugins: { json },
-    extends: ["json/recommended"],
   },
 
   { linterOptions: { reportUnusedDisableDirectives: "error", reportUnusedInlineConfigs: "error" } },
