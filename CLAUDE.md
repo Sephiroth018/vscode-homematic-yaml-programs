@@ -93,8 +93,9 @@ What the tools enforce lives in `tsconfig.base.json` and `eslint.config.mjs`; th
 what needs judgment.
 
 - **A package exports through its `index.ts`**, the only entry in its `package.json` `exports`, so
-  nothing imports another package's inner modules. Inside a package, a module exports only what
-  another module or its test uses.
+  nothing imports another package's inner modules. It's the package's only `index.ts`: folders
+  inside a package have none, and modules there import each other directly. A module exports only
+  what another module or its test uses.
 - **Functions and plain data by default.** A class only for state with a lifecycle (a connection,
   the language server); the model is plain objects, so it can be written to a file and read back.
 - **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
