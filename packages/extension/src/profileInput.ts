@@ -1,5 +1,6 @@
 import { l10n, window } from "vscode";
 import { ccuOrigin } from "./profiles";
+import type { QuickPickItem, QuickPickOptions } from "vscode";
 import type { Profile } from "./profiles";
 
 /** The form of an address the address box accepts, for its message. */
@@ -94,11 +95,8 @@ async function askForProtocol(title: string, current?: Profile): Promise<string 
     { label: "https", description: l10n.t("encrypted") },
     { label: "http", description: l10n.t("unencrypted") },
   ];
-  const picked = await window.showQuickPick(
-    // The current choice comes first, so that Enter keeps it.
-    current?.url.startsWith("http:") === true ? choices.toReversed() : choices,
-    { title, placeHolder: l10n.t("Protocol"), ignoreFocusOut: true },
-  );
+  const isHttpCurrent = current?.url.startsWith("http:") === true;
+  const picked = await pickCurrentFirst(choices, isHttpCurrent, { title, placeHolder: l10n.t("Protocol") });
   return picked?.label;
 }
 
@@ -112,10 +110,18 @@ async function askWhetherToAcceptSelfSignedCertificate(title: string, current?: 
       accepts: true,
     },
   ];
-  const picked = await window.showQuickPick(
-    // The current choice comes first, so that Enter keeps it.
-    current?.acceptsSelfSignedCertificate === true ? choices.toReversed() : choices,
-    { title, placeHolder: l10n.t("Untrusted certificate"), ignoreFocusOut: true },
-  );
+  const picked = await pickCurrentFirst(choices, current?.acceptsSelfSignedCertificate === true, {
+    title,
+    placeHolder: l10n.t("Untrusted certificate"),
+  });
   return picked?.accepts;
+}
+
+/** Asks to pick one of two choices, listing the second one first when it's the current one, so that Enter keeps it. */
+async function pickCurrentFirst<Choice extends QuickPickItem>(
+  choices: readonly Choice[],
+  isSecondCurrent: boolean,
+  options: QuickPickOptions,
+): Promise<Choice | undefined> {
+  return window.showQuickPick(isSecondCurrent ? choices.toReversed() : choices, { ...options, ignoreFocusOut: true });
 }
