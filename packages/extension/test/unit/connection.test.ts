@@ -88,7 +88,7 @@ describe("Connection", () => {
 
   test("a lost session changes the state to disconnected and reports the loss", async () => {
     vi.useFakeTimers();
-    const call = callAnswering(success("abc"), { kind: "unreachable", message: "timed out" });
+    const call = callAnswering(success("abc"), { kind: "rpcError", code: 400, message: "access denied" });
     const { connection, dependencies } = aConnection(call, { scheduler: new SystemScheduler() });
     await connection.connect(aProfile(), "secret");
 
@@ -96,7 +96,7 @@ describe("Connection", () => {
 
     expect([connection.state, vi.mocked(dependencies.onSessionLost).mock.calls]).toStrictEqual([
       { kind: "disconnected" },
-      [[aProfile(), { kind: "unreachable", message: "timed out" }]],
+      [[aProfile(), { kind: "rpcError", code: 400, message: "access denied" }]],
     ]);
   });
 });

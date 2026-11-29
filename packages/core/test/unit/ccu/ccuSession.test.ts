@@ -92,7 +92,7 @@ describe("CcuSession", () => {
     });
   });
 
-  test("a failed renewal reports the session as lost", async () => {
+  test("a renewal the CCU refuses reports the session as lost", async () => {
     const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
     const options = sessionOptions();
     await logIn(post, options);
@@ -103,10 +103,47 @@ describe("CcuSession", () => {
     expect(options.onLost).toHaveBeenCalledWith({ kind: "rpcError", code: 400, message: "access denied" });
   });
 
+  test.each([
+    ["no response", { kind: "unreachable", message: "timed out" }],
+    ["an invalid response", { kind: "response", status: 503, body: "" }],
+  ] as const)("a renewal that fails once with %s reports nothing", async (_scenario, answer) => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const options = sessionOptions();
+    await logIn(post, options);
+    post.mockResolvedValue(answer);
+
+    await vi.advanceTimersByTimeAsync(RENEW_INTERVAL_MS);
+
+    expect(options.onLost).not.toHaveBeenCalled();
+  });
+
+  test("renewals that fail until the session times out report it as lost", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const options = sessionOptions();
+    await logIn(post, options);
+    post.mockResolvedValue({ kind: "unreachable", message: "timed out" });
+
+    await vi.advanceTimersByTimeAsync(2 * RENEW_INTERVAL_MS);
+
+    expect(options.onLost).toHaveBeenCalledWith({ kind: "unreachable", message: "timed out" });
+  });
+
+  test("a renewal that succeeds after a failed one keeps the session", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const options = sessionOptions();
+    await logIn(post, options);
+    const unreachable = { kind: "unreachable", message: "timed out" } as const;
+    post.mockResolvedValueOnce(unreachable).mockResolvedValueOnce(resultAnswer(true)).mockResolvedValue(unreachable);
+
+    await vi.advanceTimersByTimeAsync(3 * RENEW_INTERVAL_MS);
+
+    expect(options.onLost).not.toHaveBeenCalled();
+  });
+
   test("a lost session is no longer renewed", async () => {
     const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
     await logIn(post, sessionOptions());
-    post.mockResolvedValue({ kind: "unreachable", message: "timed out" });
+    post.mockResolvedValue(errorAnswer(400, "access denied"));
 
     await vi.advanceTimersByTimeAsync(3 * RENEW_INTERVAL_MS);
 

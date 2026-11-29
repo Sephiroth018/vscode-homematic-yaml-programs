@@ -225,8 +225,9 @@ its diff touches as a checklist in its PR:
 - **Trusted certificate:** after `npm run ccu:cert`, the `https` URL connects without accepting a
   self-signed certificate; `npm run ccu:cert:remove` afterwards.
 - **Disconnect:** clicking the status bar item while connected logs out and shows it disconnected.
-- **Lost session:** after `npm run ccu:down` while connected, the next renewal (within five
-  minutes) reports the lost connection and offers to reconnect.
+- **Lost session:** after `npm run ccu:down` while connected, the second failed renewal (within ten
+  minutes) reports the lost connection and offers to reconnect; a CCU back up after the first one
+  keeps the session.
 
 ## Versioning
 

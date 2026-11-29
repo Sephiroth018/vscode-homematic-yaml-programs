@@ -234,12 +234,12 @@ describe("Extension", () => {
     window.showWarningMessage.mockResolvedValue("Reconnect");
     anExtension().activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
-    call.mockResolvedValueOnce({ kind: "unreachable", message: "timed out" });
+    call.mockResolvedValueOnce({ kind: "rpcError", code: 400, message: "access denied" });
 
     await vi.advanceTimersToNextTimerAsync();
 
     expect([window.showWarningMessage.mock.calls, statusBarItem.text]).toStrictEqual([
-      [["Lost the connection to Home: the CCU can't be reached (timed out).", "Reconnect"]],
+      [["Lost the connection to Home: the CCU returned error 400 (access denied).", "Reconnect"]],
       "$(plug) Home",
     ]);
   });
@@ -248,7 +248,7 @@ describe("Extension", () => {
     vi.useFakeTimers();
     anExtension().activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
-    call.mockResolvedValueOnce({ kind: "unreachable", message: "timed out" });
+    call.mockResolvedValueOnce({ kind: "rpcError", code: 400, message: "access denied" });
 
     await vi.advanceTimersToNextTimerAsync();
 
