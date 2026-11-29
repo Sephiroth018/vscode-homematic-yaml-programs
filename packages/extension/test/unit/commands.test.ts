@@ -44,7 +44,7 @@ describe("connectToCcu", () => {
 
     await connectToCcu(aCommandContext(callAnswering(success("abc")), "secret"));
 
-    expect(window.showWarningMessage).toHaveBeenCalledWith("Some CCU profiles are left out: entry 1 is not an object.");
+    expect(window.showWarningMessage).toHaveBeenCalledWith("Some profiles are left out: entry 1 is not an object.");
   });
 
   test("the only profile with a stored password connects without asking", async () => {
@@ -207,7 +207,7 @@ describe("connectToCcu", () => {
       window.showInputBox.mock.calls.length,
       vi.mocked(context.secrets.delete).mock.calls.length,
       changedSettingUpdate?.mock.calls.length,
-    ]).toStrictEqual([[["The CCU profile Home changed in the meantime, so nothing was done."]], 0, 0, 0]);
+    ]).toStrictEqual([[["The profile Home changed in the meantime, so nothing was done."]], 0, 0, 0]);
   });
 
   test("a failed login reports why", async () => {

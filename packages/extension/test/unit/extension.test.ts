@@ -156,7 +156,7 @@ describe("Extension", () => {
 
     await registeredCommand("homematicYamlPrograms.addProfile")();
 
-    expect(window.showInputBox).toHaveBeenCalledWith(expect.objectContaining({ title: "Add CCU Profile" }));
+    expect(window.showInputBox).toHaveBeenCalledWith(expect.objectContaining({ title: "Add Profile" }));
   });
 
   test("the edit profile command edits the profile it's given", async () => {
@@ -164,7 +164,7 @@ describe("Extension", () => {
 
     await registeredCommand("homematicYamlPrograms.editProfile")(aProfile());
 
-    expect(window.showInputBox).toHaveBeenCalledWith(expect.objectContaining({ title: "Edit CCU Profile Home" }));
+    expect(window.showInputBox).toHaveBeenCalledWith(expect.objectContaining({ title: "Edit Profile Home" }));
   });
 
   test("the remove profile command asks to remove the profile it's given", async () => {
@@ -172,11 +172,7 @@ describe("Extension", () => {
 
     await registeredCommand("homematicYamlPrograms.removeProfile")(aProfile({ name: "Garden" }));
 
-    expect(window.showWarningMessage).toHaveBeenCalledWith(
-      "Remove the CCU profile Garden?",
-      expect.anything(),
-      "Remove",
-    );
+    expect(window.showWarningMessage).toHaveBeenCalledWith("Remove the profile Garden?", expect.anything(), "Remove");
   });
 
   test.each([
@@ -257,7 +253,7 @@ describe("Extension", () => {
     await vi.advanceTimersToNextTimerAsync();
 
     expect([window.showWarningMessage.mock.calls.at(-1), statusBarItem.text]).toStrictEqual([
-      ["The CCU profile Home changed in the meantime, so nothing was done."],
+      ["The profile Home changed in the meantime, so nothing was done."],
       "$(debug-disconnect) CCU",
     ]);
   });

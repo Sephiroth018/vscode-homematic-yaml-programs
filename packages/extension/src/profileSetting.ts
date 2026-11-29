@@ -40,12 +40,12 @@ export async function pickProfile(placeHolder: string): Promise<Profile | undefi
   const { profiles, problems } = readProfileSetting();
   if (problems.length > 0) {
     void window.showWarningMessage(
-      l10n.t("Some CCU profiles are left out: {0}.", problems.map(describeProblem).join("; ")),
+      l10n.t("Some profiles are left out: {0}.", problems.map(describeProblem).join("; ")),
     );
   }
   const [firstProfile] = profiles;
   if (firstProfile === undefined) {
-    const choice = await window.showInformationMessage(l10n.t("There is no CCU profile yet."), l10n.t("Add Profile"));
+    const choice = await window.showInformationMessage(l10n.t("There is no profile yet."), l10n.t("Add Profile"));
     if (choice !== undefined) {
       await commands.executeCommand(ADD_PROFILE_COMMAND);
     }

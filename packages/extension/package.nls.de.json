@@ -8,7 +8,7 @@
   "command.showProfiles": "CCU-Profile anzeigen",
   "command.editProfilesJson": "CCU-Profile in settings.json bearbeiten",
   "view.profiles": "CCU-Profile",
-  "viewsWelcome.profiles": "Es gibt kein gültiges CCU-Profil.\n[Profil hinzufügen](command:homematicYamlPrograms.addProfile)\nUngültige Profile lassen sich in [settings.json](command:homematicYamlPrograms.editProfilesJson) korrigieren.",
+  "viewsWelcome.profiles": "Es gibt kein gültiges Profil.\n[Profil hinzufügen](command:homematicYamlPrograms.addProfile)\nUngültige Profile lassen sich in [settings.json](command:homematicYamlPrograms.editProfilesJson) korrigieren.",
   "configuration.profiles": "Die CCUs, mit denen verbunden werden kann. Ihre Passwörter liegen im Secret Storage von VS Code, nicht hier.",
   "configuration.profiles.name": "Der Name des Profils, eindeutig unter den Profilen.",
   "configuration.profiles.url": "Die Adresse der CCU, ohne Pfad, etwa https://192.168.1.10.",

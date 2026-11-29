@@ -7,7 +7,7 @@ import type { Profile } from "./profiles";
  * is cancelled.
  */
 export async function askForProfile(profiles: readonly Profile[], current?: Profile): Promise<Profile | undefined> {
-  const title = current === undefined ? l10n.t("Add CCU Profile") : l10n.t("Edit CCU Profile {0}", current.name);
+  const title = current === undefined ? l10n.t("Add Profile") : l10n.t("Edit Profile {0}", current.name);
   const otherNames = profiles.map(({ name }) => name).filter((name) => name !== current?.name);
   const name = (
     await window.showInputBox({

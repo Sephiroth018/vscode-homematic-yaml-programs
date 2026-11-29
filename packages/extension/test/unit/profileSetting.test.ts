@@ -38,9 +38,7 @@ describe("pickProfile", () => {
 
     await pickProfile("CCU to connect to");
 
-    expect(window.showWarningMessage).toHaveBeenCalledWith(
-      "Some CCU profiles are left out: the setting is not a list.",
-    );
+    expect(window.showWarningMessage).toHaveBeenCalledWith("Some profiles are left out: the setting is not a list.");
   });
 
   test.each([
@@ -63,6 +61,6 @@ describe("pickProfile", () => {
 
     await pickProfile("CCU to connect to");
 
-    expect(window.showWarningMessage).toHaveBeenCalledWith(`Some CCU profiles are left out: ${problem}.`);
+    expect(window.showWarningMessage).toHaveBeenCalledWith(`Some profiles are left out: ${problem}.`);
   });
 });

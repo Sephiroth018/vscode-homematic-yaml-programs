@@ -130,7 +130,7 @@ export function isUnchangedSinceOffer(profile: Profile): boolean {
   const isUnchanged = isProfileInSetting(profile);
   if (!isUnchanged) {
     void window.showWarningMessage(
-      l10n.t("The CCU profile {0} changed in the meantime, so nothing was done.", profile.name),
+      l10n.t("The profile {0} changed in the meantime, so nothing was done.", profile.name),
     );
   }
   return isUnchanged;

@@ -56,7 +56,7 @@ describe("askForProfile", () => {
   test("editing starts from the profile's values", async () => {
     await askForProfile([], aProfile());
 
-    expect(inputOptions(0)).toMatchObject({ title: "Edit CCU Profile Home", value: "Home" });
+    expect(inputOptions(0)).toMatchObject({ title: "Edit Profile Home", value: "Home" });
   });
 
   test("editing a profile that accepts a self-signed certificate offers to keep accepting it first", async () => {
