@@ -18,6 +18,8 @@ import type { Mock } from "vitest";
 vi.mock("vscode", () => import("../support/vscodeMock"));
 
 const CERTIFICATE_REJECTED = { kind: "certificateRejected", message: "self-signed certificate" } as const;
+const ENTER_PASSWORD = { title: "Enter Password", kind: "enterPassword" } as const;
+const FORGET_PASSWORD = { title: "Forget Password", kind: "forgetPassword" } as const;
 
 describe("connectToCcu", () => {
   test("without profiles offers to add one", async () => {
@@ -114,13 +116,13 @@ describe("connectToCcu", () => {
 
     expect([vi.mocked(context.secrets.delete).mock.calls, window.showErrorMessage.mock.calls]).toStrictEqual([
       [],
-      [["Home refused the login: invalid credentials.", "Enter Password", "Forget Password"]],
+      [["Home refused the login: invalid credentials.", ENTER_PASSWORD, FORGET_PASSWORD]],
     ]);
   });
 
   test("entering the password after a refusal connects and stores it", async () => {
     givenProfiles(HOME_ENTRY);
-    window.showErrorMessage.mockResolvedValueOnce("Enter Password");
+    window.showErrorMessage.mockResolvedValueOnce(ENTER_PASSWORD);
     window.showInputBox.mockResolvedValue("new");
     const context = aCommandContext(callAnswering(rpcError(501, "invalid credentials"), success("abc")), "old");
 
@@ -134,7 +136,7 @@ describe("connectToCcu", () => {
 
   test("cancelling the password entered after a refusal calls nothing more", async () => {
     givenProfiles(HOME_ENTRY);
-    window.showErrorMessage.mockResolvedValueOnce("Enter Password");
+    window.showErrorMessage.mockResolvedValueOnce(ENTER_PASSWORD);
     const call = callAnswering(rpcError(501, "invalid credentials"));
 
     await connectToCcu(aCommandContext(call, "old"));
@@ -144,7 +146,7 @@ describe("connectToCcu", () => {
 
   test("forgetting the password after a refusal deletes it", async () => {
     givenProfiles(HOME_ENTRY);
-    window.showErrorMessage.mockResolvedValueOnce("Forget Password");
+    window.showErrorMessage.mockResolvedValueOnce(FORGET_PASSWORD);
     const context = aCommandContext(callAnswering(rpcError(501, "invalid credentials")), "old");
 
     await connectToCcu(context);
@@ -158,7 +160,7 @@ describe("connectToCcu", () => {
     await connectToCcu(aCommandContext(callAnswering(CERTIFICATE_REJECTED), "secret"));
 
     expect(window.showErrorMessage).toHaveBeenCalledWith(
-      expect.stringMatching(/^Connecting to Home failed: the CCU's certificate isn't trusted/),
+      expect.stringMatching(/^Connecting to Home failed\. The CCU's certificate isn't trusted/),
       "Accept Self-Signed Certificate",
     );
   });
@@ -186,10 +188,10 @@ describe("connectToCcu", () => {
   });
 
   test.each([
-    ["Enter Password", rpcError(501, "invalid credentials")],
-    ["Forget Password", rpcError(501, "invalid credentials")],
-    ["Accept Self-Signed Certificate", CERTIFICATE_REJECTED],
-  ] as const)("choosing %s after the profile changed reports it and does nothing", async (choice, failure) => {
+    ["Enter Password", ENTER_PASSWORD, rpcError(501, "invalid credentials")],
+    ["Forget Password", FORGET_PASSWORD, rpcError(501, "invalid credentials")],
+    ["Accept Self-Signed Certificate", "Accept Self-Signed Certificate", CERTIFICATE_REJECTED],
+  ] as const)("choosing %s after the profile changed reports it and does nothing", async (_title, choice, failure) => {
     givenProfiles(HOME_ENTRY);
     let changedSettingUpdate: Mock | undefined;
     window.showErrorMessage.mockImplementationOnce(() => {
@@ -214,7 +216,7 @@ describe("connectToCcu", () => {
     await connectToCcu(aCommandContext(callAnswering({ kind: "unreachable", message: "refused" }), "secret"));
 
     expect(window.showErrorMessage).toHaveBeenCalledWith(
-      "Connecting to Home failed: the CCU can't be reached (refused).",
+      "Connecting to Home failed. The CCU can't be reached (refused).",
     );
   });
 
@@ -303,7 +305,7 @@ describe("disconnectFromCcu", () => {
     await disconnectFromCcu(context);
 
     expect(window.showWarningMessage).toHaveBeenCalledWith(
-      "Logging out of Home failed: the CCU returned error 400 (access denied). The CCU ends the session after 15 minutes.",
+      "Logging out of Home failed. The CCU returned error 400 (access denied). The CCU ends the session after 15 minutes.",
     );
   });
 
@@ -347,20 +349,20 @@ describe("forgetPassword", () => {
 
 describe("describeFailure", () => {
   test.each([
-    { failure: { kind: "unreachable", message: "timed out" }, description: "the CCU can't be reached (timed out)" },
+    { failure: { kind: "unreachable", message: "timed out" }, description: "The CCU can't be reached (timed out)." },
     {
       failure: { kind: "certificateRejected", message: "self-signed certificate" },
       description:
-        "the CCU's certificate isn't trusted (self-signed certificate); " +
-        "if the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU",
+        "The CCU's certificate isn't trusted (self-signed certificate). " +
+        "If the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU.",
     },
     {
       failure: { kind: "rpcError", code: 503, message: "service not available" },
-      description: "the CCU returned error 503 (service not available)",
+      description: "The CCU returned error 503 (service not available).",
     },
     {
       failure: { kind: "invalidResponse", message: "HTTP status 500" },
-      description: "the CCU's answer is no JSON-RPC response (HTTP status 500)",
+      description: "The CCU's answer is no JSON-RPC response (HTTP status 500).",
     },
   ] as const)("$failure.kind returns a description", ({ failure, description }) => {
     expect(describeFailure(failure)).toBe(description);

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { commands, ConfigurationTarget, window, workspace } from "vscode";
 import { ADD_PROFILE_COMMAND } from "./commandIds";
 import { readProfiles } from "./profiles";
-import type { Profile, ProfilesReading } from "./profiles";
+import type { Profile, ProfileProblem, ProfilesReading } from "./profiles";
 
 const SECTION = "homematicYamlPrograms";
 const KEY = "profiles";
@@ -39,7 +39,7 @@ export async function updateProfileSetting(change: (setting: unknown) => readonl
 export async function pickProfile(placeHolder: string): Promise<Profile | undefined> {
   const { profiles, problems } = readProfileSetting();
   if (problems.length > 0) {
-    void window.showWarningMessage(`Some CCU profiles are left out: ${problems.join("; ")}.`);
+    void window.showWarningMessage(`Some CCU profiles are left out: ${problems.map(describeProblem).join("; ")}.`);
   }
   const [firstProfile] = profiles;
   if (firstProfile === undefined) {
@@ -57,4 +57,23 @@ export async function pickProfile(placeHolder: string): Promise<Profile | undefi
     { placeHolder },
   );
   return picked?.profile;
+}
+
+function describeProblem(problem: ProfileProblem): string {
+  switch (problem.kind) {
+    case "notAList":
+      return "the setting is not a list";
+    case "notAnObject":
+      return `entry ${problem.entryNumber} is not an object`;
+    case "noName":
+      return `entry ${problem.entryNumber} has no name`;
+    case "noCcuUrl":
+      return `entry ${problem.entryNumber} "${problem.name}" has no URL of the form http(s)://host[:port]`;
+    case "noUsername":
+      return `entry ${problem.entryNumber} "${problem.name}" has no username`;
+    case "certificateOptionNotBoolean":
+      return `entry ${problem.entryNumber} "${problem.name}" has an acceptsSelfSignedCertificate that is not true or false`;
+    case "repeatedName":
+      return `entry ${problem.entryNumber} repeats the name "${problem.name}"`;
+  }
 }

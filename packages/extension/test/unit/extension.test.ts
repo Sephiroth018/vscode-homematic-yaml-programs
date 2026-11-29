@@ -239,7 +239,7 @@ describe("Extension", () => {
     await vi.advanceTimersToNextTimerAsync();
 
     expect([window.showWarningMessage.mock.calls, statusBarItem.text]).toStrictEqual([
-      [["Lost the connection to Home: the CCU returned error 400 (access denied).", "Reconnect"]],
+      [["Lost the connection to Home. The CCU returned error 400 (access denied).", "Reconnect"]],
       "$(plug) Home",
     ]);
   });

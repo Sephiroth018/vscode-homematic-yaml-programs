@@ -6,10 +6,6 @@ import type { SecretStorage } from "vscode";
 import type { Connection } from "./connection";
 import type { Profile } from "./profiles";
 
-const ENTER_PASSWORD_CHOICE = "Enter Password";
-const FORGET_PASSWORD_CHOICE = "Forget Password";
-const ACCEPT_CERTIFICATE_CHOICE = "Accept Self-Signed Certificate";
-
 export interface CommandContext {
   readonly connection: Connection;
   readonly secrets: Pick<SecretStorage, "get" | "store" | "delete">;
@@ -76,30 +72,31 @@ async function logIn(context: CommandContext, profile: Profile, password: string
     case "unreachable":
     case "rpcError":
     case "invalidResponse":
-      void window.showErrorMessage(`Connecting to ${profile.name} failed: ${describeFailure(result)}.`);
+      void window.showErrorMessage(`Connecting to ${profile.name} failed. ${describeFailure(result)}`);
   }
 }
 
 /** Reports a refused login and offers to enter the password anew or to forget it. */
 async function offerPasswordChoices(context: CommandContext, profile: Profile, message: string): Promise<void> {
   // The CCU's refusal doesn't tell a wrong password from too many sessions, so the stored password stays.
+  // The choices are told apart by their kind, as their titles are translated.
   const choice = await window.showErrorMessage(
     `${profile.name} refused the login: ${message}.`,
-    ENTER_PASSWORD_CHOICE,
-    FORGET_PASSWORD_CHOICE,
+    { title: "Enter Password", kind: "enterPassword" } as const,
+    { title: "Forget Password", kind: "forgetPassword" } as const,
   );
   if (choice === undefined || !isUnchangedSinceOffer(profile)) {
     return;
   }
-  switch (choice) {
-    case ENTER_PASSWORD_CHOICE: {
+  switch (choice.kind) {
+    case "enterPassword": {
       const password = await askForPassword(profile);
       if (password !== undefined) {
         await logIn(context, profile, password);
       }
       return;
     }
-    case FORGET_PASSWORD_CHOICE:
+    case "forgetPassword":
       await forgetProfilePassword(context, profile);
   }
 }
@@ -112,8 +109,8 @@ async function offerAcceptingCertificate(
   failure: JsonRpcCallFailure,
 ): Promise<void> {
   const choice = await window.showErrorMessage(
-    `Connecting to ${profile.name} failed: ${describeFailure(failure)}.`,
-    ACCEPT_CERTIFICATE_CHOICE,
+    `Connecting to ${profile.name} failed. ${describeFailure(failure)}`,
+    "Accept Self-Signed Certificate",
   );
   if (choice === undefined || !isUnchangedSinceOffer(profile)) {
     return;
@@ -150,7 +147,7 @@ export async function disconnectFromCcu(context: CommandContext): Promise<void> 
     case "rpcError":
     case "invalidResponse":
       void window.showWarningMessage(
-        `Logging out of ${state.profile.name} failed: ${describeFailure(result)}. The CCU ends the session after 15 minutes.`,
+        `Logging out of ${state.profile.name} failed. ${describeFailure(result)} The CCU ends the session after 15 minutes.`,
       );
   }
 }
@@ -168,18 +165,19 @@ async function forgetProfilePassword(context: CommandContext, profile: Profile):
   void window.showInformationMessage(`Forgot the password of ${profile.username} on ${profile.name}.`);
 }
 
+/** Returns the failure as whole sentences, which a message puts after its own, so that each is translated on its own. */
 export function describeFailure(failure: JsonRpcCallFailure): string {
   switch (failure.kind) {
     case "unreachable":
-      return `the CCU can't be reached (${failure.message})`;
+      return `The CCU can't be reached (${failure.message}).`;
     case "certificateRejected":
       return (
-        `the CCU's certificate isn't trusted (${failure.message}); ` +
-        "if the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU"
+        `The CCU's certificate isn't trusted (${failure.message}). ` +
+        "If the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU."
       );
     case "rpcError":
-      return `the CCU returned error ${failure.code} (${failure.message})`;
+      return `The CCU returned error ${failure.code} (${failure.message}).`;
     case "invalidResponse":
-      return `the CCU's answer is no JSON-RPC response (${failure.message})`;
+      return `The CCU's answer is no JSON-RPC response (${failure.message}).`;
   }
 }
