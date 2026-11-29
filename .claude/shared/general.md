@@ -166,7 +166,7 @@ later push:
 5. **Static checks are clean:** the language part's linter or inspections report nothing at warning
    level or above.
 6. **Nothing is left stale:** comments next to changed code, the README and `CLAUDE.md` (commands,
-   architecture, glossary) still match.
+   architecture, its glossary if it has one) still match.
 7. **The diff is self-reviewed** against `CLAUDE.md` and the shared files it imports: scope,
    naming, leftover debug code, and its size against the plan's estimate.
 
@@ -247,8 +247,9 @@ Apply these to every change and check them in every review.
 ## Naming
 
 Casing and other mechanics are in the formatter's and linter's configuration and the language
-part's conventions; the project's settled terms are in its glossary. Check every new or changed
-name against these rules, and check them in every review.
+part's conventions. A project whose domain terms are ambiguous settles them in a glossary under
+"Project"; most need none. Check every new or changed name against these rules, and check them in
+every review.
 
 - **Reuse the existing term.** Search for the concept first and use the word the code already uses;
   never add a synonym.
@@ -272,8 +273,11 @@ name against these rules, and check them in every review.
   code is named by what it does; when it mirrors an external function, cite that function's name
   in a comment.
 - **A rename is finished only when everything follows:** comments, tests and their names, docs,
-  config keys and the glossary. Renaming something persisted falls under "Persisted formats".
-- **New or settled domain terms** are proposed to the user for the glossary, not added unasked.
+  config keys and the project's glossary, if it has one. Renaming something persisted falls under
+  "Persisted formats".
+- **A glossary holds only what the code can't say:** a term that's ambiguous or means something
+  else outside the project, not what a doc comment already states. Where a project has one, new
+  terms are proposed to the user, not added unasked.
 
 ## Comments and documentation
 
