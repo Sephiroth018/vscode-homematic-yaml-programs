@@ -60,6 +60,12 @@ this file.
   CommonJS into `dist/extension.cjs`, the manifest's `main`. `@vscode/vsce` packages the extension
   and `@vscode/test-electron` runs tests inside VS Code; neither is installed yet, each is added
   with what first needs it.
+- **The extension is localized the VS Code way**, into English and German. The manifest's texts
+  are `%key%` placeholders, in `package.nls.json` and `package.nls.de.json`; every other
+  user-facing text goes through `l10n.t`, keyed by its English text, with the German in
+  `l10n/bundle.l10n.de.json`. `@vscode/l10n-dev` finds the keys in the source for the test that
+  keeps the German complete (`l10n.test.ts`), so a key is a string literal. A message is whole
+  sentences with placeholders, never joined from fragments, so that German can order its words.
 - **CI (GitHub Actions)** runs the steps of `npm run check` (see "Verification").
 
 ## TypeScript testing
@@ -96,7 +102,8 @@ this file.
   module only at a boundary.
 - **The VS Code API is a boundary:** no `vscode` module exists outside VS Code, so the
   extension's tests replace it with `vi.mock("vscode")` and the `vi.fn` members in
-  `test/support/vscodeMock.ts`, which holds only what the extension uses.
+  `test/support/vscodeMock.ts`, which holds only what the extension uses. Its `l10n.t` is no
+  `vi.fn` but fills in the arguments, so the tests see the English messages.
 - **Coverage is measured by `@vitest/coverage-v8`.** The thresholds are set in `vitest.config.ts`,
   so every `npm run test` enforces them, CI's included.
 
@@ -228,6 +235,9 @@ its diff touches as a checklist in its PR:
 - **Lost session:** after `npm run ccu:down` while connected, the second failed renewal (within ten
   minutes) reports the lost connection and offers to reconnect; a CCU back up after the first one
   keeps the session.
+- **German:** with the German Language Pack installed, "Run Extension (German)" shows the commands,
+  the CCU Profiles view and its welcome text, the setting's descriptions, the status bar and the
+  messages of adding a profile and of a failed connect in German.
 
 ## Versioning
 

@@ -23,6 +23,9 @@ In development. The extension connects to a CCU; it shows nothing as YAML yet.
 The extension isn't published yet; it runs from the source (see "Building"). It needs VS Code
 1.146 or later.
 
+The extension is available in English and German: it is German when VS Code's display language is
+German, and English for any other.
+
 Each CCU is a profile: its name, its address (such as `https://192.168.1.10`) and the user to log
 in as. The Homematic view in the activity bar lists the profiles under "CCU Profiles", with their
 actions next to each one; **Homematic: Show CCU Profiles** opens it.
@@ -59,7 +62,8 @@ npm run build -w packages/extension  # bundle the extension
 ```
 
 To try the extension, open the repository in VS Code and start "Run Extension" in the Run and
-Debug view: it builds the extension and opens a VS Code window with it.
+Debug view: it builds the extension and opens a VS Code window with it. "Run Extension (German)"
+opens it in German, which needs the German Language Pack installed.
 
 A test CCU to develop against runs in a container; [test-ccu/README.md](test-ccu/README.md)
 describes its setup:
@@ -94,23 +98,26 @@ In Entwicklung. Die Erweiterung verbindet sich mit einer CCU; als YAML zeigt sie
 Die Erweiterung ist noch nicht veröffentlicht; sie läuft aus dem Quellcode (siehe „Bauen“). Sie
 braucht VS Code 1.146 oder neuer.
 
+Die Erweiterung gibt es auf Englisch und Deutsch: Sie ist deutsch, wenn die Anzeigesprache von
+VS Code Deutsch ist, und englisch bei jeder anderen.
+
 Jede CCU ist ein Profil: sein Name, die Adresse der CCU (etwa `https://192.168.1.10`) und der
 Benutzer, als der sich die Erweiterung anmeldet. Die Ansicht „Homematic“ in der Aktivitätsleiste
-listet die Profile unter „CCU Profiles“, mit ihren Aktionen neben jedem Profil;
-**Homematic: Show CCU Profiles** öffnet sie.
+listet die Profile unter „CCU-Profile“, mit ihren Aktionen neben jedem Profil;
+**Homematic: CCU-Profile anzeigen** öffnet sie.
 
-- **Homematic: Add CCU Profile** fragt die Werte eines neuen Profils nacheinander ab und verbindet
-  sich damit, oder bietet es an, solange eine andere CCU verbunden ist;
-  **Homematic: Edit CCU Profile** und **Homematic: Remove CCU Profile** ändern oder entfernen eines.
-  Ändern oder Entfernen des verbundenen Profils meldet ab.
-- **Homematic: Connect to CCU** meldet sich an der CCU eines Profils an. Beim ersten Mal fragt es
+- **Homematic: CCU-Profil hinzufügen** fragt die Werte eines neuen Profils nacheinander ab und
+  verbindet sich damit, oder bietet es an, solange eine andere CCU verbunden ist;
+  **Homematic: CCU-Profil bearbeiten** und **Homematic: CCU-Profil entfernen** ändern oder
+  entfernen eines. Ändern oder Entfernen des verbundenen Profils meldet ab.
+- **Homematic: Mit CCU verbinden** meldet sich an der CCU eines Profils an. Beim ersten Mal fragt es
   nach dem Passwort und legt es im Secret Storage von VS Code ab, nicht in den Einstellungen.
   Solange die Verbindung besteht, erneuert die Erweiterung die Sitzung; Trennen oder Schließen von
   VS Code meldet ab. Lehnt die CCU die Anmeldung ab, bleibt das gespeicherte Passwort erhalten,
   und die Fehlermeldung bietet an, es neu einzugeben oder zu vergessen.
-- **Homematic: Disconnect from CCU** meldet ab. Die Statusleiste zeigt die Verbindung; ein Klick
+- **Homematic: Von CCU trennen** meldet ab. Die Statusleiste zeigt die Verbindung; ein Klick
   darauf verbindet oder trennt.
-- **Homematic: Forget CCU Password** löscht das gespeicherte Passwort eines Profils.
+- **Homematic: CCU-Passwort vergessen** löscht das gespeicherte Passwort eines Profils.
 
 Eine CCU unter `https` hat meist ein selbst signiertes Zertifikat, dem VS Code nicht vertraut. Beim
 Anlegen oder Bearbeiten eines Profils mit einer `https`-Adresse fragt die Erweiterung, ob es
@@ -120,7 +127,7 @@ vertrauenswürdigen Netz verwenden.
 
 Die Profile stehen in der Einstellung `homematicYamlPrograms.profiles`, in den
 Benutzereinstellungen oder, wenn die Arbeitsbereichseinstellungen sie haben, dort.
-**Homematic: Edit CCU Profiles in settings.json** öffnet sie.
+**Homematic: CCU-Profile in settings.json bearbeiten** öffnet sie.
 
 ### Bauen
 
@@ -134,7 +141,8 @@ npm run build -w packages/extension  # die Erweiterung bündeln
 ```
 
 Zum Ausprobieren das Repository in VS Code öffnen und im Bereich „Ausführen und Debuggen“ „Run
-Extension“ starten: Das baut die Erweiterung und öffnet ein VS-Code-Fenster mit ihr.
+Extension“ starten: Das baut die Erweiterung und öffnet ein VS-Code-Fenster mit ihr. „Run
+Extension (German)“ öffnet sie auf Deutsch; dafür muss das deutsche Sprachpaket installiert sein.
 
 Eine Test-CCU für die Entwicklung läuft in einem Container; [test-ccu/README.md](test-ccu/README.md)
 beschreibt ihre Einrichtung (auf Englisch):
