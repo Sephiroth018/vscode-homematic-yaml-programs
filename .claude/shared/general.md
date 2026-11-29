@@ -81,6 +81,8 @@
   to `PR #<nr>: <issue title>` with the PR's number, takes the PR to the merge, review
   comments included, and reports the merge to the planning session, with anything it found
   that the plan doesn't cover (a gap, a problem outside its scope, a possible follow-up).
+- **The planning session updates `main` when a merge is reported** (`git pull --prune`),
+  before it starts the next PR's session, plans the next sub-issue or archives itself.
 - **The planning session stays open until the issue's last PR is merged**, a parent's until its
   last sub-issue's: it plans each sub-issue when its turn comes. Once the worktree session
   reports that merge and nothing is left to discuss (no open question, no follow-up to
