@@ -4,14 +4,23 @@
 
 - **Plan architecture before building it.** Anything that shapes structure (new projects or layers,
   dependencies, data formats, cross-cutting patterns) gets a written plan first, presented in chat,
-  and waits for the user's sign-off. Work inside an agreed design doesn't need one. A signed-off
-  parent plan covers what to build, not how; each issue's implementation approach gets its own
-  short plan unless it's trivial.
+  and waits for the user's sign-off. Work inside an agreed design doesn't need one. A parent
+  issue's plan says what each sub-issue delivers, not how; each issue's own plan is written when
+  its turn comes.
+- **An issue's plan is self-contained:** files, decisions, rejected alternatives, tests, and its
+  PRs in order. The session that implements it sees only the issue. A trivial issue's
+  description is its plan.
+- **Every plan estimates each PR's size:** the files touched and a rough count of changed lines,
+  added plus deleted. Above the budget of about 400, propose a split before sign-off (see
+  "Issues and projects"). Not counted: tests, generated files, and files a tool maintains
+  (project and package manifests, lock files).
 - **Sign-off is an explicit go-ahead, given after the latest version of the plan.** Remarks,
   questions and corrections on a plan are discussion: answer them, present the revised plan and
   wait again. When it's unclear whether a reply is a go-ahead, ask.
 - **Stop when the plan breaks.** If a problem mid-task invalidates the agreed approach, stop and ask
-  how to proceed, with concrete options and a recommendation. Never switch approach silently.
+  how to proceed, with concrete options and a recommendation. Never switch approach silently. A
+  PR that clearly exceeds its size estimate is a broken plan too. A worktree session reports a
+  broken plan to its planning session instead (see "Sessions").
 - **Say so when there's a better way.** Raise it before implementing, with the trade-off, then do
   what the user decides.
 - **Ask before widening scope.** Mention unrelated problems you notice and ask; don't fix them in
@@ -41,19 +50,14 @@
 
 - **Every change starts from a GitHub issue**, small ones included. Search for an existing one
   before creating it.
-- **Issue work happens in a worktree session of its own.** A session started on `main` first
-  updates it (`git pull --prune`), so the worktree session starts from the current `main` and
-  its instructions. Then it only gets the issue: it searches for an existing one, else creates
-  it with only what the user said, without planning, investigating or editing. After that it
-  starts a worktree session (`start_session` with `use_worktree`) titled
-  `Issue #<nr>: <issue title>` ("Issue #239: Add a retry limit to the upload queue"), with
-  `branch_name` `<issue>-<short-slug>` and a brief that links the issue, and archives itself
-  right away (`archive_session` with "self"): archiving also archives finished side sessions,
-  so the new session is only safe during its first turn. The worktree session does the rest:
-  the implementation plan, sign-off, implementation and PR. A session started for an issue
-  from another session is started the same way.
-- **Where a session can't start another one**, it branches off an up-to-date `main` itself and
-  renames itself to that title.
+- **Issues and PRs are sized for review.** Say so when an issue may be too big, before it's
+  planned or started. Sub-issues split what gets delivered: an issue that delivers several
+  things, or is too big to plan in detail up front, becomes a parent with sub-issues. PRs split
+  how one issue is done: its plan lists them in order, and most issues have one. A plan that
+  can't keep each PR within the size budget (see "Working agreement") proposes sub-issues.
+- **One concern per PR.** Preparatory refactors, moves and renames get a PR of their own.
+- **Splitting is also ordering.** What can't land partially is scheduled before the work that
+  makes it big.
 - **The issue records every decision about it.** Signed-off plans and later decisions go into the
   description while work hasn't started, and into a new comment once it has.
 - **Labels:** apply the repo's existing labels that fit; ask before creating a new one. They
@@ -62,10 +66,37 @@
 - **Help manage the GitHub Project** for planned features: break features into issues, add them to
   the project, and keep their status current as work starts and lands.
 
+### Sessions
+
+- **An issue is planned in a session on `main`**, the planning session, on the strongest model.
+  It first updates `main` (`git pull --prune`), and it only reads there, never edits. It
+  searches for the issue or creates it, discusses it with the user, writes the plan into it,
+  and is titled `Issue #<nr>: <issue title>` ("Issue #239: Add a retry limit to the upload
+  queue").
+- **Each PR is implemented in a worktree session of its own**, on a cheaper model. The planning
+  session starts it after sign-off, and for a later PR of the issue once the one before it is
+  merged (`start_session` with `use_worktree`), titled `Implement #<nr>: <issue title>`, with
+  `branch_name` `<issue>-<short-slug>` and a brief that links the issue and names the PR. The
+  worktree session implements the plan as the issue records it, opens the PR, renames itself
+  to `PR #<nr>: <issue title>` with the PR's number, and takes the PR to the merge, review
+  comments included.
+- **The planning session stays open until the issue's last PR is merged**, a parent's until its
+  last sub-issue's: it plans each sub-issue when its turn comes. One that has grown too long is
+  replaced by a new session on `main`, which takes over from the issue.
+- **A broken plan goes back to the planning session.** The worktree session stops and reports
+  what broke, a review comment that breaks the plan included. The planning session re-plans
+  with the user, records the revision in the issue and sends it on.
+- **The planning session reviews a PR in depth on request**: it knows the whole plan and what
+  went wrong along the way. It reports in chat, posts the changes the user agrees to as a
+  comment on the PR, and then notifies the worktree session.
+- **Where a session can't start another one**, it does both parts: after sign-off it branches
+  off an up-to-date `main` itself and renames itself as a worktree session does.
+
 ### Branches and commits
 
 - **Never commit to `main`.** Work on the branch the worktree session was started with:
   `<issue>-<short-slug>` (`12-upload-retry-limit`), between the prefix and suffix the app adds.
+  Each of an issue's PRs has a slug of its own.
 - **Commit messages:** `<type>(#<issue>): <imperative summary>`, with type `feat`, `fix`,
   `refactor`, `docs`, `test` or `chore` (build, dependencies, CI, tooling).
 - **The per-commit rule:** every commit lands on `main` (PRs merge with merge commits), so each one
@@ -87,7 +118,8 @@
 
 - **Open a draft PR into `main`** right after the branch's first commit. Its title follows the
   commit message format; it becomes the merge commit's message. The description starts with
-  `Closes #<issue>`; title and description may stay provisional while it's a draft.
+  `Closes #<issue>`, or with `Part of #<issue>` when it isn't the issue's last PR; title and
+  description may stay provisional while it's a draft.
 - **Mark the PR ready for review** once the change is done (see "Definition of done"), with its
   title and description final. The description explains what the code can't (why, rejected
   alternatives, risks, how it was verified, what deserves a close look). No file-by-file list.
@@ -136,7 +168,7 @@ later push:
 6. **Nothing is left stale:** comments next to changed code, the README and `CLAUDE.md` (commands,
    architecture, glossary) still match.
 7. **The diff is self-reviewed** against `CLAUDE.md` and the shared files it imports: scope,
-   naming, leftover debug code.
+   naming, leftover debug code, and its size against the plan's estimate.
 
 Steps 2-5 are what CI runs; running them first keeps CI from being where problems are found.
 
