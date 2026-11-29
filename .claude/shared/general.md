@@ -81,8 +81,11 @@
   to `PR #<nr>: <issue title>` with the PR's number, and takes the PR to the merge, review
   comments included.
 - **The planning session stays open until the issue's last PR is merged**, a parent's until its
-  last sub-issue's: it plans each sub-issue when its turn comes. One that has grown too long is
-  replaced by a new session on `main`, which takes over from the issue.
+  last sub-issue's: it plans each sub-issue when its turn comes. Once the worktree session
+  reports that merge and nothing is left to discuss (no open question, no follow-up to
+  propose), it archives itself; otherwise it stays until the user has settled what's left. One
+  that has grown too long is replaced by a new session on `main`, which takes over from the
+  issue.
 - **A broken plan goes back to the planning session.** The worktree session stops and reports
   what broke, a review comment that breaks the plan included. The planning session re-plans
   with the user, records the revision in the issue and sends it on.
