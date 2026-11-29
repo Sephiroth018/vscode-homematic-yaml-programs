@@ -20,6 +20,12 @@ describe("readProfiles", () => {
     expect(profiles).toStrictEqual([aProfile({ url: "http://ccu.local" })]);
   });
 
+  test("a name and a username are read without the spaces around them", () => {
+    const { profiles } = readProfiles([{ ...HOME_ENTRY, name: " Home ", username: " Admin " }]);
+
+    expect(profiles).toStrictEqual([aProfile()]);
+  });
+
   test("a URL is reduced to its origin", () => {
     const { profiles } = readProfiles([{ name: "Home", url: "https://CCU.local:443/", username: "Admin" }]);
 
@@ -105,6 +111,21 @@ describe("withProfile", () => {
     expect(withProfile([invalid], aProfile())).toStrictEqual([invalid, HOME_ENTRY]);
   });
 
+  test("a profile replaces the valid entry of the name, not an invalid one before it", () => {
+    const invalid = { name: "Home" };
+
+    expect(withProfile([invalid, HOME_ENTRY], aProfile({ username: "Other" }), "Home")).toStrictEqual([
+      invalid,
+      { ...HOME_ENTRY, username: "Other" },
+    ]);
+  });
+
+  test("a profile replaces the entry whose name reads as its name with spaces around it", () => {
+    expect(withProfile([{ ...HOME_ENTRY, name: " Home " }], aProfile({ username: "Other" }), "Home")).toStrictEqual([
+      { ...HOME_ENTRY, username: "Other" },
+    ]);
+  });
+
   test("a profile replaces only the first entry of the name", () => {
     const repeated = { ...HOME_ENTRY, username: "Other" };
 
@@ -130,6 +151,12 @@ describe("withoutProfile", () => {
     const repeated = { ...HOME_ENTRY, username: "Other" };
 
     expect(withoutProfile([HOME_ENTRY, repeated], "Home")).toStrictEqual([repeated]);
+  });
+
+  test("the valid entry of the name is left out, not an invalid one before it", () => {
+    const invalid = { name: "Home" };
+
+    expect(withoutProfile([invalid, HOME_ENTRY], "Home")).toStrictEqual([invalid]);
   });
 
   test("without an entry of the name the setting stays", () => {

@@ -33,19 +33,19 @@ export function readProfiles(setting: unknown): ProfilesReading {
 }
 
 /**
- * Returns the setting's value with the profile's entry in place of the first one named `replacedName`, or added at the
+ * Returns the setting's value with the profile's entry in place of the profile named `replacedName`, or added at the
  * end without one. The other entries stay as they are, including those that aren't valid profiles.
  */
 export function withProfile(setting: unknown, profile: Profile, replacedName?: string): readonly unknown[] {
   const entries = entriesOf(setting);
-  const index = replacedName === undefined ? -1 : firstNamed(entries, replacedName);
+  const index = replacedName === undefined ? -1 : indexOfProfile(entries, replacedName);
   return index === -1 ? [...entries, entryOf(profile)] : entries.with(index, entryOf(profile));
 }
 
-/** Returns the setting's value without the first entry named `name`, the one {@link readProfiles} reads. */
+/** Returns the setting's value without the entry of the profile named `name`. */
 export function withoutProfile(setting: unknown, name: string): readonly unknown[] {
   const entries = entriesOf(setting);
-  const index = firstNamed(entries, name);
+  const index = indexOfProfile(entries, name);
   return index === -1 ? entries : entries.toSpliced(index, 1);
 }
 
@@ -85,7 +85,12 @@ function profileOf(entry: unknown): Profile | string {
   if (acceptsSelfSignedCertificate !== undefined && typeof acceptsSelfSignedCertificate !== "boolean") {
     return `"${name}" has an acceptsSelfSignedCertificate that is not true or false`;
   }
-  return { name, url: origin, username, acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false };
+  return {
+    name: name.trim(),
+    url: origin,
+    username: username.trim(),
+    acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false,
+  };
 }
 
 /** Returns the profile's entry in the setting, without the certificate option while it has its default. */
@@ -99,8 +104,12 @@ function entriesOf(setting: unknown): readonly unknown[] {
   return Array.isArray(setting) ? setting : [];
 }
 
-function firstNamed(entries: readonly unknown[], name: string): number {
-  return entries.findIndex((entry) => isRecord(entry) && entry.name === name);
+/** Returns the index of the entry {@link readProfiles} reads as the profile named `name`: the first valid one. */
+function indexOfProfile(entries: readonly unknown[], name: string): number {
+  return entries.findIndex((entry) => {
+    const profile = profileOf(entry);
+    return typeof profile !== "string" && profile.name === name;
+  });
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
