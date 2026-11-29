@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { connectToCcu, describeFailure, disconnectFromCcu, forgetPassword } from "../../src/commands";
+import { connectToCcu, describeFailure, disconnectFromCcu, removePassword } from "../../src/commands";
 import { passwordKey } from "../../src/profiles";
 import {
   aCommandContext,
@@ -19,7 +19,7 @@ vi.mock("vscode", () => import("../support/vscodeMock"));
 
 const CERTIFICATE_REJECTED = { kind: "certificateRejected", message: "self-signed certificate" } as const;
 const ENTER_PASSWORD = { title: "Enter Password", kind: "enterPassword" } as const;
-const FORGET_PASSWORD = { title: "Remove Password", kind: "forgetPassword" } as const;
+const REMOVE_PASSWORD = { title: "Remove Password", kind: "removePassword" } as const;
 
 describe("connectToCcu", () => {
   test("without profiles offers to add one", async () => {
@@ -108,7 +108,7 @@ describe("connectToCcu", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
-  test("a refused login keeps the stored password and offers to enter or forget it", async () => {
+  test("a refused login keeps the stored password and offers to enter or remove it", async () => {
     givenProfiles(HOME_ENTRY);
     const context = aCommandContext(callAnswering(rpcError(501, "invalid credentials")), "old");
 
@@ -116,7 +116,7 @@ describe("connectToCcu", () => {
 
     expect([vi.mocked(context.secrets.delete).mock.calls, window.showErrorMessage.mock.calls]).toStrictEqual([
       [],
-      [["Home refused the login: invalid credentials.", ENTER_PASSWORD, FORGET_PASSWORD]],
+      [["Home refused the login: invalid credentials.", ENTER_PASSWORD, REMOVE_PASSWORD]],
     ]);
   });
 
@@ -144,9 +144,9 @@ describe("connectToCcu", () => {
     expect(call).toHaveBeenCalledOnce();
   });
 
-  test("forgetting the password after a refusal deletes it", async () => {
+  test("removing the password after a refusal deletes it", async () => {
     givenProfiles(HOME_ENTRY);
-    window.showErrorMessage.mockResolvedValueOnce(FORGET_PASSWORD);
+    window.showErrorMessage.mockResolvedValueOnce(REMOVE_PASSWORD);
     const context = aCommandContext(callAnswering(rpcError(501, "invalid credentials")), "old");
 
     await connectToCcu(context);
@@ -189,7 +189,7 @@ describe("connectToCcu", () => {
 
   test.each([
     ["Enter Password", ENTER_PASSWORD, rpcError(501, "invalid credentials")],
-    ["Remove Password", FORGET_PASSWORD, rpcError(501, "invalid credentials")],
+    ["Remove Password", REMOVE_PASSWORD, rpcError(501, "invalid credentials")],
     ["Accept Self-Signed Certificate", "Accept Self-Signed Certificate", CERTIFICATE_REJECTED],
   ] as const)("choosing %s after the profile changed reports it and does nothing", async (_title, choice, failure) => {
     givenProfiles(HOME_ENTRY);
@@ -316,12 +316,12 @@ describe("disconnectFromCcu", () => {
   });
 });
 
-describe("forgetPassword", () => {
+describe("removePassword", () => {
   test("the profile's stored password is deleted", async () => {
     givenProfiles(HOME_ENTRY);
     const context = aCommandContext(callAnswering(), "secret");
 
-    await forgetPassword(context);
+    await removePassword(context);
 
     expect(context.secrets.delete).toHaveBeenCalledWith(passwordKey(aProfile()));
   });
@@ -330,7 +330,7 @@ describe("forgetPassword", () => {
     const context = aCommandContext(callAnswering(), "secret");
     const garden = aProfile({ name: "Garden", url: "https://garden.local" });
 
-    await forgetPassword(context, garden);
+    await removePassword(context, garden);
 
     expect(context.secrets.delete).toHaveBeenCalledWith(passwordKey(garden));
   });
@@ -339,7 +339,7 @@ describe("forgetPassword", () => {
     givenProfiles();
     const context = aCommandContext(callAnswering(), "secret");
 
-    await forgetPassword(context);
+    await removePassword(context);
 
     expect(context.secrets.delete).not.toHaveBeenCalled();
   });

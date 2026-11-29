@@ -1,7 +1,7 @@
 {
   "command.connect": "Mit CCU verbinden",
   "command.disconnect": "Von CCU trennen",
-  "command.forgetPassword": "CCU-Passwort verwerfen",
+  "command.removePassword": "CCU-Passwort verwerfen",
   "command.addProfile": "CCU-Profil hinzufügen",
   "command.editProfile": "CCU-Profil bearbeiten",
   "command.removeProfile": "CCU-Profil entfernen",

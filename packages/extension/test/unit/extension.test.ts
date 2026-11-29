@@ -67,7 +67,7 @@ describe("Extension", () => {
       [
         "homematicYamlPrograms.connect",
         "homematicYamlPrograms.disconnect",
-        "homematicYamlPrograms.forgetPassword",
+        "homematicYamlPrograms.removePassword",
         "homematicYamlPrograms.addProfile",
         "homematicYamlPrograms.editProfile",
         "homematicYamlPrograms.removeProfile",
@@ -134,11 +134,11 @@ describe("Extension", () => {
     expect(statusBarItem.text).toBe("$(debug-disconnect) CCU");
   });
 
-  test("the forget password command deletes the stored password", async () => {
+  test("the remove password command deletes the stored password", async () => {
     const deleteSecret = vi.fn();
     anExtension().activate(anExtensionContext(deleteSecret));
 
-    await registeredCommand("homematicYamlPrograms.forgetPassword")();
+    await registeredCommand("homematicYamlPrograms.removePassword")();
 
     expect(deleteSecret).toHaveBeenCalledOnce();
   });

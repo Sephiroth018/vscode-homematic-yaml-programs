@@ -44,8 +44,8 @@
         "icon": "$(debug-disconnect)"
       },
       {
-        "command": "homematicYamlPrograms.forgetPassword",
-        "title": "%command.forgetPassword%",
+        "command": "homematicYamlPrograms.removePassword",
+        "title": "%command.removePassword%",
         "category": "Homematic"
       },
       {
@@ -147,7 +147,7 @@
           "group": "1_connection@1"
         },
         {
-          "command": "homematicYamlPrograms.forgetPassword",
+          "command": "homematicYamlPrograms.removePassword",
           "when": "view == homematicYamlPrograms.profiles",
           "group": "1_connection@2"
         },

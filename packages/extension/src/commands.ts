@@ -78,14 +78,14 @@ async function logIn(context: CommandContext, profile: Profile, password: string
   }
 }
 
-/** Reports a refused login and offers to enter the password anew or to forget it. */
+/** Reports a refused login and offers to enter the password anew or to remove it. */
 async function offerPasswordChoices(context: CommandContext, profile: Profile, message: string): Promise<void> {
   // The CCU's refusal doesn't tell a wrong password from too many sessions, so the stored password stays.
   // The choices are told apart by their kind, as their titles are translated.
   const choice = await window.showErrorMessage(
     l10n.t("{0} refused the login: {1}.", profile.name, message),
     { title: l10n.t("Enter Password"), kind: "enterPassword" } as const,
-    { title: l10n.t("Remove Password"), kind: "forgetPassword" } as const,
+    { title: l10n.t("Remove Password"), kind: "removePassword" } as const,
   );
   if (choice === undefined || !isUnchangedSinceOffer(profile)) {
     return;
@@ -98,8 +98,8 @@ async function offerPasswordChoices(context: CommandContext, profile: Profile, m
       }
       return;
     }
-    case "forgetPassword":
-      await forgetProfilePassword(context, profile);
+    case "removePassword":
+      await removeProfilePassword(context, profile);
   }
 }
 
@@ -159,14 +159,14 @@ export async function disconnectFromCcu(context: CommandContext): Promise<void> 
 }
 
 /** Deletes the profile's stored password, asking for the profile unless it's given. */
-export async function forgetPassword(context: CommandContext, profile?: Profile): Promise<void> {
+export async function removePassword(context: CommandContext, profile?: Profile): Promise<void> {
   const target = profile ?? (await pickProfile(l10n.t("CCU whose password to remove")));
   if (target !== undefined) {
-    await forgetProfilePassword(context, target);
+    await removeProfilePassword(context, target);
   }
 }
 
-async function forgetProfilePassword(context: CommandContext, profile: Profile): Promise<void> {
+async function removeProfilePassword(context: CommandContext, profile: Profile): Promise<void> {
   await context.secrets.delete(passwordKey(profile));
   void window.showInformationMessage(l10n.t("Password of {0} on {1} removed.", profile.username, profile.name));
 }
