@@ -5,8 +5,8 @@ import {
   DISCONNECT_COMMAND,
   EDIT_PROFILE_COMMAND,
   EDIT_PROFILES_JSON_COMMAND,
-  FORGET_PASSWORD_COMMAND,
   PROFILES_VIEW,
+  REMOVE_PASSWORD_COMMAND,
   REMOVE_PROFILE_COMMAND,
   SHOW_PROFILES_COMMAND,
 } from "./commandIds";
@@ -15,8 +15,8 @@ import {
   connectToProfile,
   describeFailure,
   disconnectFromCcu,
-  forgetPassword,
   isUnchangedSinceOffer,
+  removePassword,
 } from "./commands";
 import { Connection } from "./connection";
 import {
@@ -81,7 +81,7 @@ export class Extension {
       }),
       commands.registerCommand(CONNECT_COMMAND, (profile?: Profile) => connectToCcu(commandContext, profile)),
       commands.registerCommand(DISCONNECT_COMMAND, () => disconnectFromCcu(commandContext)),
-      commands.registerCommand(FORGET_PASSWORD_COMMAND, (profile?: Profile) => forgetPassword(commandContext, profile)),
+      commands.registerCommand(REMOVE_PASSWORD_COMMAND, (profile?: Profile) => removePassword(commandContext, profile)),
       commands.registerCommand(ADD_PROFILE_COMMAND, () => addProfile(commandContext)),
       commands.registerCommand(EDIT_PROFILE_COMMAND, (profile?: Profile) => editProfile(commandContext, profile)),
       commands.registerCommand(REMOVE_PROFILE_COMMAND, (profile?: Profile) => removeProfile(commandContext, profile)),

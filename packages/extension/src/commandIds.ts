@@ -2,7 +2,7 @@
 
 export const CONNECT_COMMAND = "homematicYamlPrograms.connect";
 export const DISCONNECT_COMMAND = "homematicYamlPrograms.disconnect";
-export const FORGET_PASSWORD_COMMAND = "homematicYamlPrograms.forgetPassword";
+export const REMOVE_PASSWORD_COMMAND = "homematicYamlPrograms.removePassword";
 export const ADD_PROFILE_COMMAND = "homematicYamlPrograms.addProfile";
 export const EDIT_PROFILE_COMMAND = "homematicYamlPrograms.editProfile";
 export const REMOVE_PROFILE_COMMAND = "homematicYamlPrograms.removeProfile";

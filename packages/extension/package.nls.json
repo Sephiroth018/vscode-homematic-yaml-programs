@@ -1,7 +1,7 @@
 {
   "command.connect": "Connect to CCU",
   "command.disconnect": "Disconnect from CCU",
-  "command.forgetPassword": "Remove CCU Password",
+  "command.removePassword": "Remove CCU Password",
   "command.addProfile": "Add CCU Profile",
   "command.editProfile": "Edit CCU Profile",
   "command.removeProfile": "Remove CCU Profile",
