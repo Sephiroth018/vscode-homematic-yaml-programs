@@ -2,8 +2,9 @@ import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
 import { DEACTIVATE_LIMIT_MS, Extension } from "../../src/extension";
 import { aProfile, HOME_ENTRY, methodsCalled, success } from "../support/ccuFakes";
-import { eventEmitter, firstEventEmitter, givenProfiles } from "../support/vscodeAnswers";
-import { commands, window, workspace } from "../support/vscodeMock";
+import { DEVICE_ID_LINE, DEVICE_LINES, scriptOutput, UNREACHABLE } from "../support/inventoryFakes";
+import { firstEventEmitter, givenProfiles } from "../support/vscodeAnswers";
+import { commands, EventEmitter, window, workspace } from "../support/vscodeMock";
 import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
 import type { Mock } from "vitest";
 import type { ExtensionContext } from "vscode";
@@ -66,7 +67,7 @@ describe("Extension", () => {
     // The inventory's scripts find no devices; the login gets its session ID.
     call = vi
       .fn<JsonRpcClient["call"]>()
-      .mockImplementation((method) => Promise.resolve(success(method === "ReGa.runScript" ? "done\r\n" : "abc")));
+      .mockImplementation((method) => Promise.resolve(success(method === "ReGa.runScript" ? scriptOutput() : "abc")));
   });
 
   afterEach(() => {
@@ -104,9 +105,9 @@ describe("Extension", () => {
   test("expanding a channel whose datapoints failed to load asks the view to fetch them again", async () => {
     call
       .mockResolvedValueOnce(success("abc"))
-      .mockResolvedValueOnce(success("11\r\ndone\r\n"))
-      .mockResolvedValueOnce(success("device\t11\tD\tA\tCUxD\tT\r\nchannel\t12\tC\tA:1\tT\r\ndone\r\n"))
-      .mockResolvedValueOnce({ kind: "unreachable", message: "refused" });
+      .mockResolvedValueOnce(success(scriptOutput(DEVICE_ID_LINE)))
+      .mockResolvedValueOnce(success(scriptOutput(...DEVICE_LINES)))
+      .mockResolvedValueOnce(UNREACHABLE);
     anExtension().activate(anExtensionContext());
     await registeredCommand("homematicYamlPrograms.connect")();
     await vi.waitFor(() => {
@@ -122,8 +123,9 @@ describe("Extension", () => {
 
     onExpand({ element: channel });
 
-    // The devices tree creates the second event emitter, after the profiles view's.
-    expect(eventEmitter(1).fire).toHaveBeenLastCalledWith(channel);
+    const emitters = EventEmitter.mock.results.flatMap((created) => (created.type === "return" ? [created.value] : []));
+    const treeChanges = emitters.find((emitter) => emitter.event === provider.onDidChangeTreeData);
+    expect(treeChanges?.fire).toHaveBeenLastCalledWith(channel);
   });
 
   test("connecting loads the inventory, with progress in the status bar", async () => {
@@ -168,7 +170,7 @@ describe("Extension", () => {
 
   test("a failed load offers to retry, and retrying loads again", async () => {
     window.showErrorMessage.mockResolvedValueOnce("Retry");
-    call.mockResolvedValueOnce(success("abc")).mockResolvedValueOnce({ kind: "unreachable", message: "refused" });
+    call.mockResolvedValueOnce(success("abc")).mockResolvedValueOnce(UNREACHABLE);
     anExtension().activate(anExtensionContext());
 
     await registeredCommand("homematicYamlPrograms.connect")();
@@ -183,7 +185,7 @@ describe("Extension", () => {
   });
 
   test("a failed load with the offer dismissed stays failed", async () => {
-    call.mockResolvedValueOnce(success("abc")).mockResolvedValueOnce({ kind: "unreachable", message: "refused" });
+    call.mockResolvedValueOnce(success("abc")).mockResolvedValueOnce(UNREACHABLE);
     anExtension().activate(anExtensionContext());
 
     await registeredCommand("homematicYamlPrograms.connect")();

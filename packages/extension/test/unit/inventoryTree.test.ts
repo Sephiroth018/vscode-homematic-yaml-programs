@@ -45,7 +45,6 @@ describe("InventoryTree", () => {
 
     expect(item).toMatchObject({
       label: "Test switch",
-      id: "11",
       description: "HM-LC-Sw1",
       tooltip: "CUX2801001\nCUxD",
       iconPath: { id: "circuit-board" },

@@ -82,7 +82,7 @@
         "title": "%command.refreshInventory%",
         "category": "Homematic",
         "icon": "$(refresh)",
-        "enablement": "homematicYamlPrograms.inventoryState != none"
+        "enablement": "homematicYamlPrograms.inventoryState == loaded || homematicYamlPrograms.inventoryState == failed"
       }
     ],
     "viewsContainers": {

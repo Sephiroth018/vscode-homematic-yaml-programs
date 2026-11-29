@@ -8,16 +8,23 @@ export type RunScriptMock = Mock<ScriptRunner["runScript"]>;
 export const UNREACHABLE = { kind: "unreachable", message: "refused" } as const;
 
 /** The output of an inventory script that wrote the lines and ran to its end. */
-export function scriptRun(...lines: readonly string[]): ScriptResult {
-  return { kind: "scriptRun", output: [...lines, "done"].map((line) => `${line}\r\n`).join("") };
+export function scriptOutput(...lines: readonly string[]): string {
+  return [...lines, "done"].map((line) => `${line}\r\n`).join("");
 }
 
-/** The answers of the two scripts that load one device, `Test switch`, with its channel 12. */
-export const DEVICE_ID_ANSWER = scriptRun("11");
-export const DEVICE_ANSWER = scriptRun(
+export function scriptRun(...lines: readonly string[]): ScriptResult {
+  return { kind: "scriptRun", output: scriptOutput(...lines) };
+}
+
+/** The lines of the two scripts that load one device, `Test switch`, with its channel 12. */
+export const DEVICE_ID_LINE = "11";
+export const DEVICE_LINES = [
   "device\t11\tTest%20switch\tCUX2801001\tCUxD\tHM-LC-Sw1",
   "channel\t12\tTest%20switch:1\tCUX2801001:1\tSWITCH",
-);
+] as const;
+
+export const DEVICE_ID_ANSWER = scriptRun(DEVICE_ID_LINE);
+export const DEVICE_ANSWER = scriptRun(...DEVICE_LINES);
 
 /** The answer of the script that reads channel 12's one datapoint. */
 export const DATAPOINT_ANSWER = scriptRun("12\t13\tSTATE\t2\t7");

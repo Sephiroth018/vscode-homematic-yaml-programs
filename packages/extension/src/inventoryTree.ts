@@ -11,12 +11,12 @@ export type InventoryNode =
 
 /** The inventory's devices, their channels and, fetched when a channel is expanded, its datapoints. */
 export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposable {
-  readonly #inventory: Pick<InventoryLoader, "state" | "loadDatapoints">;
+  readonly #inventory: InventoryLoader;
   readonly #changes = new EventEmitter<InventoryNode | undefined>();
   /** The channel nodes whose datapoints couldn't be fetched. */
   readonly #failedChannels = new WeakSet<InventoryNode>();
 
-  constructor(inventory: Pick<InventoryLoader, "state" | "loadDatapoints">) {
+  constructor(inventory: InventoryLoader) {
     this.#inventory = inventory;
   }
 
@@ -61,19 +61,19 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
   getTreeItem(node: InventoryNode): TreeItem {
     switch (node.kind) {
       case "device": {
-        const item = treeItem(node.device, TreeItemCollapsibleState.Collapsed, "circuit-board");
+        const item = treeItem(node.device.name, TreeItemCollapsibleState.Collapsed, "circuit-board");
         item.description = node.device.type;
         item.tooltip = `${node.device.address}\n${node.device.interfaceName}`;
         return item;
       }
       case "channel": {
-        const item = treeItem(node.channel, TreeItemCollapsibleState.Collapsed, "symbol-interface");
+        const item = treeItem(node.channel.name, TreeItemCollapsibleState.Collapsed, "symbol-interface");
         item.description = node.channel.type;
         item.tooltip = node.channel.address;
         return item;
       }
       case "datapoint": {
-        const item = treeItem(node.datapoint, TreeItemCollapsibleState.None, "symbol-field");
+        const item = treeItem(node.datapoint.name, TreeItemCollapsibleState.None, "symbol-field");
         item.description = describeDatapoint(node.datapoint);
         return item;
       }
@@ -100,14 +100,8 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
   }
 }
 
-/** Returns the object's item, whose ID lets VS Code keep it expanded across a refresh. */
-function treeItem(
-  object: { readonly id: number; readonly name: string },
-  collapsibleState: TreeItemCollapsibleState,
-  icon: string,
-): TreeItem {
-  const item = new TreeItem(object.name, collapsibleState);
-  item.id = String(object.id);
+function treeItem(label: string, collapsibleState: TreeItemCollapsibleState, icon: string): TreeItem {
+  const item = new TreeItem(label, collapsibleState);
   item.iconPath = new ThemeIcon(icon);
   return item;
 }

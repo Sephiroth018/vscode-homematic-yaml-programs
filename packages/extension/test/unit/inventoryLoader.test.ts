@@ -14,12 +14,6 @@ import type { InventoryState } from "../../src/inventoryLoader";
 
 const LOADED = { kind: "loaded", devices: [{ id: 11, name: "Test switch", channels: [{ id: 12 }] }] };
 
-/** Returns a script result that is answered once `answer` is called. */
-function pendingAnswer(): { readonly result: Promise<ScriptResult>; readonly answer: (result: ScriptResult) => void } {
-  const { promise, resolve } = Promise.withResolvers<ScriptResult>();
-  return { result: promise, answer: resolve };
-}
-
 describe("InventoryLoader", () => {
   test("before a load there is no inventory", () => {
     expect(new InventoryLoader(vi.fn()).state).toStrictEqual({ kind: "none" });
@@ -44,27 +38,27 @@ describe("InventoryLoader", () => {
   });
 
   test("a load that finishes after a clear is discarded", async () => {
-    const pending = pendingAnswer();
+    const pending = Promise.withResolvers<ScriptResult>();
     const runner = runnerAnswering();
-    runner.runScript.mockReturnValueOnce(pending.result);
+    runner.runScript.mockReturnValueOnce(pending.promise);
     const loader = new InventoryLoader(vi.fn());
     const loading = loader.load(runner);
 
     loader.clear();
-    pending.answer(scriptRun());
+    pending.resolve(scriptRun());
 
     expect([await loading, loader.state]).toStrictEqual([{ kind: "discarded" }, { kind: "none" }]);
   });
 
   test("a load that finishes after a newer one is discarded", async () => {
-    const pending = pendingAnswer();
+    const pending = Promise.withResolvers<ScriptResult>();
     const runner = runnerAnswering();
-    runner.runScript.mockReturnValueOnce(pending.result);
+    runner.runScript.mockReturnValueOnce(pending.promise);
     const loader = new InventoryLoader(vi.fn());
     const older = loader.load(runner);
 
     await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER));
-    pending.answer(UNREACHABLE);
+    pending.resolve(UNREACHABLE);
 
     expect(await older).toStrictEqual({ kind: "discarded" });
     expect(loader.state).toMatchObject(LOADED);
@@ -118,15 +112,15 @@ describe("InventoryLoader", () => {
   });
 
   test("datapoints fetched after a clear are discarded", async () => {
-    const pending = pendingAnswer();
+    const pending = Promise.withResolvers<ScriptResult>();
     const runner = runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER);
     const loader = new InventoryLoader(vi.fn());
     await loader.load(runner);
-    runner.runScript.mockReturnValueOnce(pending.result);
+    runner.runScript.mockReturnValueOnce(pending.promise);
     const fetching = loader.loadDatapoints(12);
 
     loader.clear();
-    pending.answer(DATAPOINT_ANSWER);
+    pending.resolve(DATAPOINT_ANSWER);
 
     expect(await fetching).toStrictEqual({ kind: "discarded" });
   });
