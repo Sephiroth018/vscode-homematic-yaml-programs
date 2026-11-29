@@ -14,7 +14,7 @@
   "CCU whose password to forget": "CCU, deren Passwort vergessen werden soll",
   "Forgot the password of {0} on {1}.": "Das Passwort von {0} auf {1} wurde vergessen.",
   "The CCU can't be reached ({0}).": "Die CCU ist nicht erreichbar ({0}).",
-  "The CCU's certificate isn't trusted ({0}). If the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU.": "Dem Zertifikat der CCU wird nicht vertraut ({0}). Verwendet die CCU ein selbst signiertes Zertifikat, kann ihr Profil es akzeptieren; damit wird für diese CCU jedes Zertifikat akzeptiert.",
+  "The CCU's certificate isn't trusted ({0}). If the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU.": "Dem Zertifikat der CCU wird nicht vertraut ({0}). Verwendet die CCU ein selbst signiertes Zertifikat, kann das Profil es akzeptieren; damit wird für diese CCU jedes Zertifikat akzeptiert.",
   "The CCU returned error {0} ({1}).": "Die CCU hat den Fehler {0} gemeldet ({1}).",
   "The CCU's answer is no JSON-RPC response ({0}).": "Die Antwort der CCU ist nicht JSON-RPC-konform ({0}).",
   "Lost the connection to {0}. {1}": "Die Verbindung zu {0} wurde unterbrochen. {1}",
