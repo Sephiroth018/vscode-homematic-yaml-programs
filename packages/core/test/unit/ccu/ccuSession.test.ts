@@ -150,6 +150,37 @@ describe("CcuSession", () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 
+  test("running a script calls ReGa.runScript with the session and returns its output", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const session = await logIn(post, sessionOptions());
+    post.mockResolvedValue(resultAnswer("done\r\n"));
+
+    const result = await session.runScript('WriteLine("done");');
+
+    expect([result, bodyOfCall(post, 1)]).toStrictEqual([
+      { kind: "scriptRun", output: "done\r\n" },
+      { version: "1.1", method: "ReGa.runScript", params: { ...sessionParams("abc"), script: 'WriteLine("done");' } },
+    ]);
+  });
+
+  test.each([
+    [
+      "a result that is no text",
+      resultAnswer(true),
+      { kind: "invalidResponse", message: "the script returned no output" },
+    ],
+    ["an error", errorAnswer(400, "access denied"), { kind: "rpcError", code: 400, message: "access denied" }],
+    ["no response", { kind: "unreachable", message: "refused" }, { kind: "unreachable", message: "refused" }],
+  ] as const)("a script answered with %s returns why it failed", async (_scenario, answer, expected) => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const session = await logIn(post, sessionOptions());
+    post.mockResolvedValue(answer);
+
+    const result = await session.runScript("");
+
+    expect(result).toStrictEqual(expected);
+  });
+
   test("logging out calls Session.logout and returns logged out", async () => {
     const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
     const session = await logIn(post, sessionOptions());
