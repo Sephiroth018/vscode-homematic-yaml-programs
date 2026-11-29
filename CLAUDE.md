@@ -172,16 +172,6 @@ what needs judgment.
   for a bug or a broken invariant, always with an `Error` object.
 - **Doc comments are TSDoc and link symbols with `{@link}`**; `//` comments use the plain name.
 
-## Glossary
-
-- **Profile:** a CCU to connect to, with its name, URL, username and whether it accepts a
-  self-signed certificate (the setting `homematicYamlPrograms.profiles`). Its password is in the
-  secret storage.
-- **Session:** a login on a CCU, identified by the session ID `Session.login` returns, renewed
-  while connected and logged out on disconnect.
-- **Connection:** the extension's one connection to a CCU at a time: disconnected, connecting or
-  connected with a session.
-
 ## Test CCU
 
 A non-production OpenCCU in a container (`test-ccu/`, Docker Desktop on Windows), with system
