@@ -37,7 +37,7 @@ describe("askForProfile", () => {
 
   test("an https profile asks whether to accept a self-signed certificate", async () => {
     givenInputs("Home", "https://ccu.local", "Admin");
-    givenCertificateChoice("Accept it");
+    givenCertificateChoice("Accept");
 
     await expect(askForProfile([])).resolves.toStrictEqual(aProfile({ acceptsSelfSignedCertificate: true }));
   });
@@ -64,14 +64,14 @@ describe("askForProfile", () => {
 
     await askForProfile([], aProfile({ acceptsSelfSignedCertificate: true }));
 
-    expect(window.showQuickPick.mock.calls[0]?.[0]).toMatchObject([{ label: "Accept it" }, { label: "Reject it" }]);
+    expect(window.showQuickPick.mock.calls[0]?.[0]).toMatchObject([{ label: "Accept" }, { label: "Reject" }]);
   });
 
   test.each([
     { input: "the name", index: 0, value: "", problem: "Enter a name." },
-    { input: "the name", index: 0, value: "Garden", problem: 'There is a profile named "Garden" already.' },
+    { input: "the name", index: 0, value: "Garden", problem: 'Profile "Garden" already exists.' },
     { input: "the name", index: 0, value: " ", problem: "Enter a name." },
-    { input: "the name", index: 0, value: "Garden ", problem: 'There is a profile named "Garden" already.' },
+    { input: "the name", index: 0, value: "Garden ", problem: 'Profile "Garden" already exists.' },
     { input: "the name", index: 0, value: "Home", problem: undefined },
     { input: "the URL", index: 1, value: "ccu.local", problem: "Enter an address of the form http(s)://host[:port]." },
     { input: "the URL", index: 1, value: "https://ccu.local", problem: undefined },

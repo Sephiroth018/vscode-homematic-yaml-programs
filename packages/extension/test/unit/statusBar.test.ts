@@ -18,7 +18,7 @@ describe("showConnectionState", () => {
 
     expect(item).toStrictEqual({
       text: "$(debug-disconnect) CCU",
-      tooltip: "Not connected to a CCU. Click to connect.",
+      tooltip: "Not connected. Click to connect.",
       command: "homematicYamlPrograms.connect",
     });
   });

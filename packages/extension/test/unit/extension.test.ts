@@ -172,7 +172,7 @@ describe("Extension", () => {
 
     await registeredCommand("homematicYamlPrograms.removeProfile")(aProfile({ name: "Garden" }));
 
-    expect(window.showWarningMessage).toHaveBeenCalledWith("Remove the profile Garden?", expect.anything(), "Remove");
+    expect(window.showWarningMessage).toHaveBeenCalledWith("Remove profile Garden?", expect.anything(), "Remove");
   });
 
   test.each([
@@ -235,7 +235,7 @@ describe("Extension", () => {
     await vi.advanceTimersToNextTimerAsync();
 
     expect([window.showWarningMessage.mock.calls, statusBarItem.text]).toStrictEqual([
-      [["Lost the connection to Home. The CCU returned error 400 (access denied).", "Reconnect"]],
+      [["Connection to Home lost. CCU error 400 (access denied).", "Reconnect"]],
       "$(plug) Home",
     ]);
   });
@@ -253,7 +253,7 @@ describe("Extension", () => {
     await vi.advanceTimersToNextTimerAsync();
 
     expect([window.showWarningMessage.mock.calls.at(-1), statusBarItem.text]).toStrictEqual([
-      ["The profile Home changed in the meantime, so nothing was done."],
+      ["Cancelled: profile Home has changed."],
       "$(debug-disconnect) CCU",
     ]);
   });

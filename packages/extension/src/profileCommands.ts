@@ -26,7 +26,7 @@ export async function addProfile(context: CommandContext): Promise<void> {
     return;
   }
   // Connecting without asking would log out of the CCU connected to.
-  const choice = await window.showInformationMessage(l10n.t("Added the profile {0}.", profile.name), l10n.t("Connect"));
+  const choice = await window.showInformationMessage(l10n.t("Profile {0} added.", profile.name), l10n.t("Connect"));
   if (choice !== undefined) {
     await connectToProfile(context, profile);
   }
@@ -41,7 +41,7 @@ export async function editProfile(context: CommandContext, profile?: Profile): P
   const { profiles } = readProfileSetting();
   // A view item can outlive its entry, when the setting was changed in settings.json since.
   if (!profiles.some(({ name }) => name === current.name)) {
-    void window.showWarningMessage(l10n.t("There is no profile named {0} anymore.", current.name));
+    void window.showWarningMessage(l10n.t("Profile {0} no longer exists.", current.name));
     return;
   }
   const edited = await askForProfile(profiles, current);
@@ -62,7 +62,7 @@ export async function removeProfile(context: CommandContext, profile?: Profile):
     return;
   }
   const choice = await window.showWarningMessage(
-    l10n.t("Remove the profile {0}?", target.name),
+    l10n.t("Remove profile {0}?", target.name),
     { modal: true, detail: l10n.t("Its stored password is deleted too.") },
     l10n.t("Remove"),
   );
@@ -81,7 +81,7 @@ export async function disconnectFromChangedProfile(context: CommandContext): Pro
     return;
   }
   if (!isProfileInSetting(state.profile)) {
-    void window.showInformationMessage(l10n.t("Disconnected from {0}, as its profile changed.", state.profile.name));
+    void window.showInformationMessage(l10n.t("Disconnected from {0}: profile changed.", state.profile.name));
     await disconnectFromCcu(context);
   }
 }

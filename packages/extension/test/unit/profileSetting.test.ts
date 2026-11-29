@@ -38,7 +38,7 @@ describe("pickProfile", () => {
 
     await pickProfile("CCU to connect to");
 
-    expect(window.showWarningMessage).toHaveBeenCalledWith("Some profiles are left out: the setting is not a list.");
+    expect(window.showWarningMessage).toHaveBeenCalledWith("Skipped invalid profiles: the setting is not a list.");
   });
 
   test.each([
@@ -53,7 +53,7 @@ describe("pickProfile", () => {
     [
       "has a certificate option that is no boolean",
       [{ ...HOME_ENTRY, acceptsSelfSignedCertificate: "yes" }],
-      'entry 1 "Home" has an acceptsSelfSignedCertificate that is not true or false',
+      'entry 1 "Home": acceptsSelfSignedCertificate is not true or false',
     ],
     ["repeats a name", [HOME_ENTRY, HOME_ENTRY], 'entry 2 repeats the name "Home"'],
   ])("an entry that %s is reported", async (_scenario, entries, problem) => {
@@ -61,6 +61,6 @@ describe("pickProfile", () => {
 
     await pickProfile("CCU to connect to");
 
-    expect(window.showWarningMessage).toHaveBeenCalledWith(`Some profiles are left out: ${problem}.`);
+    expect(window.showWarningMessage).toHaveBeenCalledWith(`Skipped invalid profiles: ${problem}.`);
   });
 });

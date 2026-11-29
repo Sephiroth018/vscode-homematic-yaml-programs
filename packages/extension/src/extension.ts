@@ -107,7 +107,7 @@ export class Extension {
 
 async function offerReconnect(context: CommandContext, profile: Profile, failure: JsonRpcCallFailure): Promise<void> {
   const choice = await window.showWarningMessage(
-    l10n.t("Lost the connection to {0}. {1}", profile.name, describeFailure(failure)),
+    l10n.t("Connection to {0} lost. {1}", profile.name, describeFailure(failure)),
     l10n.t("Reconnect"),
   );
   if (choice !== undefined && isUnchangedSinceOffer(profile)) {

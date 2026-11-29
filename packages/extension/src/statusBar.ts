@@ -11,7 +11,7 @@ export function showConnectionState(
   switch (state.kind) {
     case "disconnected":
       item.text = "$(debug-disconnect) CCU";
-      item.tooltip = l10n.t("Not connected to a CCU. Click to connect.");
+      item.tooltip = l10n.t("Not connected. Click to connect.");
       item.command = CONNECT_COMMAND;
       return;
     case "connecting":

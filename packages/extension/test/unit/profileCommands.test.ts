@@ -73,7 +73,7 @@ describe("addProfile", () => {
 
     expect([context.connection.state, window.showInformationMessage.mock.calls]).toMatchObject([
       { kind: "connected", profile: { name: "Garden" } },
-      [["Added the profile Home.", "Connect"]],
+      [["Profile Home added.", "Connect"]],
     ]);
   });
 });
@@ -107,7 +107,7 @@ describe("editProfile", () => {
     await editProfile(aCommandContext(), aProfile());
 
     expect([window.showWarningMessage.mock.calls, window.showInputBox.mock.calls]).toStrictEqual([
-      [["There is no profile named Home anymore."]],
+      [["Profile Home no longer exists."]],
       [],
     ]);
   });
@@ -228,7 +228,7 @@ describe("disconnectFromChangedProfile", () => {
 
     expect([methodsCalled(call), window.showInformationMessage.mock.calls]).toStrictEqual([
       ["Session.login", "Session.logout"],
-      [["Disconnected from Home, as its profile changed."]],
+      [["Disconnected from Home: profile changed."]],
     ]);
   });
 

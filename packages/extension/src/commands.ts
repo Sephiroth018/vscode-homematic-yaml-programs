@@ -85,7 +85,7 @@ async function offerPasswordChoices(context: CommandContext, profile: Profile, m
   const choice = await window.showErrorMessage(
     l10n.t("{0} refused the login: {1}.", profile.name, message),
     { title: l10n.t("Enter Password"), kind: "enterPassword" } as const,
-    { title: l10n.t("Forget Password"), kind: "forgetPassword" } as const,
+    { title: l10n.t("Remove Password"), kind: "forgetPassword" } as const,
   );
   if (choice === undefined || !isUnchangedSinceOffer(profile)) {
     return;
@@ -129,9 +129,7 @@ async function offerAcceptingCertificate(
 export function isUnchangedSinceOffer(profile: Profile): boolean {
   const isUnchanged = isProfileInSetting(profile);
   if (!isUnchanged) {
-    void window.showWarningMessage(
-      l10n.t("The profile {0} changed in the meantime, so nothing was done.", profile.name),
-    );
+    void window.showWarningMessage(l10n.t("Cancelled: profile {0} has changed.", profile.name));
   }
   return isUnchanged;
 }
@@ -152,7 +150,7 @@ export async function disconnectFromCcu(context: CommandContext): Promise<void> 
     case "invalidResponse":
       void window.showWarningMessage(
         l10n.t(
-          "Logging out of {0} failed. {1} The CCU ends the session after 15 minutes.",
+          "Logout from {0} failed. {1} The session expires after 15 minutes.",
           state.profile.name,
           describeFailure(result),
         ),
@@ -162,7 +160,7 @@ export async function disconnectFromCcu(context: CommandContext): Promise<void> 
 
 /** Deletes the profile's stored password, asking for the profile unless it's given. */
 export async function forgetPassword(context: CommandContext, profile?: Profile): Promise<void> {
-  const target = profile ?? (await pickProfile(l10n.t("CCU whose password to forget")));
+  const target = profile ?? (await pickProfile(l10n.t("CCU whose password to remove")));
   if (target !== undefined) {
     await forgetProfilePassword(context, target);
   }
@@ -170,22 +168,22 @@ export async function forgetPassword(context: CommandContext, profile?: Profile)
 
 async function forgetProfilePassword(context: CommandContext, profile: Profile): Promise<void> {
   await context.secrets.delete(passwordKey(profile));
-  void window.showInformationMessage(l10n.t("Forgot the password of {0} on {1}.", profile.username, profile.name));
+  void window.showInformationMessage(l10n.t("Password of {0} on {1} removed.", profile.username, profile.name));
 }
 
 /** Returns the failure as whole sentences, which a message puts after its own, so that each is translated on its own. */
 export function describeFailure(failure: JsonRpcCallFailure): string {
   switch (failure.kind) {
     case "unreachable":
-      return l10n.t("The CCU can't be reached ({0}).", failure.message);
+      return l10n.t("CCU unreachable ({0}).", failure.message);
     case "certificateRejected":
       return l10n.t(
-        "The CCU's certificate isn't trusted ({0}). If the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU.",
+        "Certificate not trusted ({0}). Accepting a self-signed certificate accepts any certificate for this CCU.",
         failure.message,
       );
     case "rpcError":
-      return l10n.t("The CCU returned error {0} ({1}).", failure.code, failure.message);
+      return l10n.t("CCU error {0} ({1}).", failure.code, failure.message);
     case "invalidResponse":
-      return l10n.t("The CCU's answer is no JSON-RPC response ({0}).", failure.message);
+      return l10n.t("Invalid response from the CCU ({0}).", failure.message);
   }
 }

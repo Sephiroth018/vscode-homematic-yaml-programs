@@ -217,7 +217,7 @@ its diff touches as a checklist in its PR:
 - **Connect:** connecting to a profile without a stored password asks for it, connects, and the
   status bar shows the profile; the next connect doesn't ask.
 - **Wrong password:** a wrong password reports the refused login with "Enter Password" and
-  "Forget Password"; entering the right one connects and replaces the stored one.
+  "Remove Password"; entering the right one connects and replaces the stored one.
 - **Self-signed certificate:** the `https` URL is rejected with "Accept Self-Signed Certificate",
   which sets the profile to accept it and connects.
 - **Trusted certificate:** after `npm run ccu:cert`, the `https` URL connects without accepting a
