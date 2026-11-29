@@ -17,7 +17,7 @@ export const TEST_CCU_HTTP_URL = "http://127.0.0.1:8080";
 export const TEST_CCU_HTTPS_URL = "https://127.0.0.1:8443";
 
 /** Returns the user and password the seed gives the test CCU, from its git-ignored `.env`. */
-export function testCcuCredentials(): { readonly username: string; readonly password: string } {
+function testCcuCredentials(): { readonly username: string; readonly password: string } {
   process.loadEnvFile(join(TEST_CCU_FOLDER, ".env"));
   const password = process.env.CCU_ADMIN_PASSWORD;
   if (password === undefined) {
