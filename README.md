@@ -27,7 +27,8 @@ Each CCU is a profile: its name, its address (such as `https://192.168.1.10`) an
 in as. The Homematic view in the activity bar lists the profiles under "CCU Profiles", with their
 actions next to each one; **Homematic: Show CCU Profiles** opens it.
 
-- **Homematic: Add CCU Profile** asks for a new profile's values one at a time;
+- **Homematic: Add CCU Profile** asks for a new profile's values one at a time and connects to it,
+  or offers to while connected to another CCU;
   **Homematic: Edit CCU Profile** and **Homematic: Remove CCU Profile** change or remove one.
   Changing or removing the profile connected to logs out.
 - **Homematic: Connect to CCU** logs in to a profile's CCU. It asks for the password the first
@@ -96,7 +97,8 @@ Benutzer, als der sich die Erweiterung anmeldet. Die Ansicht „Homematic“ in 
 listet die Profile unter „CCU Profiles“, mit ihren Aktionen neben jedem Profil;
 **Homematic: Show CCU Profiles** öffnet sie.
 
-- **Homematic: Add CCU Profile** fragt die Werte eines neuen Profils nacheinander ab;
+- **Homematic: Add CCU Profile** fragt die Werte eines neuen Profils nacheinander ab und verbindet
+  sich damit, oder bietet es an, solange eine andere CCU verbunden ist;
   **Homematic: Edit CCU Profile** und **Homematic: Remove CCU Profile** ändern oder entfernen eines.
   Ändern oder Entfernen des verbundenen Profils meldet ab.
 - **Homematic: Connect to CCU** meldet sich an der CCU eines Profils an. Beim ersten Mal fragt es

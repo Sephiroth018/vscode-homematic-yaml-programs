@@ -38,15 +38,43 @@ describe("addProfile", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  test("choosing to connect connects to the profile added", async () => {
+  test("while disconnected the profile added asks for its password, connects and stores it", async () => {
     givenProfiles();
+    givenInputs("Home", "http://ccu.local", "Admin", "typed");
+    const context = aCommandContext(callAnswering(success("abc")));
+
+    await addProfile(context);
+
+    expect([context.connection.state, vi.mocked(context.secrets.store).mock.calls]).toMatchObject([
+      { kind: "connected", profile: { name: "Home" } },
+      [[passwordKey(aProfile({ url: "http://ccu.local" })), "typed"]],
+    ]);
+  });
+
+  test("while connected choosing to connect connects to the profile added", async () => {
+    givenProfiles(GARDEN_ENTRY);
     givenInputs("Home", "http://ccu.local", "Admin");
     window.showInformationMessage.mockResolvedValue("Connect");
-    const context = aCommandContext(callAnswering(success("abc")), "secret");
+    const context = aCommandContext(callAnswering(success("abc"), success(true), success("def")), "secret");
+    await context.connection.connect(aProfile({ name: "Garden" }), "secret");
 
     await addProfile(context);
 
     expect(context.connection.state).toMatchObject({ kind: "connected", profile: { name: "Home" } });
+  });
+
+  test("while connected dismissing the offer stays connected", async () => {
+    givenProfiles(GARDEN_ENTRY);
+    givenInputs("Home", "http://ccu.local", "Admin");
+    const context = aCommandContext(callAnswering(success("abc")), "secret");
+    await context.connection.connect(aProfile({ name: "Garden" }), "secret");
+
+    await addProfile(context);
+
+    expect([context.connection.state, window.showInformationMessage.mock.calls]).toMatchObject([
+      { kind: "connected", profile: { name: "Garden" } },
+      [["Added the CCU profile Home.", "Connect"]],
+    ]);
   });
 });
 

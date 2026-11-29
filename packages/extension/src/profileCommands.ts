@@ -8,13 +8,18 @@ import { pickProfile, PROFILES_SETTING, readProfileSetting, updateProfileSetting
 import type { CommandContext } from "./commands";
 import type { Profile } from "./profiles";
 
-/** Asks for a new profile, adds it to the setting and offers to connect to it. */
+/** Asks for a new profile and adds it to the setting, then connects to it, or offers to while another connection is open. */
 export async function addProfile(context: CommandContext): Promise<void> {
   const profile = await askForProfile(readProfileSetting().profiles);
   if (profile === undefined) {
     return;
   }
   await updateProfileSetting((setting) => withProfile(setting, profile));
+  if (context.connection.state.kind === "disconnected") {
+    await connectToProfile(context, profile);
+    return;
+  }
+  // Connecting without asking would log out of the CCU connected to.
   const choice = await window.showInformationMessage(`Added the CCU profile ${profile.name}.`, "Connect");
   if (choice !== undefined) {
     await connectToProfile(context, profile);
