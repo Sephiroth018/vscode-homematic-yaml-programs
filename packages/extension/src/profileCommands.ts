@@ -1,4 +1,4 @@
-import { commands, window } from "vscode";
+import { commands, l10n, window } from "vscode";
 import { PROFILES_VIEW } from "./commandIds";
 import { connectToProfile, disconnectFromCcu } from "./commands";
 import { askForProfile } from "./profileInput";
@@ -26,7 +26,7 @@ export async function addProfile(context: CommandContext): Promise<void> {
     return;
   }
   // Connecting without asking would log out of the CCU connected to.
-  const choice = await window.showInformationMessage(`Added the CCU profile ${profile.name}.`, "Connect");
+  const choice = await window.showInformationMessage(l10n.t("Added the profile {0}.", profile.name), l10n.t("Connect"));
   if (choice !== undefined) {
     await connectToProfile(context, profile);
   }
@@ -34,14 +34,14 @@ export async function addProfile(context: CommandContext): Promise<void> {
 
 /** Asks for the profile's new values, asking for the profile unless it's given, and changes it in the setting. */
 export async function editProfile(context: CommandContext, profile?: Profile): Promise<void> {
-  const current = profile ?? (await pickProfile("CCU profile to edit"));
+  const current = profile ?? (await pickProfile(l10n.t("Profile to edit")));
   if (current === undefined) {
     return;
   }
   const { profiles } = readProfileSetting();
   // A view item can outlive its entry, when the setting was changed in settings.json since.
   if (!profiles.some(({ name }) => name === current.name)) {
-    void window.showWarningMessage(`There is no CCU profile named ${current.name} anymore.`);
+    void window.showWarningMessage(l10n.t("There is no profile named {0} anymore.", current.name));
     return;
   }
   const edited = await askForProfile(profiles, current);
@@ -57,14 +57,14 @@ export async function editProfile(context: CommandContext, profile?: Profile): P
 
 /** Removes the profile from the setting after asking, asking for the profile unless it's given, with its password. */
 export async function removeProfile(context: CommandContext, profile?: Profile): Promise<void> {
-  const target = profile ?? (await pickProfile("CCU profile to remove"));
+  const target = profile ?? (await pickProfile(l10n.t("Profile to remove")));
   if (target === undefined) {
     return;
   }
   const choice = await window.showWarningMessage(
-    `Remove the CCU profile ${target.name}?`,
-    { modal: true, detail: "Its stored password is deleted too." },
-    "Remove",
+    l10n.t("Remove the profile {0}?", target.name),
+    { modal: true, detail: l10n.t("Its stored password is deleted too.") },
+    l10n.t("Remove"),
   );
   if (choice === undefined) {
     return;
@@ -81,7 +81,7 @@ export async function disconnectFromChangedProfile(context: CommandContext): Pro
     return;
   }
   if (!isProfileInSetting(state.profile)) {
-    void window.showInformationMessage(`Disconnected from ${state.profile.name}, as its profile changed.`);
+    void window.showInformationMessage(l10n.t("Disconnected from {0}, as its profile changed.", state.profile.name));
     await disconnectFromCcu(context);
   }
 }

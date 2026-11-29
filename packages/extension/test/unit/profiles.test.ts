@@ -2,7 +2,10 @@ import { describe, expect, test } from "vitest";
 import { ccuOrigin, passwordKey, readProfiles, withoutProfile, withProfile } from "../../src/profiles";
 import { aProfile, HOME_ENTRY } from "../support/ccuFakes";
 
-const NO_CCU_URL = "has no URL of the form http(s)://host[:port]";
+const NOT_AN_OBJECT = { kind: "notAnObject", entryNumber: 1 };
+const NO_NAME = { kind: "noName", entryNumber: 1 };
+const NO_CCU_URL = { kind: "noCcuUrl", entryNumber: 1, name: "Home" };
+const NO_USERNAME = { kind: "noUsername", entryNumber: 1, name: "Home" };
 
 describe("readProfiles", () => {
   test("a valid entry returns its profile", () => {
@@ -33,33 +36,25 @@ describe("readProfiles", () => {
   });
 
   test("a setting that is no list returns a problem", () => {
-    expect(readProfiles({})).toStrictEqual({ profiles: [], problems: ["the setting is not a list"] });
+    expect(readProfiles({})).toStrictEqual({ profiles: [], problems: [{ kind: "notAList" }] });
   });
 
   test.each([
-    ["no object", "Home", "entry 1 is not an object"],
-    ["no name", { url: "https://ccu.local", username: "Admin" }, "entry 1 has no name"],
-    ["an empty name", { name: "", url: "https://ccu.local", username: "Admin" }, "entry 1 has no name"],
-    ["no URL", { name: "Home", username: "Admin" }, `entry 1 "Home" ${NO_CCU_URL}`],
-    ["no valid URL", { name: "Home", url: "ccu.local", username: "Admin" }, `entry 1 "Home" ${NO_CCU_URL}`],
-    ["an ftp URL", { name: "Home", url: "ftp://ccu.local", username: "Admin" }, `entry 1 "Home" ${NO_CCU_URL}`],
-    [
-      "a URL with a path",
-      { name: "Home", url: "https://proxy/ccu", username: "Admin" },
-      `entry 1 "Home" ${NO_CCU_URL}`,
-    ],
-    [
-      "a URL with a query",
-      { name: "Home", url: "https://ccu.local?x", username: "Admin" },
-      `entry 1 "Home" ${NO_CCU_URL}`,
-    ],
-    ["a blank name", { name: " ", url: "https://ccu.local", username: "Admin" }, "entry 1 has no name"],
-    ["no username", { name: "Home", url: "https://ccu.local" }, 'entry 1 "Home" has no username'],
-    ["a blank username", { name: "Home", url: "https://ccu.local", username: " " }, 'entry 1 "Home" has no username'],
+    ["no object", "Home", NOT_AN_OBJECT],
+    ["no name", { url: "https://ccu.local", username: "Admin" }, NO_NAME],
+    ["an empty name", { name: "", url: "https://ccu.local", username: "Admin" }, NO_NAME],
+    ["no URL", { name: "Home", username: "Admin" }, NO_CCU_URL],
+    ["no valid URL", { name: "Home", url: "ccu.local", username: "Admin" }, NO_CCU_URL],
+    ["an ftp URL", { name: "Home", url: "ftp://ccu.local", username: "Admin" }, NO_CCU_URL],
+    ["a URL with a path", { name: "Home", url: "https://proxy/ccu", username: "Admin" }, NO_CCU_URL],
+    ["a URL with a query", { name: "Home", url: "https://ccu.local?x", username: "Admin" }, NO_CCU_URL],
+    ["a blank name", { name: " ", url: "https://ccu.local", username: "Admin" }, NO_NAME],
+    ["no username", { name: "Home", url: "https://ccu.local" }, NO_USERNAME],
+    ["a blank username", { name: "Home", url: "https://ccu.local", username: " " }, NO_USERNAME],
     [
       "a certificate option that is no boolean",
       { name: "Home", url: "https://ccu.local", username: "Admin", acceptsSelfSignedCertificate: "yes" },
-      'entry 1 "Home" has an acceptsSelfSignedCertificate that is not true or false',
+      { kind: "certificateOptionNotBoolean", entryNumber: 1, name: "Home" },
     ],
   ])("an entry with %s is left out with a problem", (_scenario, entry, problem) => {
     expect(readProfiles([entry])).toStrictEqual({ profiles: [], problems: [problem] });
@@ -70,7 +65,7 @@ describe("readProfiles", () => {
 
     expect(readProfiles([entry, { ...entry, username: "Other" }])).toStrictEqual({
       profiles: [aProfile()],
-      problems: ['entry 2 repeats the name "Home"'],
+      problems: [{ kind: "repeatedName", entryNumber: 2, name: "Home" }],
     });
   });
 });

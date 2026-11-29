@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
-import { commands, ConfigurationTarget, window, workspace } from "vscode";
+import { commands, ConfigurationTarget, l10n, window, workspace } from "vscode";
 import { ADD_PROFILE_COMMAND } from "./commandIds";
-import { readProfiles } from "./profiles";
-import type { Profile, ProfilesReading } from "./profiles";
+import { CCU_URL_FORM, readProfiles } from "./profiles";
+import type { Profile, ProfileProblem, ProfilesReading } from "./profiles";
 
 const SECTION = "homematicYamlPrograms";
 const KEY = "profiles";
@@ -39,11 +39,13 @@ export async function updateProfileSetting(change: (setting: unknown) => readonl
 export async function pickProfile(placeHolder: string): Promise<Profile | undefined> {
   const { profiles, problems } = readProfileSetting();
   if (problems.length > 0) {
-    void window.showWarningMessage(`Some CCU profiles are left out: ${problems.join("; ")}.`);
+    void window.showWarningMessage(
+      l10n.t("Some profiles are left out: {0}.", problems.map(describeProblem).join("; ")),
+    );
   }
   const [firstProfile] = profiles;
   if (firstProfile === undefined) {
-    const choice = await window.showInformationMessage("There is no CCU profile yet.", "Add Profile");
+    const choice = await window.showInformationMessage(l10n.t("There is no profile yet."), l10n.t("Add Profile"));
     if (choice !== undefined) {
       await commands.executeCommand(ADD_PROFILE_COMMAND);
     }
@@ -57,4 +59,28 @@ export async function pickProfile(placeHolder: string): Promise<Profile | undefi
     { placeHolder },
   );
   return picked?.profile;
+}
+
+function describeProblem(problem: ProfileProblem): string {
+  switch (problem.kind) {
+    case "notAList":
+      return l10n.t("the setting is not a list");
+    case "notAnObject":
+      return l10n.t("entry {0} is not an object", problem.entryNumber);
+    case "noName":
+      return l10n.t("entry {0} has no name", problem.entryNumber);
+    case "noCcuUrl":
+      return l10n.t('entry {0} "{1}" has no URL of the form {2}', problem.entryNumber, problem.name, CCU_URL_FORM);
+    case "noUsername":
+      return l10n.t('entry {0} "{1}" has no username', problem.entryNumber, problem.name);
+    case "certificateOptionNotBoolean":
+      return l10n.t(
+        'entry {0} "{1}" has an {2} that is not true or false',
+        problem.entryNumber,
+        problem.name,
+        "acceptsSelfSignedCertificate",
+      );
+    case "repeatedName":
+      return l10n.t('entry {0} repeats the name "{1}"', problem.entryNumber, problem.name);
+  }
 }

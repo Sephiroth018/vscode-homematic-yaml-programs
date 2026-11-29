@@ -1,0 +1,17 @@
+{
+  "command.connect": "Mit CCU verbinden",
+  "command.disconnect": "Von CCU trennen",
+  "command.forgetPassword": "CCU-Passwort vergessen",
+  "command.addProfile": "CCU-Profil hinzufügen",
+  "command.editProfile": "CCU-Profil bearbeiten",
+  "command.removeProfile": "CCU-Profil entfernen",
+  "command.showProfiles": "CCU-Profile anzeigen",
+  "command.editProfilesJson": "CCU-Profile in settings.json bearbeiten",
+  "view.profiles": "CCU-Profile",
+  "viewsWelcome.profiles": "Es gibt kein gültiges Profil.\n[Profil hinzufügen](command:homematicYamlPrograms.addProfile)\nUngültige Profile lassen sich in [settings.json](command:homematicYamlPrograms.editProfilesJson) korrigieren.",
+  "configuration.profiles": "Die CCUs, mit denen verbunden werden kann. Ihre Passwörter liegen im Secret Storage von VS Code, nicht hier.",
+  "configuration.profiles.name": "Der Name des Profils, eindeutig unter den Profilen.",
+  "configuration.profiles.url": "Die Adresse der CCU, ohne Pfad, etwa https://192.168.1.10.",
+  "configuration.profiles.username": "Der CCU-Benutzer, als der sich die Erweiterung anmeldet.",
+  "configuration.profiles.acceptsSelfSignedCertificate": "Das selbst signierte Zertifikat der CCU akzeptieren. Damit wird jedes Zertifikat akzeptiert, also nur in einem vertrauenswürdigen Netz verwenden."
+}

@@ -27,7 +27,8 @@
     "ccu:seed": "docker compose --file test-ccu/compose.yaml exec ccu sh /seed/seed.sh",
     "ccu:cert": "docker compose --file test-ccu/compose.yaml exec ccu sh /cert/cert.sh install",
     "ccu:cert:remove": "docker compose --file test-ccu/compose.yaml exec ccu sh /cert/cert.sh remove",
-    "check": "npm run format:check && npm run typecheck && npm run lint && npm run test"
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm run test",
+    "extension:german": "npm run build -w packages/extension && node scripts/runExtensionInGerman.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -36,6 +37,7 @@
     "@types/vscode": "~1.146.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/eslint-plugin": "^1.6.28",
+    "@vscode/l10n-dev": "^0.0.35",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-import-resolver-typescript": "^4.4.5",

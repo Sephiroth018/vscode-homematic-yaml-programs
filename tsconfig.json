@@ -1,6 +1,6 @@
 {
-  // The root project holds the root-level configuration files and references every package.
+  // The root project holds the root-level configuration files and scripts, and references every package.
   "extends": "./tsconfig.base.json",
-  "include": ["*.ts"],
+  "include": ["*.ts", "scripts/*.ts"],
   "references": [{ "path": "packages/core" }, { "path": "packages/extension" }]
 }

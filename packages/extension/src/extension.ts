@@ -1,4 +1,4 @@
-import { commands, StatusBarAlignment, window, workspace } from "vscode";
+import { commands, l10n, StatusBarAlignment, window, workspace } from "vscode";
 import {
   ADD_PROFILE_COMMAND,
   CONNECT_COMMAND,
@@ -107,8 +107,8 @@ export class Extension {
 
 async function offerReconnect(context: CommandContext, profile: Profile, failure: JsonRpcCallFailure): Promise<void> {
   const choice = await window.showWarningMessage(
-    `Lost the connection to ${profile.name}: ${describeFailure(failure)}.`,
-    "Reconnect",
+    l10n.t("Lost the connection to {0}. {1}", profile.name, describeFailure(failure)),
+    l10n.t("Reconnect"),
   );
   if (choice !== undefined && isUnchangedSinceOffer(profile)) {
     await connectToProfile(context, profile);

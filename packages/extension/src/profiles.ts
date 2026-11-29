@@ -6,27 +6,43 @@ export interface Profile extends CcuAddress {
   readonly username: string;
 }
 
+/** The form of a CCU's address that {@link ccuOrigin} accepts, for messages. */
+export const CCU_URL_FORM = "http(s)://host[:port]";
+
+/** Why an entry of the setting gives no profile. */
+type EntryProblem =
+  | { readonly kind: "notAnObject" }
+  | { readonly kind: "noName" }
+  | { readonly kind: "noCcuUrl"; readonly name: string }
+  | { readonly kind: "noUsername"; readonly name: string }
+  | { readonly kind: "certificateOptionNotBoolean"; readonly name: string }
+  | { readonly kind: "repeatedName"; readonly name: string };
+
+/** Why the setting, or one of its entries, gives no profile. An entry's number counts from 1. */
+export type ProfileProblem = { readonly kind: "notAList" } | (EntryProblem & { readonly entryNumber: number });
+
 export interface ProfilesReading {
   readonly profiles: readonly Profile[];
   /** Why entries of the setting were left out. */
-  readonly problems: readonly string[];
+  readonly problems: readonly ProfileProblem[];
 }
 
 /** Reads the profiles from the setting's value, leaving out the entries that aren't valid. */
 export function readProfiles(setting: unknown): ProfilesReading {
   if (!Array.isArray(setting)) {
-    return { profiles: [], problems: ["the setting is not a list"] };
+    return { profiles: [], problems: [{ kind: "notAList" }] };
   }
   const profiles: Profile[] = [];
-  const problems: string[] = [];
+  const problems: ProfileProblem[] = [];
   setting.forEach((entry: unknown, index) => {
-    const profile = profileOf(entry);
-    if (typeof profile === "string") {
-      problems.push(`entry ${index + 1} ${profile}`);
-    } else if (profiles.some(({ name }) => name === profile.name)) {
-      problems.push(`entry ${index + 1} repeats the name "${profile.name}"`);
+    const entryNumber = index + 1;
+    const reading = profileOf(entry);
+    if (reading.kind !== "profile") {
+      problems.push({ ...reading, entryNumber });
+    } else if (profiles.some(({ name }) => name === reading.profile.name)) {
+      problems.push({ kind: "repeatedName", entryNumber, name: reading.profile.name });
     } else {
-      profiles.push(profile);
+      profiles.push(reading.profile);
     }
   });
   return { profiles, problems };
@@ -66,30 +82,33 @@ export function ccuOrigin(text: string): string | undefined {
   return isCcuAddress ? url.origin : undefined;
 }
 
-/** Returns the profile, or what is wrong with the entry. */
-function profileOf(entry: unknown): Profile | string {
+/** Returns the entry's profile, or what is wrong with the entry. */
+function profileOf(entry: unknown): { readonly kind: "profile"; readonly profile: Profile } | EntryProblem {
   if (!isRecord(entry)) {
-    return "is not an object";
+    return { kind: "notAnObject" };
   }
   const { name, url, username, acceptsSelfSignedCertificate } = entry;
   if (typeof name !== "string" || name.trim() === "") {
-    return "has no name";
+    return { kind: "noName" };
   }
   const origin = typeof url === "string" ? ccuOrigin(url) : undefined;
   if (origin === undefined) {
-    return `"${name}" has no URL of the form http(s)://host[:port]`;
+    return { kind: "noCcuUrl", name };
   }
   if (typeof username !== "string" || username.trim() === "") {
-    return `"${name}" has no username`;
+    return { kind: "noUsername", name };
   }
   if (acceptsSelfSignedCertificate !== undefined && typeof acceptsSelfSignedCertificate !== "boolean") {
-    return `"${name}" has an acceptsSelfSignedCertificate that is not true or false`;
+    return { kind: "certificateOptionNotBoolean", name };
   }
   return {
-    name: name.trim(),
-    url: origin,
-    username: username.trim(),
-    acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false,
+    kind: "profile",
+    profile: {
+      name: name.trim(),
+      url: origin,
+      username: username.trim(),
+      acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false,
+    },
   };
 }
 
@@ -107,8 +126,8 @@ function entriesOf(setting: unknown): readonly unknown[] {
 /** Returns the index of the entry {@link readProfiles} reads as the profile named `name`: the first valid one. */
 function indexOfProfile(entries: readonly unknown[], name: string): number {
   return entries.findIndex((entry) => {
-    const profile = profileOf(entry);
-    return typeof profile !== "string" && profile.name === name;
+    const reading = profileOf(entry);
+    return reading.kind === "profile" && reading.profile.name === name;
   });
 }
 

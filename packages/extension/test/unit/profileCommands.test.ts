@@ -73,7 +73,7 @@ describe("addProfile", () => {
 
     expect([context.connection.state, window.showInformationMessage.mock.calls]).toMatchObject([
       { kind: "connected", profile: { name: "Garden" } },
-      [["Added the CCU profile Home.", "Connect"]],
+      [["Added the profile Home.", "Connect"]],
     ]);
   });
 });
@@ -107,7 +107,7 @@ describe("editProfile", () => {
     await editProfile(aCommandContext(), aProfile());
 
     expect([window.showWarningMessage.mock.calls, window.showInputBox.mock.calls]).toStrictEqual([
-      [["There is no CCU profile named Home anymore."]],
+      [["There is no profile named Home anymore."]],
       [],
     ]);
   });

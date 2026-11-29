@@ -38,8 +38,8 @@ this file.
   lets change files. Dependencies are `^` ranges.
 - **TypeScript is the type checker only** (`tsc --build`). `tsconfig.base.json` holds the compiler
   options; every package's `tsconfig.json` extends `tsconfig.package.json`, which adds what a
-  package needs, and the root `tsconfig.json` covers the root's own configuration files and
-  references each package. A package it doesn't reference isn't type-checked, so the reference is
+  package needs, and the root `tsconfig.json` covers the root's own configuration files and the
+  development scripts in `scripts/`, which Node runs as TypeScript, and references each package. A package it doesn't reference isn't type-checked, so the reference is
   added together with the package, and a package that imports another references it too. A
   referenced project has to emit, so each package is `composite` and emits only declarations,
   into its git-ignored `out/tsc/`; the root emits nothing.
@@ -60,6 +60,12 @@ this file.
   CommonJS into `dist/extension.cjs`, the manifest's `main`. `@vscode/vsce` packages the extension
   and `@vscode/test-electron` runs tests inside VS Code; neither is installed yet, each is added
   with what first needs it.
+- **The extension is localized the VS Code way**, into English and German. The manifest's texts
+  are `%key%` placeholders, in `package.nls.json` and `package.nls.de.json`; every other
+  user-facing text goes through `l10n.t`, keyed by its English text, with the German in
+  `l10n/bundle.l10n.de.json`. `@vscode/l10n-dev` finds the keys in the source for the test that
+  keeps the German complete (`l10n.test.ts`), so a key is a string literal. A message is whole
+  sentences with placeholders, never joined from fragments, so that German can order its words.
 - **CI (GitHub Actions)** runs the steps of `npm run check` (see "Verification").
 
 ## TypeScript testing
@@ -81,7 +87,8 @@ this file.
 
 - **Each level's folder mirrors `src/`:** a module's test has the module's path and name
   (`src/model/programModel.ts`, `test/unit/model/programModel.test.ts`). No test file is in
-  `src/`. Moving or renaming a module moves its tests in the same commit.
+  `src/`. Moving or renaming a module moves its tests in the same commit. The one test of no
+  module is the extension's `test/unit/l10n.test.ts`, which checks the translation files.
 - **Test-only files are in `test/support/`**, shared by the levels: the typed builders, the
   fixture files and the test CCU's addresses.
 - **A test reaches internals through what the module exports**, imported by relative path; a
@@ -96,7 +103,8 @@ this file.
   module only at a boundary.
 - **The VS Code API is a boundary:** no `vscode` module exists outside VS Code, so the
   extension's tests replace it with `vi.mock("vscode")` and the `vi.fn` members in
-  `test/support/vscodeMock.ts`, which holds only what the extension uses.
+  `test/support/vscodeMock.ts`, which holds only what the extension uses. Its `l10n.t` is no
+  `vi.fn` but fills in the arguments, so the tests see the English messages.
 - **Coverage is measured by `@vitest/coverage-v8`.** The thresholds are set in `vitest.config.ts`,
   so every `npm run test` enforces them, CI's included.
 
@@ -228,6 +236,10 @@ its diff touches as a checklist in its PR:
 - **Lost session:** after `npm run ccu:down` while connected, the second failed renewal (within ten
   minutes) reports the lost connection and offers to reconnect; a CCU back up after the first one
   keeps the session.
+- **German:** `npm run extension:german`, from its second start on (the first registers the
+  German Language Pack), shows the commands,
+  the CCU Profiles view and its welcome text, the setting's descriptions, the status bar and the
+  messages of adding a profile and of a failed connect in German.
 
 ## Versioning
 
