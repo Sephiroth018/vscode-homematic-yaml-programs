@@ -62,8 +62,12 @@ npm run build -w packages/extension  # bundle the extension
 ```
 
 To try the extension, open the repository in VS Code and start "Run Extension" in the Run and
-Debug view: it builds the extension and opens a VS Code window with it. "Run Extension (German)"
-opens it with VS Code's display language set to German.
+Debug view: it builds the extension and opens a VS Code window with it.
+
+To try it in German, `npm run extension:german` builds it and starts a separate VS Code with German
+as its display language, with its own settings in `.vscode-test/` and without the debugger. It
+needs VS Code's German Language Pack installed and the `code` command on the path. The first start
+only registers the language pack and is still English; from the second start on it is German.
 
 A test CCU to develop against runs in a container; [test-ccu/README.md](test-ccu/README.md)
 describes its setup:
@@ -141,8 +145,13 @@ npm run build -w packages/extension  # die Erweiterung bündeln
 ```
 
 Zum Ausprobieren das Repository in VS Code öffnen und im Bereich „Ausführen und Debuggen“ „Run
-Extension“ starten: Das baut die Erweiterung und öffnet ein VS-Code-Fenster mit ihr. „Run
-Extension (German)“ öffnet sie mit Deutsch als Anzeigesprache von VS Code.
+Extension“ starten: Das baut die Erweiterung und öffnet ein VS-Code-Fenster mit ihr.
+
+Zum Ausprobieren auf Deutsch baut `npm run extension:german` die Erweiterung und startet ein
+separates VS Code mit Deutsch als Anzeigesprache, mit eigenen Einstellungen in `.vscode-test/` und
+ohne Debugger. Dafür muss das deutsche Sprachpaket von VS Code installiert und der Befehl `code` im
+Pfad sein. Der erste Start registriert nur das Sprachpaket und ist noch englisch; ab dem zweiten
+Start ist es deutsch.
 
 Eine Test-CCU für die Entwicklung läuft in einem Container; [test-ccu/README.md](test-ccu/README.md)
 beschreibt ihre Einrichtung (auf Englisch):

@@ -38,8 +38,8 @@ this file.
   lets change files. Dependencies are `^` ranges.
 - **TypeScript is the type checker only** (`tsc --build`). `tsconfig.base.json` holds the compiler
   options; every package's `tsconfig.json` extends `tsconfig.package.json`, which adds what a
-  package needs, and the root `tsconfig.json` covers the root's own configuration files and
-  references each package. A package it doesn't reference isn't type-checked, so the reference is
+  package needs, and the root `tsconfig.json` covers the root's own configuration files and the
+  development scripts in `scripts/`, which Node runs as TypeScript, and references each package. A package it doesn't reference isn't type-checked, so the reference is
   added together with the package, and a package that imports another references it too. A
   referenced project has to emit, so each package is `composite` and emits only declarations,
   into its git-ignored `out/tsc/`; the root emits nothing.
@@ -236,8 +236,8 @@ its diff touches as a checklist in its PR:
 - **Lost session:** after `npm run ccu:down` while connected, the second failed renewal (within ten
   minutes) reports the lost connection and offers to reconnect; a CCU back up after the first one
   keeps the session.
-- **German:** "Run Extension (German)", with the German Language Pack installed if VS Code asks
-  for it, shows the commands,
+- **German:** `npm run extension:german`, from its second start on (the first registers the
+  German Language Pack), shows the commands,
   the CCU Profiles view and its welcome text, the setting's descriptions, the status bar and the
   messages of adding a profile and of a failed connect in German.
 
