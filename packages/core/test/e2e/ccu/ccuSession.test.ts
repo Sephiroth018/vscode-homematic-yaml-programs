@@ -1,14 +1,10 @@
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
-import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { CcuSession } from "../../../src/ccu/ccuSession";
-import { HttpJsonRpcClient } from "../../../src/ccu/httpJsonRpcClient";
-import { NodeHttpTransport } from "../../../src/ccu/nodeHttpTransport";
-import { SystemScheduler } from "../../../src/systemScheduler";
+import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
+  logInToTestCcu,
   TEST_CCU_HTTP_URL,
   TEST_CCU_HTTPS_URL,
   testCcuCaCertificate,
-  testCcuCredentials,
   useTestCcuCertificate,
 } from "../../support/testCcu";
 import type { LoginResult } from "../../../src/ccu/ccuSession";
@@ -22,13 +18,7 @@ describe("CcuSession", () => {
   let logins: LoginResult[];
 
   async function logIn(url: string, acceptsSelfSignedCertificate: boolean, password?: string): Promise<LoginResult> {
-    const client = new HttpJsonRpcClient(new NodeHttpTransport({ url, acceptsSelfSignedCertificate }));
-    const credentials = testCcuCredentials();
-    const result = await CcuSession.logIn(
-      client,
-      { ...credentials, password: password ?? credentials.password },
-      { scheduler: new SystemScheduler(), onLost: vi.fn() },
-    );
+    const result = await logInToTestCcu({ url, acceptsSelfSignedCertificate }, password);
     logins.push(result);
     return result;
   }

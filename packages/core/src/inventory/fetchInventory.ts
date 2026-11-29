@@ -13,13 +13,13 @@ export interface ScriptRunner {
 
 /** Reads every device with its channels, {@link DEVICES_PER_SCRIPT} devices at a time. */
 export async function fetchDevices(runner: ScriptRunner): Promise<InventoryResult<readonly Device[]>> {
-  const ids = await readWithScript(runner, deviceIdsScript(), parseDeviceIds);
-  if (ids.kind !== "fetched") {
-    return ids;
+  const fetchedIds = await readWithScript(runner, deviceIdsScript(), parseDeviceIds);
+  if (fetchedIds.kind !== "fetched") {
+    return fetchedIds;
   }
   const devices: Device[] = [];
-  for (let start = 0; start < ids.objects.length; start += DEVICES_PER_SCRIPT) {
-    const chunk = ids.objects.slice(start, start + DEVICES_PER_SCRIPT);
+  for (let start = 0; start < fetchedIds.objects.length; start += DEVICES_PER_SCRIPT) {
+    const chunk = fetchedIds.objects.slice(start, start + DEVICES_PER_SCRIPT);
     const result = await readWithScript(runner, devicesScript(chunk), parseDevices);
     if (result.kind !== "fetched") {
       return result;

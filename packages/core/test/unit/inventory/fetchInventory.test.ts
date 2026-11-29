@@ -8,7 +8,7 @@ import type { ScriptRunner } from "../../../src/inventory/fetchInventory";
 const IDS = Array.from({ length: DEVICES_PER_SCRIPT + 1 }, (_, index) => index + 1);
 const UNREACHABLE = { kind: "unreachable", message: "refused" } as const;
 
-function ran(...lines: readonly string[]): ScriptResult {
+function scriptRun(...lines: readonly string[]): ScriptResult {
   return { kind: "scriptRun", output: scriptOutput(...lines) };
 }
 
@@ -20,9 +20,9 @@ describe("fetchDevices", () => {
   test("more devices than one script reads are read in chunks, one after another", async () => {
     const runScript = vi
       .fn<ScriptRunner["runScript"]>()
-      .mockResolvedValueOnce(ran(...IDS.map(String)))
-      .mockResolvedValueOnce(ran(deviceLine(1)))
-      .mockResolvedValueOnce(ran(deviceLine(51)));
+      .mockResolvedValueOnce(scriptRun(...IDS.map(String)))
+      .mockResolvedValueOnce(scriptRun(deviceLine(1)))
+      .mockResolvedValueOnce(scriptRun(deviceLine(51)));
 
     const result = await fetchDevices({ runScript });
 
@@ -35,7 +35,7 @@ describe("fetchDevices", () => {
   });
 
   test("no devices run no script for them", async () => {
-    const runScript = vi.fn<ScriptRunner["runScript"]>().mockResolvedValue(ran());
+    const runScript = vi.fn<ScriptRunner["runScript"]>().mockResolvedValue(scriptRun());
 
     const result = await fetchDevices({ runScript });
 
@@ -51,7 +51,7 @@ describe("fetchDevices", () => {
   test("a failure midway is returned and ends the reading", async () => {
     const runScript = vi
       .fn<ScriptRunner["runScript"]>()
-      .mockResolvedValueOnce(ran(...IDS.map(String)))
+      .mockResolvedValueOnce(scriptRun(...IDS.map(String)))
       .mockResolvedValue(UNREACHABLE);
 
     const result = await fetchDevices({ runScript });
@@ -62,7 +62,7 @@ describe("fetchDevices", () => {
 
 describe("fetchDatapoints", () => {
   test("one script reads the datapoints of the channels", async () => {
-    const runScript = vi.fn<ScriptRunner["runScript"]>().mockResolvedValue(ran("1\t10\tSTATE\t2\t7"));
+    const runScript = vi.fn<ScriptRunner["runScript"]>().mockResolvedValue(scriptRun("1\t10\tSTATE\t2\t7"));
 
     const result = await fetchDatapoints({ runScript }, [1]);
 

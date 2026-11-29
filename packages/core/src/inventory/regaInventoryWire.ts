@@ -1,3 +1,4 @@
+import { DONE_LINE } from "./inventoryScripts";
 import type { Channel, Datapoint, Device, InventoryResult, ValueType } from "./inventory";
 
 /** ReGa's value types (the `ivt` constants of HM Script) that the model tells apart. */
@@ -30,9 +31,8 @@ export function parseDeviceIds(output: string): InventoryResult<readonly number[
 export function parseDevices(output: string): InventoryResult<readonly Device[]> {
   return parseLines(output, (lines) => {
     const devices: (Device & { readonly channels: Channel[] })[] = [];
-    for (const [kind, idField, ...texts] of lines) {
+    for (const [kind, idField, name, address, ...rest] of lines) {
       const id = parseNumber(idField);
-      const [name, address, ...rest] = texts.map(decodeText);
       if (id === undefined || name === undefined || address === undefined) return undefined;
       if (kind === "device") {
         const [interfaceName, type, ...excess] = rest;
@@ -58,11 +58,10 @@ export function parseDatapoints(
 ): InventoryResult<ReadonlyMap<number, readonly Datapoint[]>> {
   return parseLines(output, (lines) => {
     const datapoints = new Map(channelIds.map((channelId): [number, Datapoint[]] => [channelId, []]));
-    for (const [channelIdField, idField, nameField, valueTypeField, operationsField, ...excess] of lines) {
+    for (const [channelIdField, idField, name, valueTypeField, operationsField, ...excess] of lines) {
       const channelId = parseNumber(channelIdField);
       const channelDatapoints = channelId === undefined ? undefined : datapoints.get(channelId);
       const id = parseNumber(idField);
-      const name = nameField === undefined ? undefined : decodeText(nameField);
       const valueType = parseNumber(valueTypeField);
       const operations = parseNumber(operationsField);
       if (
@@ -89,8 +88,8 @@ export function parseDatapoints(
 }
 
 /**
- * Splits a script's output into the fields of its lines and parses them. The output is invalid without its last line,
- * "done", or when the lines don't parse.
+ * Splits a script's output into the decoded fields of its lines and parses them. The output is invalid without its last
+ * line, {@link DONE_LINE}, or when the lines don't parse.
  */
 function parseLines<T>(
   output: string,
@@ -98,10 +97,11 @@ function parseLines<T>(
 ): InventoryResult<T> {
   // WriteLine ends every line with \r\n, so the text after the last one is empty.
   const lines = output.split("\r\n");
-  if (lines.pop() !== "" || lines.pop() !== "done") {
+  if (lines.pop() !== "" || lines.pop() !== DONE_LINE) {
     return { kind: "invalidResponse", message: "the script stopped before it was done" };
   }
-  const objects = parse(lines.map((line) => line.split("\t")));
+  // Split before decoding: an encoded tab belongs to its field.
+  const objects = parse(lines.map((line) => line.split("\t").map(decodeText)));
   return objects === undefined
     ? { kind: "invalidResponse", message: "the script wrote a malformed line" }
     : { kind: "fetched", objects };

@@ -2,6 +2,13 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { vi } from "vitest";
+import { CcuSession } from "../../src/ccu/ccuSession";
+import { HttpJsonRpcClient } from "../../src/ccu/httpJsonRpcClient";
+import { NodeHttpTransport } from "../../src/ccu/nodeHttpTransport";
+import { SystemScheduler } from "../../src/systemScheduler";
+import type { LoginResult } from "../../src/ccu/ccuSession";
+import type { CcuAddress } from "../../src/ccu/nodeHttpTransport";
 
 const TEST_CCU_FOLDER = join(import.meta.dirname, "../../../../test-ccu");
 
@@ -17,6 +24,16 @@ export function testCcuCredentials(): { readonly username: string; readonly pass
     throw new Error("test-ccu/.env sets no CCU_ADMIN_PASSWORD");
   }
   return { username: "Admin", password };
+}
+
+/** Logs in to the test CCU, with its own password unless another is given. */
+export async function logInToTestCcu(address: CcuAddress, password?: string): Promise<LoginResult> {
+  const credentials = testCcuCredentials();
+  return CcuSession.logIn(
+    new HttpJsonRpcClient(new NodeHttpTransport(address)),
+    { ...credentials, password: password ?? credentials.password },
+    { scheduler: new SystemScheduler(), onLost: vi.fn() },
+  );
 }
 
 /**

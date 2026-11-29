@@ -1,20 +1,22 @@
 // The HM Scripts that read the inventory. Each writes one line per object, its fields separated by tabs and every text
-// UriEncoded, and then a "done" line, as ReGa stops a script at its first failing call without an error.
+// UriEncoded, and then DONE_LINE, as ReGa stops a script at its first failing call without an error.
+
+/** The last line of a script that ran to its end. */
+export const DONE_LINE = "done";
 
 /** Returns the script that writes the ID of every device. */
 export function deviceIdsScript(): string {
-  return `
+  return inventoryScript(`
 string deviceId;
 foreach (deviceId, dom.GetObject(ID_DEVICES).EnumUsedIDs()) {
   WriteLine(deviceId);
 }
-WriteLine("done");
-`;
+`);
 }
 
 /** Returns the script that writes each of the devices, followed by its channels. */
 export function devicesScript(deviceIds: readonly number[]): string {
-  return `
+  return inventoryScript(`
 string deviceId;
 string channelId;
 object device;
@@ -29,13 +31,12 @@ foreach (deviceId, ${idList(deviceIds)}) {
     WriteLine(channel.Address().UriEncode() # "\\t" # channel.HssType().UriEncode());
   }
 }
-WriteLine("done");
-`;
+`);
 }
 
 /** Returns the script that writes the datapoints of each of the channels. */
 export function datapointsScript(channelIds: readonly number[]): string {
-  return `
+  return inventoryScript(`
 string channelId;
 string datapointId;
 object datapoint;
@@ -46,8 +47,12 @@ foreach (channelId, ${idList(channelIds)}) {
     WriteLine(datapoint.ValueType() # "\\t" # datapoint.Operations());
   }
 }
-WriteLine("done");
-`;
+`);
+}
+
+/** Returns the script of a body that writes the objects' lines. */
+function inventoryScript(body: string): string {
+  return `${body}WriteLine("${DONE_LINE}");\n`;
 }
 
 /** Returns the IDs as an HM Script literal of a list, which `foreach` takes separated by tabs. */
