@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.package.json",
+  "compilerOptions": { "outDir": "out/tsc" },
+  "include": ["src", "test"],
+  "references": [{ "path": "../core" }]
+}

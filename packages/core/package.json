@@ -1,0 +1,14 @@
+{
+  "name": "@vscode-homematic-yaml-programs/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CCU client, program model and validation for Homematic YAML programs, without a VS Code dependency",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

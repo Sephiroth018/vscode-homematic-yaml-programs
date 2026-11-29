@@ -10,7 +10,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.10"
   },
   "workspaces": [
     "packages/*"
@@ -20,18 +20,23 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --build",
     "lint": "eslint . --max-warnings 0",
-    "test": "vitest run --coverage --passWithNoTests",
+    "test": "vitest run --project unit --project integration --coverage",
+    "test:e2e": "vitest run --project e2e",
     "ccu:up": "docker compose --file test-ccu/compose.yaml up --detach --wait",
     "ccu:down": "docker compose --file test-ccu/compose.yaml down",
     "ccu:seed": "docker compose --file test-ccu/compose.yaml exec ccu sh /seed/seed.sh",
+    "ccu:cert": "docker compose --file test-ccu/compose.yaml exec ccu sh /cert/cert.sh install",
+    "ccu:cert:remove": "docker compose --file test-ccu/compose.yaml exec ccu sh /cert/cert.sh remove",
     "check": "npm run format:check && npm run typecheck && npm run lint && npm run test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@eslint/json": "^2.1.1",
     "@types/node": "^24.19.4",
+    "@types/vscode": "~1.146.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/eslint-plugin": "^1.6.28",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-import-x": "^4.18.1",

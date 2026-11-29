@@ -32,16 +32,23 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 this file.
 
 - **An npm workspaces monorepo:** packages live in `packages/*`, and all tooling, its configuration
-  and the `package-lock.json` are at the root. Node 24 or later.
+  and the `package-lock.json` are at the root. Development needs Node 24.10 or later (the root's
+  `engines`, which the linter applies to tests and configuration files); the packages need Node 24.
 - **npm's own commands** (`npm install`, `npm uninstall`, `npm init -w`) are the ones "Hygiene"
   lets change files. Dependencies are `^` ranges.
-- **TypeScript is the type checker only** (`tsc --build`, nothing emitted). `tsconfig.base.json`
-  holds the compiler options every package's `tsconfig.json` extends; the root `tsconfig.json`
-  covers the root's own configuration files and references each package. A package it doesn't
-  reference isn't type-checked, so the reference is added together with the package.
+- **TypeScript is the type checker only** (`tsc --build`). `tsconfig.base.json` holds the compiler
+  options; every package's `tsconfig.json` extends `tsconfig.package.json`, which adds what a
+  package needs, and the root `tsconfig.json` covers the root's own configuration files and
+  references each package. A package it doesn't reference isn't type-checked, so the reference is
+  added together with the package, and a package that imports another references it too. A
+  referenced project has to emit, so each package is `composite` and emits only declarations,
+  into its git-ignored `out/tsc/`; the root emits nothing.
 - **TypeScript stays at 6.0** (`~6.0.3`) although 7 is stable, because `typescript-eslint` doesn't
   support 7 yet. This is an exception to "Latest stable version only"; it ends when
   `typescript-eslint` supports 7. `@types/node` isn't one: it follows the minimum Node version.
+- **`@types/vscode` matches the minimum VS Code version**, the extension's `engines.vscode`, and
+  is pinned with `~` so the code uses no API that version lacks. Both change together, by
+  decision.
 - **Prettier is the formatter**, for every file type it knows, Markdown, JSON and YAML included.
   Its rules are in `.prettierrc.json`, plus the indentation and line endings it reads from
   `.editorconfig`.
@@ -49,16 +56,34 @@ this file.
   `typescript-eslint`'s strict and stylistic type-checked presets, `eslint-plugin-import-x` (import
   order, cycles), `eslint-plugin-n` (Node), `@vitest/eslint-plugin` (tests) and `@eslint/json`.
 - **Vitest is the test framework**, configured in `vitest.config.ts`.
-- **esbuild is the bundler**, `@vscode/vsce` packages the extension and `@vscode/test-electron`
-  runs tests inside VS Code. None is installed yet: each is added with the package that needs it.
+- **esbuild is the bundler:** the extension's `build` script bundles it, `core` included, as
+  CommonJS into `dist/extension.cjs`, the manifest's `main`. `@vscode/vsce` packages the extension
+  and `@vscode/test-electron` runs tests inside VS Code; neither is installed yet, each is added
+  with what first needs it.
 - **CI (GitHub Actions)** runs the steps of `npm run check` (see "Verification").
 
 ## TypeScript testing
 
-- **Each package's tests are in its `test/` folder, which mirrors `src/`:** a module's test has the
-  module's path and name (`src/model/programModel.ts`, `test/model/programModel.test.ts`). No test
-  file is in `src/`. Moving or renaming a module moves its test in the same commit.
-- **Test-only files are in `test/support/`:** the typed builders and the fixture files.
+- **Three test levels, each a Vitest project in `vitest.config.ts` and a folder of each package's
+  `test/`:**
+  - **Unit** (`test/unit/`): only our code is real; every boundary is a test double. The General
+    rule "no real time, randomness, network" holds here in full.
+  - **Integration** (`test/integration/`): one boundary is real, locally and deterministically:
+    a server on the loopback interface, a temporary directory. No other network.
+  - **End-to-end** (`test/e2e/`): the test CCU is real, running and seeded (see "Test CCU"), and
+    later VS Code itself. A test leaves no state on the CCU that a second run would trip over,
+    such as an open session.
+
+  `npm run test` runs unit and integration, which CI runs and coverage counts; `npm run test:e2e`
+  runs end-to-end, which CI can't. A test sits at the lowest level that can show its behaviour.
+  The General part's testing rules still say "no network" for every test; that it applies to unit
+  tests only belongs in `claude-instructions`.
+
+- **Each level's folder mirrors `src/`:** a module's test has the module's path and name
+  (`src/model/programModel.ts`, `test/unit/model/programModel.test.ts`). No test file is in
+  `src/`. Moving or renaming a module moves its tests in the same commit.
+- **Test-only files are in `test/support/`**, shared by the levels: the typed builders, the
+  fixture files and the test CCU's addresses.
 - **A test reaches internals through what the module exports**, imported by relative path; a
   package's `index.ts` decides what other packages see.
 - **`test`, never `it`**, in one `describe` per unit under test; parameterized tests are
@@ -69,6 +94,9 @@ this file.
   `vi.spyOn`, `vi.useFakeTimers`, `vi.stubGlobal`). The configuration restores mocks and stubs
   after each test; a test that fakes timers restores them in `afterEach`. `vi.mock` of a whole
   module only at a boundary.
+- **The VS Code API is a boundary:** no `vscode` module exists outside VS Code, so the
+  extension's tests replace it with `vi.mock("vscode")` and the `vi.fn` members in
+  `test/support/vscodeMock.ts`, which holds only what the extension uses.
 - **Coverage is measured by `@vitest/coverage-v8`.** The thresholds are set in `vitest.config.ts`,
   so every `npm run test` enforces them, CI's included.
 
@@ -77,15 +105,18 @@ this file.
 The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casing: `camelCase`,
 `PascalCase` for types, `UPPER_SNAKE_CASE` allowed for module-level constants. What it can't check:
 
-- **Files are `camelCase`**, named after what they export (`programModel.ts`).
+- **Files are `camelCase`**, named after what they export (`programModel.ts`). A file holds at most
+  one class, which it's named after; the interface of its role and its types may sit with it.
 - **No suffix that only says "type"** (`Type`, `Interface`).
 - **`UPPER_SNAKE_CASE` only for a module-level literal fixed when the code is written**
   (`MAX_RETRIES`, `DEFAULT_PORT`), never for a computed value, an object built at runtime or a
   function.
 - **`_` prefix only for a parameter deliberately ignored**, never for one that's used.
 - **Properties are `camelCase` too, except a key that mirrors an external format**, which keeps
-  that format's spelling (see "External names stay in their own world"). The linter doesn't check
-  property names, since it can't tell the two apart.
+  that format's spelling (see "External names stay in their own world"). Such keys appear only in
+  the modules that declare the format's types, named `*Wire.ts` (`jsonRpcWire.ts`), which map
+  them to our model so no other code sees them. The linter checks property names everywhere else,
+  except keys that need quotes (an HTTP header's name).
 
 ## TypeScript conventions
 
@@ -95,13 +126,22 @@ what needs judgment.
 - **A package exports through its `index.ts`**, the only entry in its `package.json` `exports`, so
   nothing imports another package's inner modules. It's the package's only `index.ts`: folders
   inside a package have none, and modules there import each other directly. A module exports only
-  what another module or its test uses.
-- **Functions and plain data by default.** A class only for state with a lifecycle (a connection,
-  the language server); the model is plain objects, so it can be written to a file and read back.
+  what another module uses (see the helpers below for tests).
+- **Functions and plain data by default; behaviour handed around as an object is a class.** A
+  client, a transport, a scheduler or anything else with state or methods is a class, created with
+  `new`; an interface for its role stays where other code receives it. Object literals are for
+  data only (and test doubles): the model is plain objects, so it can be written to a file and
+  read back.
+- **A helper that uses an instance's state is a private method**, with JavaScript's `#`, not
+  TypeScript's `private`. A helper that doesn't is a function the module doesn't export, tested
+  through what the module exports; one that deserves tests of its own is its own module. Nothing
+  is exported only for a test, except a constant the test would otherwise repeat.
 - **Immutable by default:** `readonly` properties, `readonly T[]` and `ReadonlyMap` in signatures,
   `const` bindings.
 - **No mutable module-level state, and boundaries are passed in:** the CCU client, the file system
-  and the clock are interfaces handed to the code that uses them, never imported singletons.
+  and the clock are interfaces handed to the code that uses them, never imported singletons. The
+  one exception is the extension's entry point, which keeps the connection between `activate` and
+  `deactivate`: VS Code gives them no other shared channel.
 - **A choice is a discriminated union**, one member per case, with a literal `kind` property. A
   `switch` over it lists every member and has no `default` (the linter enforces both), so a new
   member is reported everywhere it has to be handled.
@@ -124,13 +164,24 @@ what needs judgment.
   for a bug or a broken invariant, always with an `Error` object.
 - **Doc comments are TSDoc and link symbols with `{@link}`**; `//` comments use the plain name.
 
+## Glossary
+
+- **Profile:** a CCU to connect to, with its name, URL, username and whether it accepts a
+  self-signed certificate (the setting `homematicYamlPrograms.profiles`). Its password is in the
+  secret storage.
+- **Session:** a login on a CCU, identified by the session ID `Session.login` returns, renewed
+  while connected and logged out on disconnect.
+- **Connection:** the extension's one connection to a CCU at a time: disconnected, connecting or
+  connected with a session.
+
 ## Test CCU
 
 A non-production OpenCCU in a container (`test-ccu/`, Docker Desktop on Windows), with system
 variables and CUxD devices but no radio hardware, so no HmIP or BidCos devices. `npm run ccu:up`
-starts it, `npm run ccu:seed` fills it and `npm run ccu:down` stops it; `test-ccu/README.md` has
-the setup, the addresses and what the seed creates. It listens on `127.0.0.1` only, and CI doesn't
-run it.
+starts it, `npm run ccu:seed` fills it and `npm run ccu:down` stops it; `npm run ccu:cert` gives
+its `https` a certificate from a test CA and `npm run ccu:cert:remove` its self-signed one back.
+`test-ccu/README.md` has the setup, the addresses and what the seed creates. It listens on `127.0.0.1` only, and CI doesn't
+run it; the end-to-end tests use it.
 
 - **Everything a test or a trial needs on the CCU goes into the seed** (`test-ccu/seed/`), never
   only into the running container, so an empty CCU can be rebuilt.
@@ -146,9 +197,37 @@ run it.
 1. `npm run format:check`: Prettier reports no unformatted file (`npm run format` fixes them).
 2. `npm run typecheck`: `tsc --build` reports no error.
 3. `npm run lint`: ESLint reports nothing, warnings included.
-4. `npm run test`: all tests pass with coverage at or above the thresholds.
+4. `npm run test`: the unit and integration tests pass with coverage at or above the thresholds.
 
-There are no manual checks yet. They're defined here once the extension can run in VS Code.
+`npm run test:e2e` runs the end-to-end tests against the test CCU. A change that touches code they
+cover runs them before it's marked ready, and its PR says so.
+
+The manual checks run in the Extension Development Host ("Run Extension" in VS Code's Run and
+Debug view), against the test CCU with a profile for each of its URLs. A change lists those that
+its diff touches as a checklist in its PR:
+
+- **Add profile:** without profiles, the CCU Profiles view offers "Add Profile"; adding one asks
+  for its values, for an `https` URL whether to accept the certificate, and the view lists it.
+  While disconnected, it then asks for the password and connects; while connected, it offers to.
+- **Edit profile:** editing a profile from the view starts from its values and changes it in the
+  setting; a new URL or username asks for the password on the next connect. Changing the connected
+  profile, in the view or in `settings.json`, logs out and says so.
+- **Remove profile:** removing the connected profile from the view asks first, logs out and
+  removes it from the view and the setting.
+- **Profiles view:** the view's items show the connection's state and offer connect or disconnect
+  inline; a change to the setting in `settings.json` shows in the view at once.
+- **Connect:** connecting to a profile without a stored password asks for it, connects, and the
+  status bar shows the profile; the next connect doesn't ask.
+- **Wrong password:** a wrong password reports the refused login with "Enter Password" and
+  "Forget Password"; entering the right one connects and replaces the stored one.
+- **Self-signed certificate:** the `https` URL is rejected with "Accept Self-Signed Certificate",
+  which sets the profile to accept it and connects.
+- **Trusted certificate:** after `npm run ccu:cert`, the `https` URL connects without accepting a
+  self-signed certificate; `npm run ccu:cert:remove` afterwards.
+- **Disconnect:** clicking the status bar item while connected logs out and shows it disconnected.
+- **Lost session:** after `npm run ccu:down` while connected, the second failed renewal (within ten
+  minutes) reports the lost connection and offers to reconnect; a CCU back up after the first one
+  keeps the session.
 
 ## Versioning
 
