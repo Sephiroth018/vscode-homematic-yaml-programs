@@ -227,10 +227,21 @@ its diff touches as a checklist in its PR:
 - **Lost session:** after `npm run ccu:down` while connected, the second failed renewal (within ten
   minutes) reports the lost connection and offers to reconnect; a CCU back up after the first one
   keeps the session.
+- **Devices view:** while disconnected, the view says so and offers to connect; after a connect it
+  lists the seeded CUxD devices with their channels, after a "Loading inventory" in the status
+  bar. Disconnecting clears it.
+- **Datapoints:** expanding `Test switch:1` loads its datapoints, each with its value type and
+  what it can do. After `npm run ccu:down`, expanding another channel reports the failure; after
+  `npm run ccu:up`, within the session's ten minutes, collapsing and expanding it tries again.
+- **Refresh inventory:** the view's title action loads the inventory again; a channel renamed on
+  the CCU shows its new name.
+- **Failed load:** refreshing after `npm run ccu:down` reports the failure with "Retry", and the
+  view offers to try again.
 - **German:** `npm run extension:german`, from its second start on (the first registers the
   German Language Pack), shows the commands,
-  the CCU Profiles view and its welcome text, the setting's descriptions, the status bar and the
-  messages of adding a profile and of a failed connect in German.
+  the CCU Profiles and Devices views and their welcome texts, a datapoint's description, the
+  setting's descriptions, the status bar and the messages of adding a profile and of a failed
+  connect in German.
 
 ## Versioning
 

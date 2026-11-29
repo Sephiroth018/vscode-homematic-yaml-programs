@@ -1,8 +1,14 @@
 import { vi } from "vitest";
 import type { Mock } from "vitest";
-import type { ConfigurationChangeEvent, Disposable, InputBoxOptions } from "vscode";
+import type { ConfigurationChangeEvent, Disposable, InputBoxOptions, ProgressOptions, TreeViewOptions } from "vscode";
 
 type MockedMembers<Name extends string> = Readonly<Record<Name, Mock>>;
+
+/** The tree view `createTreeView` returns, as much of it as the extension uses. */
+export interface TreeViewMock {
+  readonly onDidExpandElement: Mock<(listener: (event: { readonly element: unknown }) => void) => Disposable>;
+  readonly dispose: Mock<() => void>;
+}
 
 // The parts of the VS Code API the extension uses, for vi.mock("vscode"): no "vscode" module exists outside VS Code.
 export const window: MockedMembers<
@@ -12,14 +18,20 @@ export const window: MockedMembers<
   | "showInformationMessage"
   | "showQuickPick"
   | "showWarningMessage"
-> & { readonly showInputBox: Mock<(options: InputBoxOptions) => Promise<string | undefined>> } = {
+> & {
+  readonly createTreeView: Mock<(viewId: string, options: TreeViewOptions<unknown>) => TreeViewMock>;
+  readonly showInputBox: Mock<(options: InputBoxOptions) => Promise<string | undefined>>;
+  readonly withProgress: Mock<(options: ProgressOptions, task: () => Promise<unknown>) => Promise<unknown>>;
+} = {
   createStatusBarItem: vi.fn(),
+  createTreeView: vi.fn(),
   registerTreeDataProvider: vi.fn(),
   showErrorMessage: vi.fn(),
   showInformationMessage: vi.fn(),
   showInputBox: vi.fn(),
   showQuickPick: vi.fn(),
   showWarningMessage: vi.fn(),
+  withProgress: vi.fn(),
 };
 
 export const workspace: MockedMembers<"getConfiguration"> & {
@@ -63,6 +75,9 @@ export const TreeItem: Mock<(label: string, collapsibleState: number) => object>
 ) {
   return { label, collapsibleState };
 });
+
+// eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's enum.
+export const ProgressLocation = { Window: 10 } as const;
 
 // eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's enum.
 export const StatusBarAlignment = { Left: 1, Right: 2 } as const;

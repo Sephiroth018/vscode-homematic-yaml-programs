@@ -37,9 +37,14 @@ export function givenPicks(...labels: readonly string[]): void {
   );
 }
 
-/** Returns the first event emitter created, such as the profiles view's change event. */
-export function firstEventEmitter(): { readonly event: Mock; readonly fire: Mock; readonly dispose: Mock } {
-  const [emitter] = EventEmitter.mock.results;
-  assert(emitter?.type === "return", "no event emitter was created");
+/** Returns the event emitter created as the given one, counted from 0. */
+export function eventEmitter(index: number): { readonly event: Mock; readonly fire: Mock; readonly dispose: Mock } {
+  const emitter = EventEmitter.mock.results[index];
+  assert(emitter?.type === "return", "no such event emitter was created");
   return emitter.value;
+}
+
+/** Returns the first event emitter created, such as the profiles view's change event. */
+export function firstEventEmitter(): ReturnType<typeof eventEmitter> {
+  return eventEmitter(0);
 }

@@ -8,5 +8,10 @@ export const EDIT_PROFILE_COMMAND = "homematicYamlPrograms.editProfile";
 export const REMOVE_PROFILE_COMMAND = "homematicYamlPrograms.removeProfile";
 export const SHOW_PROFILES_COMMAND = "homematicYamlPrograms.showProfiles";
 export const EDIT_PROFILES_JSON_COMMAND = "homematicYamlPrograms.editProfilesJson";
+export const REFRESH_INVENTORY_COMMAND = "homematicYamlPrograms.refreshInventory";
 
 export const PROFILES_VIEW = "homematicYamlPrograms.profiles";
+export const DEVICES_VIEW = "homematicYamlPrograms.devices";
+
+/** The context key with the inventory's state, by which the manifest picks the views' welcome texts. */
+export const INVENTORY_STATE_CONTEXT = "homematicYamlPrograms.inventoryState";
