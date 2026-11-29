@@ -256,6 +256,18 @@ describe("connectToCcu", () => {
     expect(window.showInformationMessage).toHaveBeenCalledWith("Already connected or connecting to Home.");
   });
 
+  test("cancelling the password while connected keeps the connection", async () => {
+    givenProfiles(HOME_ENTRY);
+    window.showInputBox.mockResolvedValueOnce("typed");
+    const call = callAnswering(success("abc"));
+    const context = aCommandContext(call);
+    await connectToCcu(context);
+
+    await connectToCcu(context);
+
+    expect([context.connection.state.kind, methodsCalled(call)]).toStrictEqual(["connected", ["Session.login"]]);
+  });
+
   test("connecting while connected logs out first", async () => {
     givenProfiles(HOME_ENTRY);
     const call = callAnswering(success("abc"), success(true), success("def"));

@@ -23,18 +23,28 @@ export async function connectToCcu(context: CommandContext, profile?: Profile): 
   }
 }
 
-/** Connects to the profile's CCU, asking for the password unless it's stored, after disconnecting from another. */
+/**
+ * Connects to the profile's CCU, asking for the password unless it's stored, and only then disconnects from another, so
+ * that cancelling keeps the connection.
+ */
 export async function connectToProfile(context: CommandContext, profile: Profile): Promise<void> {
   const { connection, secrets } = context;
-  if (connection.state.kind === "connecting") {
-    void window.showInformationMessage(`Already connecting to ${connection.state.profile.name}.`);
+  const initialState = connection.state;
+  if (initialState.kind === "connecting") {
+    void window.showInformationMessage(`Already connecting to ${initialState.profile.name}.`);
+    return;
+  }
+  const password = (await secrets.get(passwordKey(profile))) ?? (await askForPassword(profile));
+  if (password === undefined) {
+    return;
+  }
+  // Another command can have connected or disconnected while this one asked for the password.
+  if (connection.state !== initialState && connection.state.kind !== "disconnected") {
+    void window.showInformationMessage(`Already connected or connecting to ${connection.state.profile.name}.`);
     return;
   }
   await disconnectFromCcu(context);
-  const password = (await secrets.get(passwordKey(profile))) ?? (await askForPassword(profile));
-  if (password !== undefined) {
-    await logIn(context, profile, password);
-  }
+  await logIn(context, profile, password);
 }
 
 async function askForPassword(profile: Profile): Promise<string | undefined> {
