@@ -1,6 +1,6 @@
 import { sessionParams } from "./jsonRpcWire";
 import type { Scheduler } from "../systemScheduler";
-import type { JsonRpcCallFailure, JsonRpcClient } from "./jsonRpcClient";
+import type { JsonRpcCallFailure, JsonRpcClient } from "./httpJsonRpcClient";
 
 /** How often a session is renewed: the CCU ends one after 900 s without a request (`session_timeout`). */
 export const RENEW_INTERVAL_MS = 300_000;

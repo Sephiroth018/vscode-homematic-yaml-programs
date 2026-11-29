@@ -1,7 +1,7 @@
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
 import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { CcuSession } from "../../../src/ccu/ccuSession";
-import { HttpJsonRpcClient } from "../../../src/ccu/jsonRpcClient";
+import { HttpJsonRpcClient } from "../../../src/ccu/httpJsonRpcClient";
 import { NodeHttpTransport } from "../../../src/ccu/nodeHttpTransport";
 import { SystemScheduler } from "../../../src/systemScheduler";
 import {

@@ -1,4 +1,4 @@
-import type { HttpPostResult } from "../../src/ccu/jsonRpcClient";
+import type { HttpPostResult } from "../../src/ccu/httpJsonRpcClient";
 
 /** The CCU's answer to a call that succeeded with `result`. */
 export function resultAnswer(result: unknown): HttpPostResult {

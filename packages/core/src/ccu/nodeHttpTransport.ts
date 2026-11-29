@@ -5,7 +5,7 @@ import { text } from "node:stream/consumers";
 import { classifyRequestError } from "./classifyRequestError";
 import type { IncomingMessage } from "node:http";
 import type { RequestOptions } from "node:https";
-import type { HttpPostResult, HttpTransport } from "./jsonRpcClient";
+import type { HttpPostResult, HttpTransport } from "./httpJsonRpcClient";
 
 /** How long a request may take before the CCU counts as unreachable. */
 const REQUEST_TIMEOUT_MS = 30_000;

@@ -1,4 +1,4 @@
-import type { NoResponse } from "./jsonRpcClient";
+import type { NoResponse } from "./httpJsonRpcClient";
 
 // The OpenSSL error codes Node reports for a server certificate it doesn't trust.
 const CERTIFICATE_ERROR_CODES = [
