@@ -128,6 +128,11 @@
           "group": "inline@2"
         },
         {
+          "command": "homematicYamlPrograms.removeProfile",
+          "when": "view == homematicYamlPrograms.profiles",
+          "group": "inline@3"
+        },
+        {
           "command": "homematicYamlPrograms.connect",
           "when": "view == homematicYamlPrograms.profiles && viewItem == disconnectedProfile",
           "group": "1_connection@1"
