@@ -231,8 +231,9 @@ its diff touches as a checklist in its PR:
   lists the seeded CUxD devices with their channels, after a "Loading inventory" in the status
   bar. Disconnecting clears it.
 - **Datapoints:** expanding `Test switch:1` loads its datapoints, each with its value type and
-  what it can do. After `npm run ccu:down`, expanding another channel reports the failure; after
-  `npm run ccu:up`, within the session's ten minutes, collapsing and expanding it tries again.
+  what it can do. After `docker compose --file test-ccu/compose.yaml pause`, expanding another
+  channel reports the failure (after up to 30 seconds); after `unpause`, collapsing and expanding
+  it loads its datapoints. Not `ccu:down`, which ends the session.
 - **Refresh inventory:** the view's title action loads the inventory again; `Test timer`, renamed
   in the WebUI (and back afterwards), shows its new name.
 - **Failed load:** refreshing after `npm run ccu:down` reports the failure with "Retry", and the
