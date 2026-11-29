@@ -1,6 +1,6 @@
 import { window } from "vscode";
-import { passwordKey } from "./profiles";
-import { pickProfile } from "./profileSetting";
+import { passwordKey, withProfile } from "./profiles";
+import { pickProfile, updateProfileSetting } from "./profileSetting";
 import type { JsonRpcCallFailure } from "@vscode-homematic-yaml-programs/core";
 import type { SecretStorage } from "vscode";
 import type { Connection } from "./connection";
@@ -8,6 +8,7 @@ import type { Profile } from "./profiles";
 
 const ENTER_PASSWORD_CHOICE = "Enter Password";
 const FORGET_PASSWORD_CHOICE = "Forget Password";
+const ACCEPT_CERTIFICATE_CHOICE = "Accept Self-Signed Certificate";
 
 export interface CommandContext {
   readonly connection: Connection;
@@ -59,8 +60,10 @@ async function logIn(context: CommandContext, profile: Profile, password: string
     case "refused":
       await offerPasswordChoices(context, profile, result.message);
       return;
-    case "unreachable":
     case "certificateRejected":
+      await offerAcceptingCertificate(context, profile, password, result);
+      return;
+    case "unreachable":
     case "rpcError":
     case "invalidResponse":
       void window.showErrorMessage(`Connecting to ${profile.name} failed: ${describeFailure(result)}.`);
@@ -88,6 +91,25 @@ async function offerPasswordChoices(context: CommandContext, profile: Profile, m
     case FORGET_PASSWORD_CHOICE:
       await forgetProfilePassword(context, profile);
   }
+}
+
+/** Reports a rejected certificate and offers to accept the CCU's self-signed one in the profile, then to connect again. */
+async function offerAcceptingCertificate(
+  context: CommandContext,
+  profile: Profile,
+  password: string,
+  failure: JsonRpcCallFailure,
+): Promise<void> {
+  const choice = await window.showErrorMessage(
+    `Connecting to ${profile.name} failed: ${describeFailure(failure)}.`,
+    ACCEPT_CERTIFICATE_CHOICE,
+  );
+  if (choice === undefined) {
+    return;
+  }
+  const accepting = { ...profile, acceptsSelfSignedCertificate: true };
+  await updateProfileSetting((setting) => withProfile(setting, accepting, profile.name));
+  await logIn(context, accepting, password);
 }
 
 /** Logs out of the CCU, if connected. */
@@ -130,7 +152,7 @@ export function describeFailure(failure: JsonRpcCallFailure): string {
     case "certificateRejected":
       return (
         `the CCU's certificate isn't trusted (${failure.message}); ` +
-        "if the CCU uses a certificate it signed itself, edit its profile to accept it"
+        "if the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU"
       );
     case "rpcError":
       return `the CCU returned error ${failure.code} (${failure.message})`;

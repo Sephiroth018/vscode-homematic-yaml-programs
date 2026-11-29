@@ -220,8 +220,8 @@ its diff touches as a checklist in its PR:
   status bar shows the profile; the next connect doesn't ask.
 - **Wrong password:** a wrong password reports the refused login with "Enter Password" and
   "Forget Password"; entering the right one connects and replaces the stored one.
-- **Self-signed certificate:** the `https` URL is rejected with the hint to edit the profile to
-  accept the certificate, and connects once the profile accepts it.
+- **Self-signed certificate:** the `https` URL is rejected with "Accept Self-Signed Certificate",
+  which sets the profile to accept it and connects.
 - **Trusted certificate:** after `npm run ccu:cert`, the `https` URL connects without accepting a
   self-signed certificate; `npm run ccu:cert:remove` afterwards.
 - **Disconnect:** clicking the status bar item while connected logs out and shows it disconnected.

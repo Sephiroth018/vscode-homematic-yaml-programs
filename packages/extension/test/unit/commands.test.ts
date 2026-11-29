@@ -16,6 +16,8 @@ import type { JsonRpcCallResult } from "@vscode-homematic-yaml-programs/core";
 
 vi.mock("vscode", () => import("../support/vscodeMock"));
 
+const CERTIFICATE_REJECTED = { kind: "certificateRejected", message: "self-signed certificate" } as const;
+
 describe("connectToCcu", () => {
   test("without profiles offers to add one", async () => {
     givenProfiles();
@@ -147,6 +149,39 @@ describe("connectToCcu", () => {
     await connectToCcu(context);
 
     expect(context.secrets.delete).toHaveBeenCalledWith(passwordKey(aProfile()));
+  });
+
+  test("a rejected certificate offers to accept it", async () => {
+    givenProfiles(HOME_ENTRY);
+
+    await connectToCcu(aCommandContext(callAnswering(CERTIFICATE_REJECTED), "secret"));
+
+    expect(window.showErrorMessage).toHaveBeenCalledWith(
+      expect.stringMatching(/^Connecting to Home failed: the CCU's certificate isn't trusted/),
+      "Accept Self-Signed Certificate",
+    );
+  });
+
+  test("accepting the certificate after its rejection changes the profile and connects", async () => {
+    const update = givenProfiles(HOME_ENTRY);
+    window.showErrorMessage.mockResolvedValueOnce("Accept Self-Signed Certificate");
+    const context = aCommandContext(callAnswering(CERTIFICATE_REJECTED, success("abc")), "secret");
+
+    await connectToCcu(context);
+
+    expect([update.mock.calls, context.connection.state]).toMatchObject([
+      [["profiles", [{ ...HOME_ENTRY, acceptsSelfSignedCertificate: true }], expect.anything()]],
+      { kind: "connected", profile: { acceptsSelfSignedCertificate: true } },
+    ]);
+  });
+
+  test("dismissing the offer to accept the certificate changes nothing", async () => {
+    const update = givenProfiles(HOME_ENTRY);
+    const call = callAnswering(CERTIFICATE_REJECTED);
+
+    await connectToCcu(aCommandContext(call, "secret"));
+
+    expect([update.mock.calls, call.mock.calls.length]).toStrictEqual([[], 1]);
   });
 
   test("a failed login reports why", async () => {
@@ -281,7 +316,7 @@ describe("describeFailure", () => {
       failure: { kind: "certificateRejected", message: "self-signed certificate" },
       description:
         "the CCU's certificate isn't trusted (self-signed certificate); " +
-        "if the CCU uses a certificate it signed itself, edit its profile to accept it",
+        "if the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU",
     },
     {
       failure: { kind: "rpcError", code: 503, message: "service not available" },

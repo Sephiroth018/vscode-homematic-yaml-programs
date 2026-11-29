@@ -40,7 +40,8 @@ actions next to each one; **Homematic: Show CCU Profiles** opens it.
 - **Homematic: Forget CCU Password** deletes a profile's stored password.
 
 A CCU on `https` usually has a certificate it signed itself, which VS Code doesn't trust. Adding
-or editing a profile with an `https` address asks whether to accept it. That accepts any
+or editing a profile with an `https` address asks whether to accept it, and a connection that
+fails on it offers to accept it from then on. That accepts any
 certificate for that CCU, so use it only in a network you trust.
 
 The profiles are kept in the setting `homematicYamlPrograms.profiles`, in the user settings or, if
@@ -113,7 +114,8 @@ listet die Profile unter „CCU Profiles“, mit ihren Aktionen neben jedem Prof
 
 Eine CCU unter `https` hat meist ein selbst signiertes Zertifikat, dem VS Code nicht vertraut. Beim
 Anlegen oder Bearbeiten eines Profils mit einer `https`-Adresse fragt die Erweiterung, ob es
-akzeptiert werden soll. Das akzeptiert für diese CCU jedes Zertifikat, also nur in einem
+akzeptiert werden soll, und eine daran scheiternde Verbindung bietet an, es ab dann zu akzeptieren.
+Das akzeptiert für diese CCU jedes Zertifikat, also nur in einem
 vertrauenswürdigen Netz verwenden.
 
 Die Profile stehen in der Einstellung `homematicYamlPrograms.profiles`, in den
