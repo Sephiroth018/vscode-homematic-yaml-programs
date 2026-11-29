@@ -19,7 +19,7 @@ vi.mock("vscode", () => import("../support/vscodeMock"));
 
 const CERTIFICATE_REJECTED = { kind: "certificateRejected", message: "self-signed certificate" } as const;
 const ENTER_PASSWORD = { title: "Enter Password", kind: "enterPassword" } as const;
-const FORGET_PASSWORD = { title: "Forget Password", kind: "forgetPassword" } as const;
+const FORGET_PASSWORD = { title: "Remove Password", kind: "forgetPassword" } as const;
 
 describe("connectToCcu", () => {
   test("without profiles offers to add one", async () => {
@@ -44,7 +44,7 @@ describe("connectToCcu", () => {
 
     await connectToCcu(aCommandContext(callAnswering(success("abc")), "secret"));
 
-    expect(window.showWarningMessage).toHaveBeenCalledWith("Some profiles are left out: entry 1 is not an object.");
+    expect(window.showWarningMessage).toHaveBeenCalledWith("Skipped invalid profiles: entry 1 is not an object.");
   });
 
   test("the only profile with a stored password connects without asking", async () => {
@@ -160,7 +160,7 @@ describe("connectToCcu", () => {
     await connectToCcu(aCommandContext(callAnswering(CERTIFICATE_REJECTED), "secret"));
 
     expect(window.showErrorMessage).toHaveBeenCalledWith(
-      expect.stringMatching(/^Connecting to Home failed\. The CCU's certificate isn't trusted/),
+      expect.stringMatching(/^Connecting to Home failed\. Certificate not trusted/),
       "Accept Self-Signed Certificate",
     );
   });
@@ -189,7 +189,7 @@ describe("connectToCcu", () => {
 
   test.each([
     ["Enter Password", ENTER_PASSWORD, rpcError(501, "invalid credentials")],
-    ["Forget Password", FORGET_PASSWORD, rpcError(501, "invalid credentials")],
+    ["Remove Password", FORGET_PASSWORD, rpcError(501, "invalid credentials")],
     ["Accept Self-Signed Certificate", "Accept Self-Signed Certificate", CERTIFICATE_REJECTED],
   ] as const)("choosing %s after the profile changed reports it and does nothing", async (_title, choice, failure) => {
     givenProfiles(HOME_ENTRY);
@@ -207,7 +207,7 @@ describe("connectToCcu", () => {
       window.showInputBox.mock.calls.length,
       vi.mocked(context.secrets.delete).mock.calls.length,
       changedSettingUpdate?.mock.calls.length,
-    ]).toStrictEqual([[["The profile Home changed in the meantime, so nothing was done."]], 0, 0, 0]);
+    ]).toStrictEqual([[["Cancelled: profile Home has changed."]], 0, 0, 0]);
   });
 
   test("a failed login reports why", async () => {
@@ -215,9 +215,7 @@ describe("connectToCcu", () => {
 
     await connectToCcu(aCommandContext(callAnswering({ kind: "unreachable", message: "refused" }), "secret"));
 
-    expect(window.showErrorMessage).toHaveBeenCalledWith(
-      "Connecting to Home failed. The CCU can't be reached (refused).",
-    );
+    expect(window.showErrorMessage).toHaveBeenCalledWith("Connecting to Home failed. CCU unreachable (refused).");
   });
 
   test("connecting while connecting reports it and calls nothing more", async () => {
@@ -305,7 +303,7 @@ describe("disconnectFromCcu", () => {
     await disconnectFromCcu(context);
 
     expect(window.showWarningMessage).toHaveBeenCalledWith(
-      "Logging out of Home failed. The CCU returned error 400 (access denied). The CCU ends the session after 15 minutes.",
+      "Logout from Home failed. CCU error 400 (access denied). The session expires after 15 minutes.",
     );
   });
 
@@ -349,20 +347,20 @@ describe("forgetPassword", () => {
 
 describe("describeFailure", () => {
   test.each([
-    { failure: { kind: "unreachable", message: "timed out" }, description: "The CCU can't be reached (timed out)." },
+    { failure: { kind: "unreachable", message: "timed out" }, description: "CCU unreachable (timed out)." },
     {
       failure: { kind: "certificateRejected", message: "self-signed certificate" },
       description:
-        "The CCU's certificate isn't trusted (self-signed certificate). " +
-        "If the CCU uses a certificate it signed itself, its profile can accept it, which accepts any certificate for this CCU.",
+        "Certificate not trusted (self-signed certificate). " +
+        "Accepting a self-signed certificate accepts any certificate for this CCU.",
     },
     {
       failure: { kind: "rpcError", code: 503, message: "service not available" },
-      description: "The CCU returned error 503 (service not available).",
+      description: "CCU error 503 (service not available).",
     },
     {
       failure: { kind: "invalidResponse", message: "HTTP status 500" },
-      description: "The CCU's answer is no JSON-RPC response (HTTP status 500).",
+      description: "Invalid response from the CCU (HTTP status 500).",
     },
   ] as const)("$failure.kind returns a description", ({ failure, description }) => {
     expect(describeFailure(failure)).toBe(description);

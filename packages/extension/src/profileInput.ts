@@ -12,7 +12,7 @@ export async function askForProfile(profiles: readonly Profile[], current?: Prof
   const name = (
     await window.showInputBox({
       title,
-      prompt: l10n.t("The profile's name"),
+      prompt: l10n.t("Profile name"),
       value: current?.name ?? "",
       ignoreFocusOut: true,
       validateInput: (value) => nameProblem(value.trim(), otherNames),
@@ -23,7 +23,7 @@ export async function askForProfile(profiles: readonly Profile[], current?: Prof
   }
   const url = await window.showInputBox({
     title,
-    prompt: l10n.t("The CCU's address, such as {0}", "https://192.168.1.10"),
+    prompt: l10n.t("CCU address, e.g. {0}", "https://192.168.1.10"),
     value: current?.url ?? "",
     ignoreFocusOut: true,
     validateInput: (value) =>
@@ -36,7 +36,7 @@ export async function askForProfile(profiles: readonly Profile[], current?: Prof
   const username = (
     await window.showInputBox({
       title,
-      prompt: l10n.t("The CCU user to log in as"),
+      prompt: l10n.t("CCU username"),
       value: current?.username ?? "",
       ignoreFocusOut: true,
       validateInput: (value) => (value.trim() === "" ? l10n.t("Enter a username.") : undefined),
@@ -57,23 +57,23 @@ function nameProblem(value: string, otherNames: readonly string[]): string | und
   if (value === "") {
     return l10n.t("Enter a name.");
   }
-  return otherNames.includes(value) ? l10n.t('There is a profile named "{0}" already.', value) : undefined;
+  return otherNames.includes(value) ? l10n.t('Profile "{0}" already exists.', value) : undefined;
 }
 
 async function askWhetherToAcceptSelfSignedCertificate(title: string, current?: Profile): Promise<boolean | undefined> {
   const choices = [
-    { label: l10n.t("Reject it"), description: l10n.t("a certificate VS Code trusts is needed"), accepts: false },
+    { label: l10n.t("Reject"), description: l10n.t("requires a trusted certificate"), accepts: false },
     {
-      label: l10n.t("Accept it"),
-      description: l10n.t("for a certificate the CCU signed itself"),
-      detail: l10n.t("This accepts any certificate for this CCU, so only use it in a network you trust."),
+      label: l10n.t("Accept"),
+      description: l10n.t("for a self-signed certificate"),
+      detail: l10n.t("Accepts any certificate for this CCU; use only in a trusted network."),
       accepts: true,
     },
   ];
   const picked = await window.showQuickPick(
     // The current choice comes first, so that Enter keeps it.
     current?.acceptsSelfSignedCertificate === true ? choices.toReversed() : choices,
-    { title, placeHolder: l10n.t("A certificate VS Code doesn't trust"), ignoreFocusOut: true },
+    { title, placeHolder: l10n.t("Untrusted certificate"), ignoreFocusOut: true },
   );
   return picked?.accepts;
 }

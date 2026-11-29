@@ -37,10 +37,10 @@ actions next to each one; **Homematic: Show CCU Profiles** opens it.
 - **Homematic: Connect to CCU** logs in to a profile's CCU. It asks for the password the first
   time and keeps it in VS Code's secret storage, not in the settings. While connected, the
   extension renews the session; disconnecting or closing VS Code logs out. If the CCU refuses the
-  login, the stored password stays, and the error offers to enter it anew or to forget it.
+  login, the stored password stays, and the error offers to enter it anew or to remove it.
 - **Homematic: Disconnect from CCU** logs out. The status bar shows the connection; clicking it
   connects or disconnects.
-- **Homematic: Forget CCU Password** deletes a profile's stored password.
+- **Homematic: Remove CCU Password** deletes a profile's stored password.
 
 A CCU on `https` usually has a certificate it signed itself, which VS Code doesn't trust. Adding
 or editing a profile with an `https` address asks whether to accept it, and a connection that
@@ -118,10 +118,10 @@ listet die Profile unter „CCU-Profile“, mit ihren Aktionen neben jedem Profi
   nach dem Passwort und legt es im Secret Storage von VS Code ab, nicht in den Einstellungen.
   Solange die Verbindung besteht, erneuert die Erweiterung die Sitzung; Trennen oder Schließen von
   VS Code meldet ab. Lehnt die CCU die Anmeldung ab, bleibt das gespeicherte Passwort erhalten,
-  und die Fehlermeldung bietet an, es neu einzugeben oder zu vergessen.
+  und die Fehlermeldung bietet an, es neu einzugeben oder zu verwerfen.
 - **Homematic: Von CCU trennen** meldet ab. Die Statusleiste zeigt die Verbindung; ein Klick
   darauf verbindet oder trennt.
-- **Homematic: CCU-Passwort vergessen** löscht das gespeicherte Passwort eines Profils.
+- **Homematic: CCU-Passwort verwerfen** löscht das gespeicherte Passwort eines Profils.
 
 Eine CCU unter `https` hat meist ein selbst signiertes Zertifikat, dem VS Code nicht vertraut. Beim
 Anlegen oder Bearbeiten eines Profils mit einer `https`-Adresse fragt die Erweiterung, ob es

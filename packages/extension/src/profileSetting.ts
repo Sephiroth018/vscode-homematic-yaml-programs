@@ -39,13 +39,11 @@ export async function updateProfileSetting(change: (setting: unknown) => readonl
 export async function pickProfile(placeHolder: string): Promise<Profile | undefined> {
   const { profiles, problems } = readProfileSetting();
   if (problems.length > 0) {
-    void window.showWarningMessage(
-      l10n.t("Some profiles are left out: {0}.", problems.map(describeProblem).join("; ")),
-    );
+    void window.showWarningMessage(l10n.t("Skipped invalid profiles: {0}.", problems.map(describeProblem).join("; ")));
   }
   const [firstProfile] = profiles;
   if (firstProfile === undefined) {
-    const choice = await window.showInformationMessage(l10n.t("There is no profile yet."), l10n.t("Add Profile"));
+    const choice = await window.showInformationMessage(l10n.t("No profiles yet."), l10n.t("Add Profile"));
     if (choice !== undefined) {
       await commands.executeCommand(ADD_PROFILE_COMMAND);
     }
@@ -75,7 +73,7 @@ function describeProblem(problem: ProfileProblem): string {
       return l10n.t('entry {0} "{1}" has no username', problem.entryNumber, problem.name);
     case "certificateOptionNotBoolean":
       return l10n.t(
-        'entry {0} "{1}" has an {2} that is not true or false',
+        'entry {0} "{1}": {2} is not true or false',
         problem.entryNumber,
         problem.name,
         "acceptsSelfSignedCertificate",
