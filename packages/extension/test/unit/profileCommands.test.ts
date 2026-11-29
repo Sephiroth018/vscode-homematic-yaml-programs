@@ -9,7 +9,7 @@ import {
 } from "../../src/profileCommands";
 import { passwordKey } from "../../src/profiles";
 import { aCommandContext, aProfile, callAnswering, HOME_ENTRY, methodsCalled, success } from "../support/ccuFakes";
-import { givenInputs, givenProfiles } from "../support/vscodeAnswers";
+import { givenInputs, givenProfiles, givenSettingValues } from "../support/vscodeAnswers";
 import { commands, window } from "../support/vscodeMock";
 
 vi.mock("vscode", () => import("../support/vscodeMock"));
@@ -251,10 +251,20 @@ describe("showProfiles", () => {
 });
 
 describe("editProfilesJson", () => {
-  test("the settings.json is opened at the profiles setting", async () => {
+  test.each([
+    ["only in the user settings", { globalValue: [HOME_ENTRY] }, "workbench.action.openSettingsJson"],
+    ["set nowhere", {}, "workbench.action.openSettingsJson"],
+    [
+      "in the workspace settings",
+      { globalValue: [], workspaceValue: [HOME_ENTRY] },
+      "workbench.action.openWorkspaceSettingsFile",
+    ],
+  ])("a setting %s opens its settings.json at the setting", async (_scenario, values, command) => {
+    givenSettingValues(values);
+
     await editProfilesJson();
 
-    expect(commands.executeCommand).toHaveBeenCalledWith("workbench.action.openSettingsJson", {
+    expect(commands.executeCommand).toHaveBeenCalledWith(command, {
       revealSetting: { key: "homematicYamlPrograms.profiles", edit: true },
     });
   });

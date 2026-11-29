@@ -12,15 +12,19 @@ export function readProfileSetting(): ProfilesReading {
   return readProfiles(workspace.getConfiguration(SECTION).get(KEY));
 }
 
+/** Returns whether the setting's value comes from the workspace settings, which then override the user settings. */
+export function isProfileSettingInWorkspace(): boolean {
+  return workspace.getConfiguration(SECTION).inspect(KEY)?.workspaceValue !== undefined;
+}
+
 /** Changes the setting where its value comes from: the workspace settings if they have it, else the user settings. */
 export async function updateProfileSetting(change: (setting: unknown) => readonly unknown[]): Promise<void> {
   const configuration = workspace.getConfiguration(SECTION);
   const values = configuration.inspect(KEY);
-  const isInWorkspace = values?.workspaceValue !== undefined;
-  const setting = isInWorkspace ? values.workspaceValue : values?.globalValue;
+  const isInWorkspace = isProfileSettingInWorkspace();
   await configuration.update(
     KEY,
-    change(setting),
+    change(isInWorkspace ? values?.workspaceValue : values?.globalValue),
     isInWorkspace ? ConfigurationTarget.Workspace : ConfigurationTarget.Global,
   );
 }

@@ -4,7 +4,13 @@ import { PROFILES_VIEW } from "./commandIds";
 import { connectToProfile, disconnectFromCcu } from "./commands";
 import { askForProfile } from "./profileInput";
 import { passwordKey, withoutProfile, withProfile } from "./profiles";
-import { pickProfile, PROFILES_SETTING, readProfileSetting, updateProfileSetting } from "./profileSetting";
+import {
+  isProfileSettingInWorkspace,
+  pickProfile,
+  PROFILES_SETTING,
+  readProfileSetting,
+  updateProfileSetting,
+} from "./profileSetting";
 import type { CommandContext } from "./commands";
 import type { Profile } from "./profiles";
 
@@ -89,9 +95,10 @@ export async function showProfiles(): Promise<void> {
 
 /** Opens the settings.json that holds the profiles, at the setting. */
 export async function editProfilesJson(): Promise<void> {
-  await commands.executeCommand("workbench.action.openSettingsJson", {
-    revealSetting: { key: PROFILES_SETTING, edit: true },
-  });
+  const command = isProfileSettingInWorkspace()
+    ? "workbench.action.openWorkspaceSettingsFile"
+    : "workbench.action.openSettingsJson";
+  await commands.executeCommand(command, { revealSetting: { key: PROFILES_SETTING, edit: true } });
 }
 
 /** Deletes the profile's stored password, unless another profile logs in with the same URL and username. */
