@@ -233,8 +233,8 @@ its diff touches as a checklist in its PR:
 - **Datapoints:** expanding `Test switch:1` loads its datapoints, each with its value type and
   what it can do. After `npm run ccu:down`, expanding another channel reports the failure; after
   `npm run ccu:up`, within the session's ten minutes, collapsing and expanding it tries again.
-- **Refresh inventory:** the view's title action loads the inventory again; a channel renamed on
-  the CCU shows its new name.
+- **Refresh inventory:** the view's title action loads the inventory again; `Test timer`, renamed
+  in the WebUI (and back afterwards), shows its new name.
 - **Failed load:** refreshing after `npm run ccu:down` reports the failure with "Retry", and the
   view offers to try again.
 - **German:** `npm run extension:german`, from its second start on (the first registers the
