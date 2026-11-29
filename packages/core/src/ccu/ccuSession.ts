@@ -91,9 +91,10 @@ export class CcuSession {
       return;
     }
     this.#failedRenewals += 1;
-    // Only the CCU's error says the session is gone; a renewal that didn't reach it is tried again until it timed out.
-    const hasTimedOut = (this.#failedRenewals + 1) * RENEW_INTERVAL_MS >= SESSION_TIMEOUT_MS;
-    if (result.kind === "rpcError" || hasTimedOut) {
+    // Only the CCU's error says the session is gone; a renewal that didn't reach it is tried again, unless the next try
+    // would come when the session times out, counted from the last renewal that succeeded.
+    const maxFailedRenewals = SESSION_TIMEOUT_MS / RENEW_INTERVAL_MS - 1;
+    if (result.kind === "rpcError" || this.#failedRenewals >= maxFailedRenewals) {
       this.#close();
       this.#onLost(result);
     }
