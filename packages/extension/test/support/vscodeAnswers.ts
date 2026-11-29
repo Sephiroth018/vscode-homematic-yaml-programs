@@ -28,6 +28,15 @@ export function givenInputs(...inputs: readonly string[]): void {
   inputs.forEach((input) => window.showInputBox.mockResolvedValueOnce(input));
 }
 
+/** Answers the next quick picks with the choices of these labels, in turn. */
+export function givenPicks(...labels: readonly string[]): void {
+  labels.forEach((label) =>
+    window.showQuickPick.mockImplementationOnce((choices: readonly { readonly label: string }[]) =>
+      Promise.resolve(choices.find((choice) => choice.label === label)),
+    ),
+  );
+}
+
 /** Returns the first event emitter created, such as the profiles view's change event. */
 export function firstEventEmitter(): { readonly event: Mock; readonly fire: Mock; readonly dispose: Mock } {
   const [emitter] = EventEmitter.mock.results;
