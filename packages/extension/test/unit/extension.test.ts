@@ -244,6 +244,24 @@ describe("Extension", () => {
     ]);
   });
 
+  test("reconnecting after the profile changed reports it and stays disconnected", async () => {
+    vi.useFakeTimers();
+    window.showWarningMessage.mockImplementationOnce(() => {
+      givenProfiles({ ...HOME_ENTRY, username: "Other" });
+      return Promise.resolve("Reconnect");
+    });
+    anExtension().activate(anExtensionContext());
+    await registeredCommand("homematicYamlPrograms.connect")();
+    call.mockResolvedValueOnce({ kind: "rpcError", code: 400, message: "access denied" });
+
+    await vi.advanceTimersToNextTimerAsync();
+
+    expect([window.showWarningMessage.mock.calls.at(-1), statusBarItem.text]).toStrictEqual([
+      ["The CCU profile Home changed in the meantime, so nothing was done."],
+      "$(debug-disconnect) CCU",
+    ]);
+  });
+
   test("a lost session with the offer dismissed stays disconnected", async () => {
     vi.useFakeTimers();
     anExtension().activate(anExtensionContext());

@@ -13,6 +13,7 @@ import {
 import { givenProfiles } from "../support/vscodeAnswers";
 import { commands, window } from "../support/vscodeMock";
 import type { JsonRpcCallResult } from "@vscode-homematic-yaml-programs/core";
+import type { Mock } from "vitest";
 
 vi.mock("vscode", () => import("../support/vscodeMock"));
 
@@ -182,6 +183,29 @@ describe("connectToCcu", () => {
     await connectToCcu(aCommandContext(call, "secret"));
 
     expect([update.mock.calls, call.mock.calls.length]).toStrictEqual([[], 1]);
+  });
+
+  test.each([
+    ["Enter Password", rpcError(501, "invalid credentials")],
+    ["Forget Password", rpcError(501, "invalid credentials")],
+    ["Accept Self-Signed Certificate", CERTIFICATE_REJECTED],
+  ] as const)("choosing %s after the profile changed reports it and does nothing", async (choice, failure) => {
+    givenProfiles(HOME_ENTRY);
+    let changedSettingUpdate: Mock | undefined;
+    window.showErrorMessage.mockImplementationOnce(() => {
+      changedSettingUpdate = givenProfiles({ ...HOME_ENTRY, username: "Other" });
+      return Promise.resolve(choice);
+    });
+    const context = aCommandContext(callAnswering(failure), "old");
+
+    await connectToCcu(context);
+
+    expect([
+      window.showWarningMessage.mock.calls,
+      window.showInputBox.mock.calls.length,
+      vi.mocked(context.secrets.delete).mock.calls.length,
+      changedSettingUpdate?.mock.calls.length,
+    ]).toStrictEqual([[["The CCU profile Home changed in the meantime, so nothing was done."]], 0, 0, 0]);
   });
 
   test("a failed login reports why", async () => {

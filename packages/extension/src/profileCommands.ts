@@ -1,10 +1,10 @@
-import { isDeepStrictEqual } from "node:util";
 import { commands, window } from "vscode";
 import { PROFILES_VIEW } from "./commandIds";
 import { connectToProfile, disconnectFromCcu } from "./commands";
 import { askForProfile } from "./profileInput";
 import { passwordKey, withoutProfile, withProfile } from "./profiles";
 import {
+  isProfileInSetting,
   isProfileSettingInWorkspace,
   pickProfile,
   PROFILES_SETTING,
@@ -80,8 +80,7 @@ export async function disconnectFromChangedProfile(context: CommandContext): Pro
   if (state.kind === "disconnected") {
     return;
   }
-  const isUnchanged = readProfileSetting().profiles.some((profile) => isDeepStrictEqual(profile, state.profile));
-  if (!isUnchanged) {
+  if (!isProfileInSetting(state.profile)) {
     void window.showInformationMessage(`Disconnected from ${state.profile.name}, as its profile changed.`);
     await disconnectFromCcu(context);
   }

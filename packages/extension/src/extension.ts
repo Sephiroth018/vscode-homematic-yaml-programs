@@ -10,7 +10,14 @@ import {
   REMOVE_PROFILE_COMMAND,
   SHOW_PROFILES_COMMAND,
 } from "./commandIds";
-import { connectToCcu, connectToProfile, describeFailure, disconnectFromCcu, forgetPassword } from "./commands";
+import {
+  connectToCcu,
+  connectToProfile,
+  describeFailure,
+  disconnectFromCcu,
+  forgetPassword,
+  isUnchangedSinceOffer,
+} from "./commands";
 import { Connection } from "./connection";
 import {
   addProfile,
@@ -103,7 +110,7 @@ async function offerReconnect(context: CommandContext, profile: Profile, failure
     `Lost the connection to ${profile.name}: ${describeFailure(failure)}.`,
     "Reconnect",
   );
-  if (choice !== undefined) {
+  if (choice !== undefined && isUnchangedSinceOffer(profile)) {
     await connectToProfile(context, profile);
   }
 }

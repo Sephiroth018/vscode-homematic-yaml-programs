@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { commands, ConfigurationTarget, window, workspace } from "vscode";
 import { ADD_PROFILE_COMMAND } from "./commandIds";
 import { readProfiles } from "./profiles";
@@ -10,6 +11,11 @@ export const PROFILES_SETTING = `${SECTION}.${KEY}`;
 /** Reads the profiles from the setting, leaving out the entries that aren't valid. */
 export function readProfileSetting(): ProfilesReading {
   return readProfiles(workspace.getConfiguration(SECTION).get(KEY));
+}
+
+/** Returns whether the setting still has the profile, with all its values as they are. */
+export function isProfileInSetting(profile: Profile): boolean {
+  return readProfileSetting().profiles.some((current) => isDeepStrictEqual(current, profile));
 }
 
 /** Returns whether the setting's value comes from the workspace settings, which then override the user settings. */

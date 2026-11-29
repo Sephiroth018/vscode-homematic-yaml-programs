@@ -1,6 +1,6 @@
 import { window } from "vscode";
 import { passwordKey, withProfile } from "./profiles";
-import { pickProfile, updateProfileSetting } from "./profileSetting";
+import { isProfileInSetting, pickProfile, updateProfileSetting } from "./profileSetting";
 import type { JsonRpcCallFailure } from "@vscode-homematic-yaml-programs/core";
 import type { SecretStorage } from "vscode";
 import type { Connection } from "./connection";
@@ -78,9 +78,10 @@ async function offerPasswordChoices(context: CommandContext, profile: Profile, m
     ENTER_PASSWORD_CHOICE,
     FORGET_PASSWORD_CHOICE,
   );
+  if (choice === undefined || !isUnchangedSinceOffer(profile)) {
+    return;
+  }
   switch (choice) {
-    case undefined:
-      return;
     case ENTER_PASSWORD_CHOICE: {
       const password = await askForPassword(profile);
       if (password !== undefined) {
@@ -104,12 +105,24 @@ async function offerAcceptingCertificate(
     `Connecting to ${profile.name} failed: ${describeFailure(failure)}.`,
     ACCEPT_CERTIFICATE_CHOICE,
   );
-  if (choice === undefined) {
+  if (choice === undefined || !isUnchangedSinceOffer(profile)) {
     return;
   }
   const accepting = { ...profile, acceptsSelfSignedCertificate: true };
   await updateProfileSetting((setting) => withProfile(setting, accepting, profile.name));
   await logIn(context, accepting, password);
+}
+
+/**
+ * Returns whether the setting still has the profile as it was when a choice was offered for it, which can be open for a
+ * long time, and says so when it hasn't.
+ */
+export function isUnchangedSinceOffer(profile: Profile): boolean {
+  const isUnchanged = isProfileInSetting(profile);
+  if (!isUnchanged) {
+    void window.showWarningMessage(`The CCU profile ${profile.name} changed in the meantime, so nothing was done.`);
+  }
+  return isUnchanged;
 }
 
 /** Logs out of the CCU, if connected. */
