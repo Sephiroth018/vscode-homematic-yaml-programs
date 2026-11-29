@@ -205,7 +205,8 @@ Debug view), against the test CCU with a profile for each of its URLs. A change 
 its diff touches as a checklist in its PR:
 
 - **Add profile:** without profiles, the CCU Profiles view offers "Add Profile"; adding one asks
-  for its values, for an `https` URL whether to accept the certificate, and the view lists it.
+  for its values, for an address without protocol which one, for an `https` URL whether to accept
+  the certificate, and the view lists it.
   While disconnected, it then asks for the password and connects; while connected, it offers to.
 - **Edit profile:** editing a profile from the view starts from its values and changes it in the
   setting; a new URL or username asks for the password on the next connect. Changing the connected

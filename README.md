@@ -26,7 +26,7 @@ The extension isn't published yet; it runs from the source (see "Building"). It 
 The extension is available in English and German: it is German when VS Code's display language is
 German, and English for any other.
 
-Each CCU is a profile: its name, its address (such as `https://192.168.1.10`) and the user to log
+Each CCU is a profile: its name, its address (such as `192.168.1.10`) and the user to log
 in as. The Homematic view in the activity bar lists the profiles under "CCU Profiles", with their
 actions next to each one; **Homematic: Show CCU Profiles** opens it.
 
@@ -42,8 +42,11 @@ actions next to each one; **Homematic: Show CCU Profiles** opens it.
   connects or disconnects.
 - **Homematic: Remove CCU Password** deletes a profile's stored password.
 
+The address is a host, optionally with a port (`192.168.1.10`, `ccu.local:8443`), or a full URL.
+Without `http://` or `https://`, adding or editing a profile asks for the protocol.
+
 A CCU on `https` usually has a certificate it signed itself, which VS Code doesn't trust. Adding
-or editing a profile with an `https` address asks whether to accept it, and a connection that
+or editing a profile on `https` asks whether to accept it, and a connection that
 fails on it offers to accept it from then on. That accepts any
 certificate for that CCU, so use it only in a network you trust.
 
@@ -105,7 +108,7 @@ braucht VS Code 1.146 oder neuer.
 Die Erweiterung gibt es auf Englisch und Deutsch: Sie ist deutsch, wenn die Anzeigesprache von
 VS Code Deutsch ist, und englisch bei jeder anderen.
 
-Jede CCU ist ein Profil: sein Name, die Adresse der CCU (etwa `https://192.168.1.10`) und der
+Jede CCU ist ein Profil: sein Name, die Adresse der CCU (etwa `192.168.1.10`) und der
 Benutzer, als der sich die Erweiterung anmeldet. Die Ansicht „Homematic“ in der Aktivitätsleiste
 listet die Profile unter „CCU-Profile“, mit ihren Aktionen neben jedem Profil;
 **Homematic: CCU-Profile anzeigen** öffnet sie.
@@ -123,8 +126,12 @@ listet die Profile unter „CCU-Profile“, mit ihren Aktionen neben jedem Profi
   darauf verbindet oder trennt.
 - **Homematic: CCU-Passwort verwerfen** löscht das gespeicherte Passwort eines Profils.
 
+Die Adresse ist ein Host, wahlweise mit Port (`192.168.1.10`, `ccu.local:8443`), oder eine
+vollständige URL. Ohne `http://` oder `https://` fragt die Erweiterung beim Anlegen oder Bearbeiten
+eines Profils nach dem Protokoll.
+
 Eine CCU unter `https` hat meist ein selbst signiertes Zertifikat, dem VS Code nicht vertraut. Beim
-Anlegen oder Bearbeiten eines Profils mit einer `https`-Adresse fragt die Erweiterung, ob es
+Anlegen oder Bearbeiten eines Profils unter `https` fragt die Erweiterung, ob es
 akzeptiert werden soll, und eine daran scheiternde Verbindung bietet an, es ab dann zu akzeptieren.
 Das akzeptiert für diese CCU jedes Zertifikat, also nur in einem
 vertrauenswürdigen Netz verwenden.
