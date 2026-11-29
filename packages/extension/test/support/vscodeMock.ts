@@ -36,6 +36,12 @@ export const commands = {
   registerCommand: vi.fn<(command: string, callback: (...rest: readonly unknown[]) => Promise<void>) => Disposable>(),
 };
 
+// A plain function rather than a vi.fn, which mockReset would clear: the messages stay English, with their arguments.
+export const l10n = {
+  t: (message: string, ...args: readonly (string | number | boolean)[]): string =>
+    message.replaceAll(/\{(\d+)\}/g, (placeholder, index: string) => String(args[Number(index)] ?? placeholder)),
+};
+
 // The classes are mocked by functions, which `new` can call, that return their instance's members.
 
 // eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's class.

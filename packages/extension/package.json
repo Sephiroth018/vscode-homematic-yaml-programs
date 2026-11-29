@@ -22,6 +22,7 @@
     "onStartupFinished"
   ],
   "main": "./dist/extension.cjs",
+  "l10n": "./l10n",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -32,47 +33,47 @@
     "commands": [
       {
         "command": "homematicYamlPrograms.connect",
-        "title": "Connect to CCU",
+        "title": "%command.connect%",
         "category": "Homematic",
         "icon": "$(plug)"
       },
       {
         "command": "homematicYamlPrograms.disconnect",
-        "title": "Disconnect from CCU",
+        "title": "%command.disconnect%",
         "category": "Homematic",
         "icon": "$(debug-disconnect)"
       },
       {
         "command": "homematicYamlPrograms.forgetPassword",
-        "title": "Forget CCU Password",
+        "title": "%command.forgetPassword%",
         "category": "Homematic"
       },
       {
         "command": "homematicYamlPrograms.addProfile",
-        "title": "Add CCU Profile",
+        "title": "%command.addProfile%",
         "category": "Homematic",
         "icon": "$(add)"
       },
       {
         "command": "homematicYamlPrograms.editProfile",
-        "title": "Edit CCU Profile",
+        "title": "%command.editProfile%",
         "category": "Homematic",
         "icon": "$(edit)"
       },
       {
         "command": "homematicYamlPrograms.removeProfile",
-        "title": "Remove CCU Profile",
+        "title": "%command.removeProfile%",
         "category": "Homematic",
         "icon": "$(trash)"
       },
       {
         "command": "homematicYamlPrograms.showProfiles",
-        "title": "Show CCU Profiles",
+        "title": "%command.showProfiles%",
         "category": "Homematic"
       },
       {
         "command": "homematicYamlPrograms.editProfilesJson",
-        "title": "Edit CCU Profiles in settings.json",
+        "title": "%command.editProfilesJson%",
         "category": "Homematic",
         "icon": "$(json)"
       }
@@ -90,7 +91,7 @@
       "homematic": [
         {
           "id": "homematicYamlPrograms.profiles",
-          "name": "CCU Profiles",
+          "name": "%view.profiles%",
           "icon": "media/homematic.svg"
         }
       ]
@@ -98,7 +99,7 @@
     "viewsWelcome": [
       {
         "view": "homematicYamlPrograms.profiles",
-        "contents": "There is no valid CCU profile.\n[Add Profile](command:homematicYamlPrograms.addProfile)\nProfiles that aren't valid can be fixed in [settings.json](command:homematicYamlPrograms.editProfilesJson)."
+        "contents": "%viewsWelcome.profiles%"
       }
     ],
     "menus": {
@@ -168,7 +169,7 @@
         "homematicYamlPrograms.profiles": {
           "type": "array",
           "default": [],
-          "markdownDescription": "The CCUs to connect to. Their passwords are kept in VS Code's secret storage, not here.",
+          "markdownDescription": "%configuration.profiles%",
           "items": {
             "type": "object",
             "required": [
@@ -180,21 +181,21 @@
             "properties": {
               "name": {
                 "type": "string",
-                "description": "The profile's name, unique among the profiles."
+                "description": "%configuration.profiles.name%"
               },
               "url": {
                 "type": "string",
                 "pattern": "^https?://[^/?#]+/?$",
-                "description": "The CCU's address, without a path, such as https://192.168.1.10."
+                "description": "%configuration.profiles.url%"
               },
               "username": {
                 "type": "string",
-                "description": "The CCU user to log in as."
+                "description": "%configuration.profiles.username%"
               },
               "acceptsSelfSignedCertificate": {
                 "type": "boolean",
                 "default": false,
-                "description": "Accept the certificate the CCU signed itself. This accepts any certificate, so only use it in a network you trust."
+                "description": "%configuration.profiles.acceptsSelfSignedCertificate%"
               }
             }
           }

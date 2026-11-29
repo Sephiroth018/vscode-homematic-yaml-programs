@@ -1,4 +1,4 @@
-import { EventEmitter, ThemeIcon, TreeItem, TreeItemCollapsibleState } from "vscode";
+import { EventEmitter, l10n, ThemeIcon, TreeItem, TreeItemCollapsibleState } from "vscode";
 import { profileConnectionState } from "./connection";
 import { readProfileSetting } from "./profileSetting";
 import type { Disposable, Event, TreeDataProvider } from "vscode";
@@ -41,7 +41,7 @@ export class ProfileTree implements TreeDataProvider<Profile>, Disposable {
     const stateKind = profileConnectionState(this.#connectionState(), profile);
     const item = new TreeItem(profile.name, TreeItemCollapsibleState.None);
     item.description = profile.url;
-    item.tooltip = `${profile.username} on ${profile.url}`;
+    item.tooltip = l10n.t("{0} on {1}", profile.username, profile.url);
     item.iconPath = new ThemeIcon(STATE_ICONS[stateKind]);
     // The menus in the extension's manifest show each profile's actions by this value.
     item.contextValue = `${stateKind}Profile`;

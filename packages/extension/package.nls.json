@@ -1,0 +1,17 @@
+{
+  "command.connect": "Connect to CCU",
+  "command.disconnect": "Disconnect from CCU",
+  "command.forgetPassword": "Forget CCU Password",
+  "command.addProfile": "Add CCU Profile",
+  "command.editProfile": "Edit CCU Profile",
+  "command.removeProfile": "Remove CCU Profile",
+  "command.showProfiles": "Show CCU Profiles",
+  "command.editProfilesJson": "Edit CCU Profiles in settings.json",
+  "view.profiles": "CCU Profiles",
+  "viewsWelcome.profiles": "There is no valid CCU profile.\n[Add Profile](command:homematicYamlPrograms.addProfile)\nProfiles that aren't valid can be fixed in [settings.json](command:homematicYamlPrograms.editProfilesJson).",
+  "configuration.profiles": "The CCUs to connect to. Their passwords are kept in VS Code's secret storage, not here.",
+  "configuration.profiles.name": "The profile's name, unique among the profiles.",
+  "configuration.profiles.url": "The CCU's address, without a path, such as https://192.168.1.10.",
+  "configuration.profiles.username": "The CCU user to log in as.",
+  "configuration.profiles.acceptsSelfSignedCertificate": "Accept the certificate the CCU signed itself. This accepts any certificate, so only use it in a network you trust."
+}

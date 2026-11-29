@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { commands, ConfigurationTarget, window, workspace } from "vscode";
+import { commands, ConfigurationTarget, l10n, window, workspace } from "vscode";
 import { ADD_PROFILE_COMMAND } from "./commandIds";
 import { readProfiles } from "./profiles";
 import type { Profile, ProfileProblem, ProfilesReading } from "./profiles";
@@ -39,11 +39,13 @@ export async function updateProfileSetting(change: (setting: unknown) => readonl
 export async function pickProfile(placeHolder: string): Promise<Profile | undefined> {
   const { profiles, problems } = readProfileSetting();
   if (problems.length > 0) {
-    void window.showWarningMessage(`Some CCU profiles are left out: ${problems.map(describeProblem).join("; ")}.`);
+    void window.showWarningMessage(
+      l10n.t("Some CCU profiles are left out: {0}.", problems.map(describeProblem).join("; ")),
+    );
   }
   const [firstProfile] = profiles;
   if (firstProfile === undefined) {
-    const choice = await window.showInformationMessage("There is no CCU profile yet.", "Add Profile");
+    const choice = await window.showInformationMessage(l10n.t("There is no CCU profile yet."), l10n.t("Add Profile"));
     if (choice !== undefined) {
       await commands.executeCommand(ADD_PROFILE_COMMAND);
     }
@@ -62,18 +64,28 @@ export async function pickProfile(placeHolder: string): Promise<Profile | undefi
 function describeProblem(problem: ProfileProblem): string {
   switch (problem.kind) {
     case "notAList":
-      return "the setting is not a list";
+      return l10n.t("the setting is not a list");
     case "notAnObject":
-      return `entry ${problem.entryNumber} is not an object`;
+      return l10n.t("entry {0} is not an object", problem.entryNumber);
     case "noName":
-      return `entry ${problem.entryNumber} has no name`;
+      return l10n.t("entry {0} has no name", problem.entryNumber);
     case "noCcuUrl":
-      return `entry ${problem.entryNumber} "${problem.name}" has no URL of the form http(s)://host[:port]`;
+      return l10n.t(
+        'entry {0} "{1}" has no URL of the form {2}',
+        problem.entryNumber,
+        problem.name,
+        "http(s)://host[:port]",
+      );
     case "noUsername":
-      return `entry ${problem.entryNumber} "${problem.name}" has no username`;
+      return l10n.t('entry {0} "{1}" has no username', problem.entryNumber, problem.name);
     case "certificateOptionNotBoolean":
-      return `entry ${problem.entryNumber} "${problem.name}" has an acceptsSelfSignedCertificate that is not true or false`;
+      return l10n.t(
+        'entry {0} "{1}" has an {2} that is not true or false',
+        problem.entryNumber,
+        problem.name,
+        "acceptsSelfSignedCertificate",
+      );
     case "repeatedName":
-      return `entry ${problem.entryNumber} repeats the name "${problem.name}"`;
+      return l10n.t('entry {0} repeats the name "{1}"', problem.entryNumber, problem.name);
   }
 }
