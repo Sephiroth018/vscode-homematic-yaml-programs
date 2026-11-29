@@ -32,6 +32,8 @@ export type LoginResult =
 
 export type LogoutResult = { readonly kind: "loggedOut" } | JsonRpcCallFailure;
 
+export type ScriptResult = { readonly kind: "scriptRun"; readonly output: string } | JsonRpcCallFailure;
+
 /** A login on a CCU, renewed until it's logged out or lost. */
 export class CcuSession {
   readonly #client: JsonRpcClient;
@@ -68,6 +70,20 @@ export class CcuSession {
       case "invalidResponse":
         return result;
     }
+  }
+
+  /**
+   * Runs an HM Script on the CCU and returns what it wrote. The CCU reports no error of the script itself: one that
+   * fails just writes less.
+   */
+  async runScript(script: string): Promise<ScriptResult> {
+    const result = await this.#client.call("ReGa.runScript", { ...sessionParams(this.#id), script });
+    if (result.kind !== "success") {
+      return result;
+    }
+    return typeof result.result === "string"
+      ? { kind: "scriptRun", output: result.result }
+      : { kind: "invalidResponse", message: "the script returned no output" };
   }
 
   /** Stops renewing and logs out, unless the session is already lost. */
