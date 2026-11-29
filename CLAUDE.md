@@ -178,8 +178,9 @@ what needs judgment.
 
 A non-production OpenCCU in a container (`test-ccu/`, Docker Desktop on Windows), with system
 variables and CUxD devices but no radio hardware, so no HmIP or BidCos devices. `npm run ccu:up`
-starts it, `npm run ccu:seed` fills it and `npm run ccu:down` stops it; `test-ccu/README.md` has
-the setup, the addresses and what the seed creates. It listens on `127.0.0.1` only, and CI doesn't
+starts it, `npm run ccu:seed` fills it and `npm run ccu:down` stops it; `npm run ccu:cert` gives
+its `https` a certificate from a test CA and `npm run ccu:cert:remove` its self-signed one back.
+`test-ccu/README.md` has the setup, the addresses and what the seed creates. It listens on `127.0.0.1` only, and CI doesn't
 run it; the end-to-end tests use it.
 
 - **Everything a test or a trial needs on the CCU goes into the seed** (`test-ccu/seed/`), never
@@ -221,6 +222,8 @@ its diff touches as a checklist in its PR:
   "Forget Password"; entering the right one connects and replaces the stored one.
 - **Self-signed certificate:** the `https` URL is rejected with the hint to edit the profile to
   accept the certificate, and connects once the profile accepts it.
+- **Trusted certificate:** after `npm run ccu:cert`, the `https` URL connects without accepting a
+  self-signed certificate; `npm run ccu:cert:remove` afterwards.
 - **Disconnect:** clicking the status bar item while connected logs out and shows it disconnected.
 - **Lost session:** after `npm run ccu:down` while connected, the next renewal (within five
   minutes) reports the lost connection and offers to reconnect.

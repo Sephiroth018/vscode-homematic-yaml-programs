@@ -25,6 +25,8 @@
     "ccu:up": "docker compose --file test-ccu/compose.yaml up --detach --wait",
     "ccu:down": "docker compose --file test-ccu/compose.yaml down",
     "ccu:seed": "docker compose --file test-ccu/compose.yaml exec ccu sh /seed/seed.sh",
+    "ccu:cert": "docker compose --file test-ccu/compose.yaml exec ccu sh /cert/cert.sh install",
+    "ccu:cert:remove": "docker compose --file test-ccu/compose.yaml exec ccu sh /cert/cert.sh remove",
     "check": "npm run format:check && npm run typecheck && npm run lint && npm run test"
   },
   "devDependencies": {

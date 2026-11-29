@@ -24,6 +24,9 @@ npm-debug.log*
 # Add-on archives for the test CCU, downloaded by hand
 test-ccu/addons/
 
+# The test CCU's test CA and certificate, made by its cert script
+test-ccu/cert/out/
+
 # OS files
 .DS_Store
 Thumbs.db

@@ -1,13 +1,22 @@
-import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
+import { getCACertificates, setDefaultCACertificates } from "node:tls";
+import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { CcuSession } from "../../../src/ccu/ccuSession";
 import { HttpJsonRpcClient } from "../../../src/ccu/jsonRpcClient";
 import { NodeHttpTransport } from "../../../src/ccu/nodeHttpTransport";
 import { SystemScheduler } from "../../../src/systemScheduler";
-import { TEST_CCU_HTTP_URL, TEST_CCU_HTTPS_URL, testCcuCredentials } from "../../support/testCcu";
+import {
+  TEST_CCU_HTTP_URL,
+  TEST_CCU_HTTPS_URL,
+  testCcuCaCertificate,
+  testCcuCredentials,
+  useTestCcuCertificate,
+} from "../../support/testCcu";
 import type { LoginResult } from "../../../src/ccu/ccuSession";
 
 // A port of the loopback interface that nothing listens on.
 const CLOSED_URL = "http://127.0.0.1:8099";
+// Changing the certificate restarts the CCU's web server, which takes a few seconds.
+const CERTIFICATE_CHANGE_TIMEOUT_MS = 60_000;
 
 describe("CcuSession", () => {
   let logins: LoginResult[];
@@ -54,16 +63,42 @@ describe("CcuSession", () => {
     expect(result).toStrictEqual({ kind: "refused", message: "invalid credentials or too many sessions" });
   });
 
-  test("https without accepting the self-signed certificate rejects it", async () => {
-    const result = await logIn(TEST_CCU_HTTPS_URL, false);
+  describe("over https with the CCU's self-signed certificate", () => {
+    beforeAll(async () => {
+      await useTestCcuCertificate("selfSigned");
+    }, CERTIFICATE_CHANGE_TIMEOUT_MS);
 
-    expect(result.kind).toBe("certificateRejected");
+    test("not accepting the certificate rejects it", async () => {
+      const result = await logIn(TEST_CCU_HTTPS_URL, false);
+
+      expect(result.kind).toBe("certificateRejected");
+    });
+
+    test("accepting the certificate logs in", async () => {
+      const result = await logIn(TEST_CCU_HTTPS_URL, true);
+
+      expect(result.kind).toBe("loggedIn");
+    });
   });
 
-  test("https accepting the self-signed certificate logs in", async () => {
-    const result = await logIn(TEST_CCU_HTTPS_URL, true);
+  describe("over https with a certificate from a trusted CA", () => {
+    const defaultCaCertificates = getCACertificates("default");
 
-    expect(result.kind).toBe("loggedIn");
+    beforeAll(async () => {
+      await useTestCcuCertificate("testCa");
+      setDefaultCACertificates([...defaultCaCertificates, await testCcuCaCertificate()]);
+    }, CERTIFICATE_CHANGE_TIMEOUT_MS);
+
+    afterAll(async () => {
+      setDefaultCACertificates(defaultCaCertificates);
+      await useTestCcuCertificate("selfSigned");
+    }, CERTIFICATE_CHANGE_TIMEOUT_MS);
+
+    test("not accepting a self-signed certificate logs in", async () => {
+      const result = await logIn(TEST_CCU_HTTPS_URL, false);
+
+      expect(result.kind).toBe("loggedIn");
+    });
   });
 
   test("a port nobody listens on is unreachable", async () => {

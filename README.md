@@ -66,6 +66,7 @@ describes its setup:
 ```sh
 npm run ccu:up    # start the test CCU
 npm run ccu:seed  # create its system variables and devices
+npm run ccu:cert  # give its https a certificate from a test CA (ccu:cert:remove undoes it)
 npm run test:e2e  # run the end-to-end tests against it
 npm run ccu:down  # stop it
 ```
@@ -139,6 +140,7 @@ beschreibt ihre Einrichtung (auf Englisch):
 ```sh
 npm run ccu:up    # Test-CCU starten
 npm run ccu:seed  # ihre Systemvariablen und Geräte anlegen
+npm run ccu:cert  # ihrem https ein Zertifikat einer Test-CA geben (ccu:cert:remove macht es rückgängig)
 npm run test:e2e  # die End-to-End-Tests gegen sie ausführen
 npm run ccu:down  # Test-CCU stoppen
 ```
