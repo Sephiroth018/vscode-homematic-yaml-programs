@@ -36,13 +36,13 @@ export function readProfiles(setting: unknown): ProfilesReading {
   const problems: ProfileProblem[] = [];
   setting.forEach((entry: unknown, index) => {
     const entryNumber = index + 1;
-    const profile = profileOf(entry);
-    if ("kind" in profile) {
-      problems.push({ ...profile, entryNumber });
-    } else if (profiles.some(({ name }) => name === profile.name)) {
-      problems.push({ kind: "repeatedName", entryNumber, name: profile.name });
+    const reading = profileOf(entry);
+    if (reading.kind !== "profile") {
+      problems.push({ ...reading, entryNumber });
+    } else if (profiles.some(({ name }) => name === reading.profile.name)) {
+      problems.push({ kind: "repeatedName", entryNumber, name: reading.profile.name });
     } else {
-      profiles.push(profile);
+      profiles.push(reading.profile);
     }
   });
   return { profiles, problems };
@@ -82,8 +82,8 @@ export function ccuOrigin(text: string): string | undefined {
   return isCcuAddress ? url.origin : undefined;
 }
 
-/** Returns the profile, or what is wrong with the entry. */
-function profileOf(entry: unknown): Profile | EntryProblem {
+/** Returns the entry's profile, or what is wrong with the entry. */
+function profileOf(entry: unknown): { readonly kind: "profile"; readonly profile: Profile } | EntryProblem {
   if (!isRecord(entry)) {
     return { kind: "notAnObject" };
   }
@@ -102,10 +102,13 @@ function profileOf(entry: unknown): Profile | EntryProblem {
     return { kind: "certificateOptionNotBoolean", name };
   }
   return {
-    name: name.trim(),
-    url: origin,
-    username: username.trim(),
-    acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false,
+    kind: "profile",
+    profile: {
+      name: name.trim(),
+      url: origin,
+      username: username.trim(),
+      acceptsSelfSignedCertificate: acceptsSelfSignedCertificate ?? false,
+    },
   };
 }
 
@@ -123,8 +126,8 @@ function entriesOf(setting: unknown): readonly unknown[] {
 /** Returns the index of the entry {@link readProfiles} reads as the profile named `name`: the first valid one. */
 function indexOfProfile(entries: readonly unknown[], name: string): number {
   return entries.findIndex((entry) => {
-    const profile = profileOf(entry);
-    return !("kind" in profile) && profile.name === name;
+    const reading = profileOf(entry);
+    return reading.kind === "profile" && reading.profile.name === name;
   });
 }
 

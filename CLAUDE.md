@@ -87,7 +87,8 @@ this file.
 
 - **Each level's folder mirrors `src/`:** a module's test has the module's path and name
   (`src/model/programModel.ts`, `test/unit/model/programModel.test.ts`). No test file is in
-  `src/`. Moving or renaming a module moves its tests in the same commit.
+  `src/`. Moving or renaming a module moves its tests in the same commit. The one test of no
+  module is the extension's `test/unit/l10n.test.ts`, which checks the translation files.
 - **Test-only files are in `test/support/`**, shared by the levels: the typed builders, the
   fixture files and the test CCU's addresses.
 - **A test reaches internals through what the module exports**, imported by relative path; a
@@ -235,7 +236,8 @@ its diff touches as a checklist in its PR:
 - **Lost session:** after `npm run ccu:down` while connected, the second failed renewal (within ten
   minutes) reports the lost connection and offers to reconnect; a CCU back up after the first one
   keeps the session.
-- **German:** with the German Language Pack installed, "Run Extension (German)" shows the commands,
+- **German:** "Run Extension (German)", with the German Language Pack installed if VS Code asks
+  for it, shows the commands,
   the CCU Profiles view and its welcome text, the setting's descriptions, the status bar and the
   messages of adding a profile and of a failed connect in German.
 

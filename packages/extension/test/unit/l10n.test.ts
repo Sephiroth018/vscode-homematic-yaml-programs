@@ -3,11 +3,10 @@ import { extname, join } from "node:path";
 import { getL10nJson } from "@vscode/l10n-dev";
 import { assert, describe, expect, test } from "vitest";
 
-// The translations aren't a module of the source, so this test mirrors none: it checks the files VS Code reads.
-const PACKAGE_FOLDER = join(import.meta.dirname, "../..");
+const packageFolder = join(import.meta.dirname, "../..");
 
 function readText(path: string): string {
-  return readFileSync(join(PACKAGE_FOLDER, path), "utf8");
+  return readFileSync(join(packageFolder, path), "utf8");
 }
 
 /** Reads a file of messages, which maps each key to its text. */
@@ -28,7 +27,7 @@ function isMessages(value: unknown): value is Readonly<Record<string, string>> {
 
 /** Returns the keys of the messages the source translates with `l10n.t`, which are their English texts. */
 async function sourceMessageKeys(): Promise<readonly string[]> {
-  const sourceFiles = readdirSync(join(PACKAGE_FOLDER, "src"), { recursive: true, encoding: "utf8" })
+  const sourceFiles = readdirSync(join(packageFolder, "src"), { recursive: true, encoding: "utf8" })
     .filter((file) => extname(file) === ".ts")
     .map((file) => ({ contents: readText(join("src", file)), extension: ".ts" }));
   return Object.keys(await getL10nJson(sourceFiles));
