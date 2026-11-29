@@ -1,5 +1,5 @@
 import { l10n, window } from "vscode";
-import { ccuOrigin } from "./profiles";
+import { CCU_URL_FORM, ccuOrigin } from "./profiles";
 import type { Profile } from "./profiles";
 
 /**
@@ -27,7 +27,7 @@ export async function askForProfile(profiles: readonly Profile[], current?: Prof
     value: current?.url ?? "",
     ignoreFocusOut: true,
     validateInput: (value) =>
-      ccuOrigin(value) === undefined ? l10n.t("Enter an address of the form {0}.", "http(s)://host[:port]") : undefined,
+      ccuOrigin(value) === undefined ? l10n.t("Enter an address of the form {0}.", CCU_URL_FORM) : undefined,
   });
   const origin = url === undefined ? undefined : ccuOrigin(url);
   if (origin === undefined) {

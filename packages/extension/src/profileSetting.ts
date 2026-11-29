@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { commands, ConfigurationTarget, l10n, window, workspace } from "vscode";
 import { ADD_PROFILE_COMMAND } from "./commandIds";
-import { readProfiles } from "./profiles";
+import { CCU_URL_FORM, readProfiles } from "./profiles";
 import type { Profile, ProfileProblem, ProfilesReading } from "./profiles";
 
 const SECTION = "homematicYamlPrograms";
@@ -70,12 +70,7 @@ function describeProblem(problem: ProfileProblem): string {
     case "noName":
       return l10n.t("entry {0} has no name", problem.entryNumber);
     case "noCcuUrl":
-      return l10n.t(
-        'entry {0} "{1}" has no URL of the form {2}',
-        problem.entryNumber,
-        problem.name,
-        "http(s)://host[:port]",
-      );
+      return l10n.t('entry {0} "{1}" has no URL of the form {2}', problem.entryNumber, problem.name, CCU_URL_FORM);
     case "noUsername":
       return l10n.t('entry {0} "{1}" has no username', problem.entryNumber, problem.name);
     case "certificateOptionNotBoolean":

@@ -53,9 +53,10 @@ describe("bundle.l10n.de.json", () => {
 
   test("keeps the placeholders of each message", () => {
     const german = readMessages("l10n/bundle.l10n.de.json");
-    const english = Object.fromEntries(Object.keys(german).map((key) => [key, key]));
 
-    expect(fixedPartsByKey(german)).toStrictEqual(fixedPartsByKey(english));
+    expect(fixedPartsByKey(german)).toStrictEqual(
+      Object.fromEntries(Object.keys(german).map((key) => [key, fixedParts(key)])),
+    );
   });
 });
 

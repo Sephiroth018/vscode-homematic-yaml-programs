@@ -6,15 +6,20 @@ export interface Profile extends CcuAddress {
   readonly username: string;
 }
 
+/** The form of a CCU's address that {@link ccuOrigin} accepts, for messages. */
+export const CCU_URL_FORM = "http(s)://host[:port]";
+
+/** Why an entry of the setting gives no profile. */
+type EntryProblem =
+  | { readonly kind: "notAnObject" }
+  | { readonly kind: "noName" }
+  | { readonly kind: "noCcuUrl"; readonly name: string }
+  | { readonly kind: "noUsername"; readonly name: string }
+  | { readonly kind: "certificateOptionNotBoolean"; readonly name: string }
+  | { readonly kind: "repeatedName"; readonly name: string };
+
 /** Why the setting, or one of its entries, gives no profile. An entry's number counts from 1. */
-export type ProfileProblem =
-  | { readonly kind: "notAList" }
-  | { readonly kind: "notAnObject"; readonly entryNumber: number }
-  | { readonly kind: "noName"; readonly entryNumber: number }
-  | { readonly kind: "noCcuUrl"; readonly entryNumber: number; readonly name: string }
-  | { readonly kind: "noUsername"; readonly entryNumber: number; readonly name: string }
-  | { readonly kind: "certificateOptionNotBoolean"; readonly entryNumber: number; readonly name: string }
-  | { readonly kind: "repeatedName"; readonly entryNumber: number; readonly name: string };
+export type ProfileProblem = { readonly kind: "notAList" } | (EntryProblem & { readonly entryNumber: number });
 
 export interface ProfilesReading {
   readonly profiles: readonly Profile[];
@@ -31,9 +36,9 @@ export function readProfiles(setting: unknown): ProfilesReading {
   const problems: ProfileProblem[] = [];
   setting.forEach((entry: unknown, index) => {
     const entryNumber = index + 1;
-    const profile = profileOf(entry, entryNumber);
+    const profile = profileOf(entry);
     if ("kind" in profile) {
-      problems.push(profile);
+      problems.push({ ...profile, entryNumber });
     } else if (profiles.some(({ name }) => name === profile.name)) {
       problems.push({ kind: "repeatedName", entryNumber, name: profile.name });
     } else {
@@ -78,23 +83,23 @@ export function ccuOrigin(text: string): string | undefined {
 }
 
 /** Returns the profile, or what is wrong with the entry. */
-function profileOf(entry: unknown, entryNumber: number): Profile | ProfileProblem {
+function profileOf(entry: unknown): Profile | EntryProblem {
   if (!isRecord(entry)) {
-    return { kind: "notAnObject", entryNumber };
+    return { kind: "notAnObject" };
   }
   const { name, url, username, acceptsSelfSignedCertificate } = entry;
   if (typeof name !== "string" || name.trim() === "") {
-    return { kind: "noName", entryNumber };
+    return { kind: "noName" };
   }
   const origin = typeof url === "string" ? ccuOrigin(url) : undefined;
   if (origin === undefined) {
-    return { kind: "noCcuUrl", entryNumber, name };
+    return { kind: "noCcuUrl", name };
   }
   if (typeof username !== "string" || username.trim() === "") {
-    return { kind: "noUsername", entryNumber, name };
+    return { kind: "noUsername", name };
   }
   if (acceptsSelfSignedCertificate !== undefined && typeof acceptsSelfSignedCertificate !== "boolean") {
-    return { kind: "certificateOptionNotBoolean", entryNumber, name };
+    return { kind: "certificateOptionNotBoolean", name };
   }
   return {
     name: name.trim(),
@@ -117,8 +122,8 @@ function entriesOf(setting: unknown): readonly unknown[] {
 
 /** Returns the index of the entry {@link readProfiles} reads as the profile named `name`: the first valid one. */
 function indexOfProfile(entries: readonly unknown[], name: string): number {
-  return entries.findIndex((entry, index) => {
-    const profile = profileOf(entry, index + 1);
+  return entries.findIndex((entry) => {
+    const profile = profileOf(entry);
     return !("kind" in profile) && profile.name === name;
   });
 }
