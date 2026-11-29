@@ -11,6 +11,7 @@ const VALUE_TYPES: ReadonlyMap<number, ValueType> = new Map([
   [8, "integer"], // ivtByte
   [9, "integer"], // ivtWord
   [16, "integer"], // ivtInteger
+  [17, "integer"], // ivtDWord
   [20, "string"], // ivtString
 ]);
 

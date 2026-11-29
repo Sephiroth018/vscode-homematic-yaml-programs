@@ -14,7 +14,10 @@ foreach (deviceId, dom.GetObject(ID_DEVICES).EnumUsedIDs()) {
 `);
 }
 
-/** Returns the script that writes each of the devices, followed by its channels. */
+/**
+ * Returns the script that writes each of the devices, followed by its channels. One deleted since its ID was read is left
+ * out.
+ */
 export function devicesScript(deviceIds: readonly number[]): string {
   return inventoryScript(`
 string deviceId;
@@ -23,28 +26,37 @@ object device;
 object channel;
 foreach (deviceId, ${idList(deviceIds)}) {
   device = dom.GetObject(deviceId);
-  Write("device\\t" # deviceId # "\\t" # device.Name().UriEncode() # "\\t" # device.Address().UriEncode() # "\\t");
-  WriteLine(dom.GetObject(device.Interface()).Name().UriEncode() # "\\t" # device.HssType().UriEncode());
-  foreach (channelId, device.Channels().EnumUsedIDs()) {
-    channel = dom.GetObject(channelId);
-    Write("channel\\t" # channelId # "\\t" # channel.Name().UriEncode() # "\\t");
-    WriteLine(channel.Address().UriEncode() # "\\t" # channel.HssType().UriEncode());
+  if (device) {
+    Write("device\\t" # deviceId # "\\t" # device.Name().UriEncode() # "\\t" # device.Address().UriEncode() # "\\t");
+    WriteLine(dom.GetObject(device.Interface()).Name().UriEncode() # "\\t" # device.HssType().UriEncode());
+    foreach (channelId, device.Channels().EnumUsedIDs()) {
+      channel = dom.GetObject(channelId);
+      Write("channel\\t" # channelId # "\\t" # channel.Name().UriEncode() # "\\t");
+      WriteLine(channel.Address().UriEncode() # "\\t" # channel.HssType().UriEncode());
+    }
   }
 }
 `);
 }
 
-/** Returns the script that writes the datapoints of each of the channels. */
+/**
+ * Returns the script that writes the datapoints of each of the channels. A channel deleted since its ID was read gets
+ * none.
+ */
 export function datapointsScript(channelIds: readonly number[]): string {
   return inventoryScript(`
 string channelId;
 string datapointId;
+object channel;
 object datapoint;
 foreach (channelId, ${idList(channelIds)}) {
-  foreach (datapointId, dom.GetObject(channelId).DPs().EnumUsedIDs()) {
-    datapoint = dom.GetObject(datapointId);
-    Write(channelId # "\\t" # datapointId # "\\t" # datapoint.HssType().UriEncode() # "\\t");
-    WriteLine(datapoint.ValueType() # "\\t" # datapoint.Operations());
+  channel = dom.GetObject(channelId);
+  if (channel) {
+    foreach (datapointId, channel.DPs().EnumUsedIDs()) {
+      datapoint = dom.GetObject(datapointId);
+      Write(channelId # "\\t" # datapointId # "\\t" # datapoint.HssType().UriEncode() # "\\t");
+      WriteLine(datapoint.ValueType() # "\\t" # datapoint.Operations());
+    }
   }
 }
 `);

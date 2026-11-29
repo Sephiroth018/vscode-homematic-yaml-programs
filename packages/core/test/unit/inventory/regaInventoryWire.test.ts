@@ -109,6 +109,7 @@ describe("parseDatapoints", () => {
     [8, "integer"],
     [9, "integer"],
     [16, "integer"],
+    [17, "integer"],
     [20, "string"],
     [11, "other"],
   ])("the value type %i is %s", (number, valueType) => {
