@@ -243,7 +243,7 @@ its diff touches as a checklist in its PR:
   "events" if it sends them: `LEVEL` of `Test dimmer:1` reads "real, 0 to 1, 100%, events",
   `STATE` of `Test switch:1` "boolean, events". On a CCU with HmIP or BidCos devices, a datapoint
   with a value list, such as `ERROR`, reads "value list (…)" with its names.
-- **Methods:** a device's "Methods" lists `Channels(): object` and the others, a channel's
+- **Methods:** a device's "Methods" lists `Channels(): idarray` and the others, a channel's
   `DPByHssDP(string name): object` and the others. Expanding `LEVEL` of `Test dimmer:1` shows
   `Value(): real`, `State(): real`, `State(real value)` reading "0 to 1, 100%", and "General",
   collapsed, with `LastValue(): real` and the others; `TIMER_STOP` of `Test timer:1` shows only

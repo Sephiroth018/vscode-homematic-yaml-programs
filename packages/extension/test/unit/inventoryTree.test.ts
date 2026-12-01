@@ -93,7 +93,7 @@ describe("InventoryTree", () => {
 
     const labels = itemsOf(tree, tree.getChildren(childAt(tree, 0, 0))).map(({ label }) => label);
 
-    expect(labels).toContain("Channels(): object");
+    expect(labels).toContain("Channels(): idarray");
   });
 
   test("a channel's item shows its name and type, with the address as tooltip", async () => {

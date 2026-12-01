@@ -1,7 +1,10 @@
 import type { Datapoint, ValueType } from "./inventory";
 
-/** A type of HM Script; `var` is a value whose type differs from object to object. */
-export type ScriptType = "boolean" | "integer" | "real" | "string" | "time" | "object" | "var";
+/**
+ * A type of HM Script; `idarray` is a list of object IDs to enumerate, `var` a value whose type differs from object to
+ * object.
+ */
+export type ScriptType = "boolean" | "integer" | "real" | "string" | "time" | "object" | "idarray" | "var";
 
 export interface ScriptParameter {
   readonly type: ScriptType;
@@ -16,8 +19,8 @@ export interface ScriptMethod {
   readonly returnType?: ScriptType;
 }
 
-// The return types are the VarType() of what each method returns on the test CCU; ID lists, such as Channels(), are
-// objects.
+// The return types are the VarType() of what each method returns on the test CCU, named as in HM Script's language
+// description (VarType / Type): 9 is an object, 10 an idarray, such as Channels() returns.
 
 /** The methods every object of the CCU has. */
 const OBJECT_METHODS = [
@@ -34,7 +37,7 @@ const OBJECT_METHODS = [
 ] as const satisfies readonly ScriptMethod[];
 
 export const DEVICE_METHODS = [
-  { name: "Channels", parameters: [], returnType: "object" },
+  { name: "Channels", parameters: [], returnType: "idarray" },
   { name: "Interface", parameters: [], returnType: "integer" },
   { name: "Address", parameters: [], returnType: "string" },
   { name: "HssType", parameters: [], returnType: "string" },
@@ -46,7 +49,7 @@ export const DEVICE_METHODS = [
 
 export const CHANNEL_METHODS = [
   { name: "Device", parameters: [], returnType: "integer" },
-  { name: "DPs", parameters: [], returnType: "object" },
+  { name: "DPs", parameters: [], returnType: "idarray" },
   { name: "DPByHssDP", parameters: [{ type: "string", name: "name" }], returnType: "object" },
   { name: "Interface", parameters: [], returnType: "integer" },
   { name: "Address", parameters: [], returnType: "string" },
