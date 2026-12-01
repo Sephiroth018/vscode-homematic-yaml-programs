@@ -178,6 +178,8 @@ A non-production OpenCCU in a container (`test-ccu/`, Docker Desktop on Windows)
 variables and CUxD devices but no radio hardware, so no HmIP or BidCos devices. `npm run ccu:up`
 starts it, `npm run ccu:seed` fills it and `npm run ccu:down` stops it; `npm run ccu:cert` gives
 its `https` a certificate from a test CA and `npm run ccu:cert:remove` its self-signed one back.
+The container mounts nothing from a checkout, so any worktree can start and seed it, and removing
+a worktree doesn't affect it.
 `test-ccu/README.md` has the setup, the addresses and what the seed creates. It listens on `127.0.0.1` only, and CI doesn't
 run it; the end-to-end tests use it.
 
