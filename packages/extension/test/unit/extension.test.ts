@@ -87,7 +87,7 @@ describe("Extension", () => {
         "homematicYamlPrograms.editProfilesJson",
         "homematicYamlPrograms.refreshInventory",
       ],
-      14,
+      15,
     ]);
   });
 
