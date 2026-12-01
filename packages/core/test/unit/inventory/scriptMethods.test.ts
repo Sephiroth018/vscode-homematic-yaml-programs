@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { listDatapointMethods, listGeneralDatapointMethods } from "../../../src/inventory/scriptMethods";
+import { listDatapointMethods, listGeneralDatapointMethods, toScriptType } from "../../../src/inventory/scriptMethods";
 import type { ValueType } from "../../../src/inventory/inventory";
 import type { ScriptType } from "../../../src/inventory/scriptMethods";
 
@@ -32,7 +32,9 @@ describe("listDatapointMethods", () => {
   test("a datapoint that can be neither read nor written returns none", () => {
     expect(listDatapointMethods({ valueType: "string", canRead: false, canWrite: false })).toStrictEqual([]);
   });
+});
 
+describe("toScriptType", () => {
   test.each<{ valueType: ValueType; type: ScriptType }>([
     { valueType: "boolean", type: "boolean" },
     { valueType: "integer", type: "integer" },
@@ -40,9 +42,7 @@ describe("listDatapointMethods", () => {
     { valueType: "string", type: "string" },
     { valueType: "other", type: "var" },
   ])("a value of type $valueType is $type in HM Script", ({ valueType, type }) => {
-    const [value] = listDatapointMethods({ valueType, canRead: true, canWrite: false });
-
-    expect(value?.returnType).toBe(type);
+    expect(toScriptType(valueType)).toBe(type);
   });
 });
 

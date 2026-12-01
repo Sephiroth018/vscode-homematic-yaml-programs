@@ -3,9 +3,10 @@ import {
   DEVICE_METHODS,
   listDatapointMethods,
   listGeneralDatapointMethods,
+  toScriptType,
 } from "@vscode-homematic-yaml-programs/core";
 import { EventEmitter, l10n, ThemeIcon, TreeItem, TreeItemCollapsibleState } from "vscode";
-import type { Channel, Datapoint, Device, ScriptMethod, ValueType } from "@vscode-homematic-yaml-programs/core";
+import type { Channel, Datapoint, Device, ScriptMethod } from "@vscode-homematic-yaml-programs/core";
 import type { Disposable, Event, TreeDataProvider } from "vscode";
 import type { InventoryLoader } from "./inventoryLoader";
 
@@ -178,12 +179,13 @@ function formatSignature({ name, parameters, returnType }: ScriptMethod): string
   return `${name}(${parameterList})${returnType === undefined ? "" : `: ${returnType}`}`;
 }
 
-/** Returns the datapoint's value type or value list, its range and unit and whether it sends events, as a list. */
+/**
+ * Returns the datapoint's value type, in HM Script's types as its methods, or its value list, its range and unit and
+ * whether it sends events, as a list.
+ */
 function describeDatapoint({ valueType, range, valueList, unit, sendsEvents }: Datapoint): string {
   return [
-    ...(valueList === undefined
-      ? [describeValueType(valueType), ...describeRange(range)]
-      : [describeValueList(valueList)]),
+    ...(valueList === undefined ? [toScriptType(valueType), ...describeRange(range)] : [describeValueList(valueList)]),
     ...(unit === undefined ? [] : [unit]),
     ...(sendsEvents ? [l10n.t("events")] : []),
   ].join(", ");
@@ -204,19 +206,4 @@ function describeValueList(valueList: readonly string[]): string {
 
 function describeRange(range: Datapoint["range"]): string[] {
   return range === undefined ? [] : [l10n.t("{0} to {1}", range.minimum, range.maximum)];
-}
-
-function describeValueType(valueType: ValueType): string {
-  switch (valueType) {
-    case "boolean":
-      return l10n.t("boolean");
-    case "integer":
-      return l10n.t("integer");
-    case "float":
-      return l10n.t("float");
-    case "string":
-      return l10n.t("string");
-    case "other":
-      return l10n.t("other type");
-  }
 }

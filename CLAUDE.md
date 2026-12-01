@@ -240,7 +240,7 @@ its diff touches as a checklist in its PR:
   Disconnecting clears it.
 - **Datapoints:** expanding a channel shows "Methods", collapsed, and "Datapoints", expanded, with
   its datapoints at once, each with its value type, its range and unit where it has them, and
-  "events" if it sends them: `LEVEL` of `Test dimmer:1` reads "float, 0 to 1, 100%, events",
+  "events" if it sends them: `LEVEL` of `Test dimmer:1` reads "real, 0 to 1, 100%, events",
   `STATE` of `Test switch:1` "boolean, events". On a CCU with HmIP or BidCos devices, a datapoint
   with a value list, such as `ERROR`, reads "value list (…)" with its names.
 - **Methods:** a device's "Methods" lists `Channels(): object` and the others, a channel's

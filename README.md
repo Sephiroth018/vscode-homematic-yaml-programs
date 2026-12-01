@@ -55,7 +55,7 @@ The profiles are kept in the setting `homematicYamlPrograms.profiles`, in the us
 the workspace settings have it, there. **Homematic: Edit CCU Profiles in settings.json** opens it.
 
 While connected, the "Devices" view of the Homematic view lists the CCU's devices with their
-channels and datapoints, each datapoint with its value type or its value list, its range and unit
+channels and datapoints, each datapoint with its value type in HM Script's types or its value list, its range and unit
 where it has them, and whether it sends events. Under "Methods", each device and channel lists the
 methods HM Script offers on it, with their parameters and return types; a datapoint lists those
 that read and write its value, and under "General" the others. All of it is loaded on connecting. **Homematic: Refresh Inventory**,
@@ -151,7 +151,7 @@ Benutzereinstellungen oder, wenn die Arbeitsbereichseinstellungen sie haben, dor
 **Homematic: CCU-Profile in settings.json bearbeiten** öffnet sie.
 
 Solange die Verbindung besteht, listet die Ansicht „Geräte“ unter „Homematic“ die Geräte der CCU
-mit ihren Kanälen und Datenpunkten, jeden Datenpunkt mit seinem Werttyp oder seiner Werteliste,
+mit ihren Kanälen und Datenpunkten, jeden Datenpunkt mit seinem Werttyp in den Typen von HM-Skript oder seiner Werteliste,
 Wertebereich und Einheit, soweit er sie hat, und ob er Ereignisse meldet. Unter „Methoden“ listet
 jedes Gerät und jeder Kanal die Methoden, die HM-Skript für ihn bietet, mit ihren Parametern und
 Rückgabetypen; ein Datenpunkt listet die, die seinen Wert lesen und schreiben, und unter „Allgemein“

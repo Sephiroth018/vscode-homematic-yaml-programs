@@ -3,7 +3,7 @@ import { InventoryLoader } from "../../src/inventoryLoader";
 import { InventoryTree } from "../../src/inventoryTree";
 import { DATAPOINT, loadingRunner } from "../support/inventoryFakes";
 import { firstEventEmitter } from "../support/vscodeAnswers";
-import type { Channel, Datapoint, ValueType } from "@vscode-homematic-yaml-programs/core";
+import type { Channel, Datapoint } from "@vscode-homematic-yaml-programs/core";
 import type { TreeItem } from "vscode";
 import type { InventoryNode } from "../../src/inventoryTree";
 
@@ -203,7 +203,7 @@ describe("InventoryTree", () => {
     { datapoint: { sendsEvents: false }, description: "boolean" },
     {
       datapoint: { valueType: "float", range: { minimum: 0, maximum: 1 }, unit: "100%" },
-      description: "float, 0 to 1, 100%, events",
+      description: "real, 0 to 1, 100%, events",
     },
     {
       datapoint: { valueType: "integer", range: { minimum: -100, maximum: 100 } },
@@ -215,15 +215,6 @@ describe("InventoryTree", () => {
     },
   ])("a datapoint's item is described as $description", ({ datapoint, description }) => {
     expect(describedAs(datapoint)).toBe(description);
-  });
-
-  test.each<{ valueType: ValueType; description: string }>([
-    { valueType: "integer", description: "integer, events" },
-    { valueType: "float", description: "float, events" },
-    { valueType: "string", description: "string, events" },
-    { valueType: "other", description: "other type, events" },
-  ])("a datapoint of type $valueType is described as $description", ({ valueType, description }) => {
-    expect(describedAs({ valueType })).toBe(description);
   });
 
   test.each<{ datapoint: Partial<Datapoint>; description: string | undefined }>([

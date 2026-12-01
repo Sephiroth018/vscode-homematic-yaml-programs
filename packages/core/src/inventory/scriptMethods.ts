@@ -96,7 +96,7 @@ export function listDatapointMethods({
   canRead,
   canWrite,
 }: Pick<Datapoint, "valueType" | "canRead" | "canWrite">): readonly ScriptMethod[] {
-  const type = scriptType(valueType);
+  const type = toScriptType(valueType);
   return [
     ...(canRead
       ? [
@@ -113,10 +113,11 @@ export function listDatapointMethods({
  * its value, and the others.
  */
 export function listGeneralDatapointMethods({ valueType }: Pick<Datapoint, "valueType">): readonly ScriptMethod[] {
-  return [{ name: "LastValue", parameters: [], returnType: scriptType(valueType) }, ...DATAPOINT_METHODS];
+  return [{ name: "LastValue", parameters: [], returnType: toScriptType(valueType) }, ...DATAPOINT_METHODS];
 }
 
-function scriptType(valueType: ValueType): ScriptType {
+/** Returns the HM Script type of a datapoint's value; one of type `other` is `var`. */
+export function toScriptType(valueType: ValueType): ScriptType {
   switch (valueType) {
     case "boolean":
       return "boolean";

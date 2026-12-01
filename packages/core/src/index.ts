@@ -12,6 +12,7 @@ export {
   DEVICE_METHODS,
   listDatapointMethods,
   listGeneralDatapointMethods,
+  toScriptType,
 } from "./inventory/scriptMethods";
 export type { ScriptMethod, ScriptParameter, ScriptType } from "./inventory/scriptMethods";
 export { SystemScheduler } from "./systemScheduler";
