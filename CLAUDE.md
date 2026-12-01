@@ -225,8 +225,12 @@ its diff touches as a checklist in its PR:
   self-signed certificate; `npm run ccu:cert:remove` afterwards.
 - **Disconnect:** clicking the status bar item while connected logs out and shows it disconnected.
 - **Lost session:** after `npm run ccu:down` while connected, the second failed renewal (within ten
-  minutes) reports the lost connection and offers to reconnect; a CCU back up after the first one
-  keeps the session.
+  minutes) reports the lost connection and offers to reconnect. After
+  `docker compose --file test-ccu/compose.yaml pause` and, after the first failed renewal,
+  `unpause`, the session is kept.
+- **Ended session:** after `npm run ccu:down` and `npm run ccu:up` while connected, refreshing the
+  inventory reports the lost connection and offers to reconnect, and the Devices view says it's
+  disconnected.
 - **Devices view:** while disconnected, the view says so and offers to connect; after a connect it
   lists the seeded CUxD devices with their channels, after a "Loading inventory" in the status
   bar. Disconnecting clears it.

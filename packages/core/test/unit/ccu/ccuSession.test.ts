@@ -169,7 +169,11 @@ describe("CcuSession", () => {
       resultAnswer(true),
       { kind: "invalidResponse", message: "the script returned no output" },
     ],
-    ["an error", errorAnswer(400, "access denied"), { kind: "rpcError", code: 400, message: "access denied" }],
+    [
+      "an error",
+      errorAnswer(503, "service not available"),
+      { kind: "rpcError", code: 503, message: "service not available" },
+    ],
     ["no response", { kind: "unreachable", message: "refused" }, { kind: "unreachable", message: "refused" }],
   ] as const)("a script answered with %s returns why it failed", async (_scenario, answer, expected) => {
     const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
@@ -179,6 +183,114 @@ describe("CcuSession", () => {
     const result = await session.runScript("");
 
     expect(result).toStrictEqual(expected);
+  });
+
+  test("a script call the CCU denies, with the renewal refused, reports the session as lost", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const options = sessionOptions();
+    const session = await logIn(post, options);
+    post
+      .mockResolvedValueOnce(errorAnswer(400, 'access denied ("ADMIN" needed 0)'))
+      .mockResolvedValue(errorAnswer(400, 'access denied ("GUEST" needed 0)'));
+
+    const result = await session.runScript("");
+
+    expect([result, vi.mocked(options.onLost).mock.calls, bodyOfCall(post, 2)]).toStrictEqual([
+      { kind: "rpcError", code: 400, message: 'access denied ("ADMIN" needed 0)' },
+      [[{ kind: "rpcError", code: 400, message: 'access denied ("GUEST" needed 0)' }]],
+      { version: "1.1", method: "Session.renew", params: sessionParams("abc") },
+    ]);
+  });
+
+  test.each([
+    ["accepted", resultAnswer(true)],
+    ["not reaching the CCU", { kind: "unreachable", message: "refused" }],
+  ] as const)("a script call the CCU denies, with the renewal %s, keeps the session", async (_scenario, renewal) => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const options = sessionOptions();
+    const session = await logIn(post, options);
+    post.mockResolvedValueOnce(errorAnswer(400, "access denied")).mockResolvedValue(renewal);
+
+    const result = await session.runScript("");
+
+    expect([result, vi.mocked(options.onLost).mock.calls]).toStrictEqual([
+      { kind: "rpcError", code: 400, message: "access denied" },
+      [],
+    ]);
+  });
+
+  test("a script call's renewal that doesn't reach the CCU doesn't count as a failed renewal", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const options = sessionOptions();
+    const session = await logIn(post, options);
+    post
+      .mockResolvedValueOnce(errorAnswer(400, "access denied"))
+      .mockResolvedValue({ kind: "unreachable", message: "refused" });
+    await session.runScript("");
+
+    await vi.advanceTimersByTimeAsync(RENEW_INTERVAL_MS);
+
+    expect(options.onLost).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["an error other than a denial", errorAnswer(503, "service not available")],
+    ["no response", { kind: "unreachable", message: "refused" }],
+  ] as const)("a script call that fails with %s renews nothing", async (_scenario, answer) => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const session = await logIn(post, sessionOptions());
+    post.mockResolvedValue(answer);
+
+    await session.runScript("");
+
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  test("a session a script call found gone is no longer renewed", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const session = await logIn(post, sessionOptions());
+    post.mockResolvedValue(errorAnswer(400, "access denied"));
+    await session.runScript("");
+
+    await vi.advanceTimersByTimeAsync(3 * RENEW_INTERVAL_MS);
+
+    expect(post).toHaveBeenCalledTimes(3);
+  });
+
+  test("logging out a session a script call found gone calls nothing", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const session = await logIn(post, sessionOptions());
+    post.mockResolvedValue(errorAnswer(400, "access denied"));
+    await session.runScript("");
+
+    const result = await session.logOut();
+
+    expect([result, post.mock.calls.length]).toStrictEqual([{ kind: "loggedOut" }, 3]);
+  });
+
+  test("a script call denied after a logout renews nothing", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const session = await logIn(post, sessionOptions());
+    const { promise: denial, resolve: answerScript } = Promise.withResolvers<ReturnType<typeof errorAnswer>>();
+    post.mockReturnValueOnce(denial).mockResolvedValue(resultAnswer(true));
+    const running = session.runScript("");
+
+    await session.logOut();
+    answerScript(errorAnswer(400, "access denied"));
+    await running;
+
+    expect(post).toHaveBeenCalledTimes(3);
+  });
+
+  test("two denied script calls report the session as lost once", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const options = sessionOptions();
+    const session = await logIn(post, options);
+    post.mockResolvedValue(errorAnswer(400, "access denied"));
+
+    await Promise.all([session.runScript(""), session.runScript("")]);
+
+    expect(options.onLost).toHaveBeenCalledTimes(1);
   });
 
   test("logging out calls Session.logout and returns logged out", async () => {
