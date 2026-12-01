@@ -85,8 +85,6 @@ export class Extension {
       inventoryTree.refresh();
     });
     const inventoryTree = new InventoryTree(inventory);
-    // Unlike registerTreeDataProvider, createTreeView reports expanded items.
-    const devicesView = window.createTreeView(DEVICES_VIEW, { treeDataProvider: inventoryTree });
     const commandContext: CommandContext = { connection, secrets: context.secrets };
     this.#connection = connection;
     showConnectionState(statusBarItem, connection.state);
@@ -98,10 +96,7 @@ export class Extension {
       profileTree,
       window.registerTreeDataProvider(PROFILES_VIEW, profileTree),
       inventoryTree,
-      devicesView,
-      devicesView.onDidExpandElement(({ element }) => {
-        inventoryTree.retryFailedChannel(element);
-      }),
+      window.registerTreeDataProvider(DEVICES_VIEW, inventoryTree),
       workspace.onDidChangeConfiguration((change) => {
         if (change.affectsConfiguration(PROFILES_SETTING)) {
           profileTree.refresh();

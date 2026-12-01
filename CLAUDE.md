@@ -230,14 +230,15 @@ its diff touches as a checklist in its PR:
 - **Devices view:** while disconnected, the view says so and offers to connect; after a connect it
   lists the seeded CUxD devices with their channels, after a "Loading inventory" in the status
   bar. Disconnecting clears it.
-- **Datapoints:** expanding `Test switch:1` loads its datapoints, each with its value type and
-  what it can do. After `docker compose --file test-ccu/compose.yaml pause`, expanding another
-  channel reports the failure (after up to 30 seconds); after `unpause`, collapsing and expanding
-  it loads its datapoints. Not `ccu:down`, which ends the session.
-- **Refresh inventory:** the view's title action loads the inventory again; `Test timer`, renamed
-  in the WebUI (and back afterwards), shows its new name.
+- **Datapoints:** expanding a channel shows its datapoints at once, each with its value type,
+  its range and unit where it has them, and "events" if it sends them: `LEVEL` of
+  `Test dimmer:1` reads "float, 0 to 1, 100%" and more, a `STATE` of `Test switch:1` "boolean"
+  without a range.
+- **Refresh inventory:** with a device and a channel expanded, the view's title action loads the
+  inventory again; the view keeps its items meanwhile and what was expanded stays so. `Test timer`,
+  renamed in the WebUI (and back afterwards), shows its new name, still expanded.
 - **Failed load:** refreshing after `npm run ccu:down` reports the failure with "Retry", and the
-  view offers to try again.
+  view keeps the inventory it had.
 - **German:** `npm run extension:german`, from its second start on (the first registers the
   German Language Pack), shows the commands,
   the CCU Profiles and Devices views and their welcome texts, a datapoint's description, the

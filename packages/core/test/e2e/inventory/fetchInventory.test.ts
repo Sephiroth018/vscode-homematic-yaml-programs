@@ -1,7 +1,7 @@
 import { afterAll, assert, beforeAll, describe, expect, test } from "vitest";
-import { fetchDatapoints, fetchDevices } from "../../../src/inventory/fetchInventory";
-import { devicesScript } from "../../../src/inventory/inventoryScripts";
-import { parseDevices } from "../../../src/inventory/regaInventoryWire";
+import { fetchDevices } from "../../../src/inventory/fetchInventory";
+import { datapointsScript, devicesScript } from "../../../src/inventory/inventoryScripts";
+import { parseDatapoints, parseDevices } from "../../../src/inventory/regaInventoryWire";
 import { logInToTestCcu, TEST_CCU_HTTP_URL } from "../../support/testCcu";
 import type { CcuSession } from "../../../src/ccu/ccuSession";
 import type { Device } from "../../../src/inventory/inventory";
@@ -62,20 +62,18 @@ describe("fetching the inventory", () => {
     const [channel] = findTestSwitch(devices).channels;
     assert(channel !== undefined);
 
-    const result = await fetchDatapoints(session, [channel.id, MISSING_ID]);
+    const run = await session.runScript(datapointsScript([channel.id, MISSING_ID]));
 
+    assert(run.kind === "scriptRun");
+    const result = parseDatapoints(run.output, [channel.id, MISSING_ID]);
     assert(result.kind === "fetched");
     expect(result.objects.get(MISSING_ID)).toStrictEqual([]);
   });
 
-  test("the datapoints of several channels are fetched by channel", async () => {
-    const [first, second] = findTestSwitch(devices).channels.map((channel) => channel.id);
-    assert(first !== undefined && second !== undefined);
+  test("a channel has its datapoints", () => {
+    const [first, second] = findTestSwitch(devices).channels;
 
-    const result = await fetchDatapoints(session, [first, second]);
-
-    assert(result.kind === "fetched");
-    expect(result.objects.get(first)).toContainEqual(
+    expect(first?.datapoints).toContainEqual(
       expect.objectContaining({
         name: "STATE",
         valueType: "boolean",
@@ -84,6 +82,20 @@ describe("fetching the inventory", () => {
         sendsEvents: true,
       }),
     );
-    expect(result.objects.get(second)).not.toHaveLength(0);
+    expect(second?.datapoints).not.toHaveLength(0);
+  });
+
+  test("a datapoint has its range and unit, and an action is marked", () => {
+    const datapoints = devices
+      .filter((device) => device.name === "Test dimmer")
+      .flatMap((device) => device.channels)
+      .flatMap((channel) => channel.datapoints);
+
+    expect(datapoints).toContainEqual(
+      expect.objectContaining({ name: "LEVEL", unit: "100%", range: { minimum: 0, maximum: 1 }, isAction: false }),
+    );
+    expect(devices.flatMap((device) => device.channels).flatMap((channel) => channel.datapoints)).toContainEqual(
+      expect.objectContaining({ name: "TOGGLE", isAction: true }),
+    );
   });
 });

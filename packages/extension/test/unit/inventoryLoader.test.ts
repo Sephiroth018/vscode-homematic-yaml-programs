@@ -12,21 +12,30 @@ import {
 import type { ScriptResult } from "@vscode-homematic-yaml-programs/core";
 import type { InventoryState } from "../../src/inventoryLoader";
 
-const LOADED = { kind: "loaded", devices: [{ id: 11, name: "Test switch", channels: [{ id: 12 }] }] };
+const DEVICES = [{ id: 11, name: "Test switch", channels: [{ id: 12, datapoints: [DATAPOINT] }] }];
+
+/** Returns a loader that has loaded {@link DEVICES}. */
+async function aLoadedLoader(): Promise<InventoryLoader> {
+  const loader = new InventoryLoader(vi.fn());
+  await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER));
+  return loader;
+}
 
 describe("InventoryLoader", () => {
   test("before a load there is no inventory", () => {
-    expect(new InventoryLoader(vi.fn()).state).toStrictEqual({ kind: "none" });
+    const loader = new InventoryLoader(vi.fn());
+
+    expect([loader.state, loader.devices]).toStrictEqual([{ kind: "none" }, []]);
   });
 
   test("a load reports loading and then the devices", async () => {
     const onStateChange = vi.fn<(state: InventoryState) => void>();
     const loader = new InventoryLoader(onStateChange);
 
-    await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER));
+    await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER));
 
-    expect(onStateChange.mock.calls).toMatchObject([[{ kind: "loading" }], [LOADED]]);
-    expect(loader.state).toMatchObject(LOADED);
+    expect(onStateChange.mock.calls).toStrictEqual([[{ kind: "loading" }], [{ kind: "loaded" }]]);
+    expect(loader.devices).toMatchObject(DEVICES);
   });
 
   test("a failed load keeps the failure", async () => {
@@ -35,6 +44,41 @@ describe("InventoryLoader", () => {
     const result = await loader.load(runnerAnswering(UNREACHABLE));
 
     expect([result, loader.state]).toStrictEqual([UNREACHABLE, { kind: "failed", failure: UNREACHABLE }]);
+  });
+
+  test("a newer load keeps the devices while it is under way", async () => {
+    const loader = await aLoadedLoader();
+    const runner = runnerAnswering();
+    runner.runScript.mockReturnValueOnce(Promise.withResolvers<ScriptResult>().promise);
+
+    void loader.load(runner);
+
+    expect(loader.state).toStrictEqual({ kind: "loading" });
+    expect(loader.devices).toMatchObject(DEVICES);
+  });
+
+  test("a newer load replaces the devices", async () => {
+    const loader = await aLoadedLoader();
+
+    await loader.load(runnerAnswering(scriptRun()));
+
+    expect(loader.devices).toStrictEqual([]);
+  });
+
+  test("a newer load that fails keeps the devices", async () => {
+    const loader = await aLoadedLoader();
+
+    await loader.load(runnerAnswering(UNREACHABLE));
+
+    expect(loader.devices).toMatchObject(DEVICES);
+  });
+
+  test("clearing drops the devices", async () => {
+    const loader = await aLoadedLoader();
+
+    loader.clear();
+
+    expect([loader.state, loader.devices]).toStrictEqual([{ kind: "none" }, []]);
   });
 
   test("a load that finishes after a clear is discarded", async () => {
@@ -57,71 +101,10 @@ describe("InventoryLoader", () => {
     const loader = new InventoryLoader(vi.fn());
     const older = loader.load(runner);
 
-    await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER));
+    await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER));
     pending.resolve(UNREACHABLE);
 
     expect(await older).toStrictEqual({ kind: "discarded" });
-    expect(loader.state).toMatchObject(LOADED);
-  });
-
-  test("a channel's datapoints are fetched once and kept", async () => {
-    const runner = runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER);
-    const loader = new InventoryLoader(vi.fn());
-    await loader.load(runner);
-
-    const results = [await loader.loadDatapoints(12), await loader.loadDatapoints(12)];
-
-    expect(results).toStrictEqual([
-      { kind: "fetched", objects: [DATAPOINT] },
-      { kind: "fetched", objects: [DATAPOINT] },
-    ]);
-    expect(runner.runScript).toHaveBeenCalledTimes(3);
-  });
-
-  test("datapoints asked for again while being fetched are fetched once", async () => {
-    const runner = runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER);
-    const loader = new InventoryLoader(vi.fn());
-    await loader.load(runner);
-
-    await Promise.all([loader.loadDatapoints(12), loader.loadDatapoints(12)]);
-
-    expect(runner.runScript).toHaveBeenCalledTimes(3);
-  });
-
-  test("a failed datapoint fetch is returned and tried again next time", async () => {
-    const loader = new InventoryLoader(vi.fn());
-    await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, UNREACHABLE, DATAPOINT_ANSWER));
-
-    const results = [await loader.loadDatapoints(12), await loader.loadDatapoints(12)];
-
-    expect(results).toStrictEqual([UNREACHABLE, { kind: "fetched", objects: [DATAPOINT] }]);
-  });
-
-  test("a newer load fetches the datapoints anew", async () => {
-    const runner = runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER);
-    const loader = new InventoryLoader(vi.fn());
-    await loader.load(runner);
-    await loader.loadDatapoints(12);
-    await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, scriptRun()));
-
-    expect(await loader.loadDatapoints(12)).toStrictEqual({ kind: "fetched", objects: [] });
-  });
-
-  test("datapoints without a load are discarded", async () => {
-    expect(await new InventoryLoader(vi.fn()).loadDatapoints(12)).toStrictEqual({ kind: "discarded" });
-  });
-
-  test("datapoints fetched after a clear are discarded", async () => {
-    const pending = Promise.withResolvers<ScriptResult>();
-    const runner = runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER);
-    const loader = new InventoryLoader(vi.fn());
-    await loader.load(runner);
-    runner.runScript.mockReturnValueOnce(pending.promise);
-    const fetching = loader.loadDatapoints(12);
-
-    loader.clear();
-    pending.resolve(DATAPOINT_ANSWER);
-
-    expect(await fetching).toStrictEqual({ kind: "discarded" });
+    expect(loader.devices).toMatchObject(DEVICES);
   });
 });

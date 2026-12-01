@@ -2,14 +2,13 @@ import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
 import { DEACTIVATE_LIMIT_MS, Extension } from "../../src/extension";
 import { aProfile, HOME_ENTRY, methodsCalled, success } from "../support/ccuFakes";
-import { DEVICE_ID_LINE, DEVICE_LINES, scriptOutput, UNREACHABLE } from "../support/inventoryFakes";
+import { scriptOutput, UNREACHABLE } from "../support/inventoryFakes";
 import { firstEventEmitter, givenProfiles } from "../support/vscodeAnswers";
-import { commands, EventEmitter, window, workspace } from "../support/vscodeMock";
+import { commands, window, workspace } from "../support/vscodeMock";
 import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
 import type { Mock } from "vitest";
 import type { ExtensionContext } from "vscode";
 import type { CallMock } from "../support/ccuFakes";
-import type { TreeViewMock } from "../support/vscodeMock";
 
 vi.mock("vscode", () => import("../support/vscodeMock"));
 
@@ -50,7 +49,6 @@ function inventoryContexts(): readonly unknown[] {
 
 describe("Extension", () => {
   let statusBarItem: FakeStatusBarItem;
-  let devicesView: TreeViewMock;
   let call: CallMock;
 
   function anExtension(): Extension {
@@ -60,8 +58,6 @@ describe("Extension", () => {
   beforeEach(() => {
     statusBarItem = { text: "", command: undefined, show: vi.fn(), dispose: vi.fn() };
     window.createStatusBarItem.mockReturnValue(statusBarItem);
-    devicesView = { onDidExpandElement: vi.fn(), dispose: vi.fn() };
-    window.createTreeView.mockReturnValue(devicesView);
     window.withProgress.mockImplementation((_options, task) => task());
     givenProfiles(HOME_ENTRY);
     // The inventory's scripts find no devices; the login gets its session ID.
@@ -91,41 +87,15 @@ describe("Extension", () => {
         "homematicYamlPrograms.editProfilesJson",
         "homematicYamlPrograms.refreshInventory",
       ],
-      16,
+      14,
     ]);
   });
 
   test("activating shows the devices in their view, and no inventory", () => {
     anExtension().activate(anExtensionContext());
 
-    expect(window.createTreeView.mock.calls.map(([id]) => id)).toStrictEqual(["homematicYamlPrograms.devices"]);
+    expect(window.registerTreeDataProvider).toHaveBeenCalledWith("homematicYamlPrograms.devices", expect.anything());
     expect(inventoryContexts()).toStrictEqual(["none"]);
-  });
-
-  test("expanding a channel whose datapoints failed to load asks the view to fetch them again", async () => {
-    call
-      .mockResolvedValueOnce(success("abc"))
-      .mockResolvedValueOnce(success(scriptOutput(DEVICE_ID_LINE)))
-      .mockResolvedValueOnce(success(scriptOutput(...DEVICE_LINES)))
-      .mockResolvedValueOnce(UNREACHABLE);
-    anExtension().activate(anExtensionContext());
-    await registeredCommand("homematicYamlPrograms.connect")();
-    await vi.waitFor(() => {
-      expect(inventoryContexts().at(-1)).toBe("loaded");
-    });
-    const provider = window.createTreeView.mock.calls[0]?.[1].treeDataProvider;
-    assert(provider !== undefined, "no tree view is created");
-    const [device] = (await provider.getChildren()) ?? [];
-    const [channel] = (await provider.getChildren(device)) ?? [];
-    await provider.getChildren(channel);
-    const onExpand = devicesView.onDidExpandElement.mock.lastCall?.[0];
-    assert(onExpand !== undefined, "no expand listener is registered");
-
-    onExpand({ element: channel });
-
-    const emitters = EventEmitter.mock.results.flatMap((created) => (created.type === "return" ? [created.value] : []));
-    const treeChanges = emitters.find((emitter) => emitter.event === provider.onDidChangeTreeData);
-    expect(treeChanges?.fire).toHaveBeenLastCalledWith(channel);
   });
 
   test("connecting loads the inventory, with progress in the status bar", async () => {

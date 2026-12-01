@@ -55,10 +55,10 @@ The profiles are kept in the setting `homematicYamlPrograms.profiles`, in the us
 the workspace settings have it, there. **Homematic: Edit CCU Profiles in settings.json** opens it.
 
 While connected, the "Devices" view of the Homematic view lists the CCU's devices with their
-channels and datapoints, each datapoint with its value type and whether it can be read, written
-and sends events. The devices are loaded on connecting, a channel's datapoints when it's first
-expanded. **Homematic: Refresh Inventory**, also in the view's title, loads them again.
-Disconnecting clears the view.
+channels and datapoints, each datapoint with its value type, its range and unit where it has them,
+and whether it sends events. All of it is loaded on connecting. **Homematic: Refresh Inventory**,
+also in the view's title, loads it again; the view shows what it had until the new one has arrived,
+and what was expanded stays so. Disconnecting clears the view.
 
 ### Building
 
@@ -149,10 +149,11 @@ Benutzereinstellungen oder, wenn die Arbeitsbereichseinstellungen sie haben, dor
 **Homematic: CCU-Profile in settings.json bearbeiten** öffnet sie.
 
 Solange die Verbindung besteht, listet die Ansicht „Geräte“ unter „Homematic“ die Geräte der CCU
-mit ihren Kanälen und Datenpunkten, jeden Datenpunkt mit seinem Werttyp und ob er gelesen und
-geschrieben werden kann und Ereignisse meldet. Die Geräte werden beim Verbinden geladen, die
-Datenpunkte eines Kanals beim ersten Aufklappen. **Homematic: Inventar neu laden**, auch in der
-Titelleiste der Ansicht, lädt sie erneut. Trennen leert die Ansicht.
+mit ihren Kanälen und Datenpunkten, jeden Datenpunkt mit seinem Werttyp, Wertebereich und Einheit,
+soweit er sie hat, und ob er Ereignisse meldet. Alles wird beim Verbinden geladen.
+**Homematic: Inventar neu laden**, auch in der Titelleiste der Ansicht, lädt es erneut; bis das neue
+Inventar da ist, zeigt die Ansicht das bisherige, und Aufgeklapptes bleibt aufgeklappt. Trennen
+leert die Ansicht.
 
 ### Bauen
 

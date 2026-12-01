@@ -1,14 +1,8 @@
 import { vi } from "vitest";
 import type { Mock } from "vitest";
-import type { ConfigurationChangeEvent, Disposable, InputBoxOptions, ProgressOptions, TreeViewOptions } from "vscode";
+import type { ConfigurationChangeEvent, Disposable, InputBoxOptions, ProgressOptions } from "vscode";
 
 type MockedMembers<Name extends string> = Readonly<Record<Name, Mock>>;
-
-/** The tree view `createTreeView` returns, as much of it as the extension uses. */
-export interface TreeViewMock {
-  readonly onDidExpandElement: Mock<(listener: (event: { readonly element: unknown }) => void) => Disposable>;
-  readonly dispose: Mock<() => void>;
-}
 
 // The parts of the VS Code API the extension uses, for vi.mock("vscode"): no "vscode" module exists outside VS Code.
 export const window: MockedMembers<
@@ -19,12 +13,10 @@ export const window: MockedMembers<
   | "showQuickPick"
   | "showWarningMessage"
 > & {
-  readonly createTreeView: Mock<(viewId: string, options: TreeViewOptions<unknown>) => TreeViewMock>;
   readonly showInputBox: Mock<(options: InputBoxOptions) => Promise<string | undefined>>;
   readonly withProgress: Mock<(options: ProgressOptions, task: () => Promise<unknown>) => Promise<unknown>>;
 } = {
   createStatusBarItem: vi.fn(),
-  createTreeView: vi.fn(),
   registerTreeDataProvider: vi.fn(),
   showErrorMessage: vi.fn(),
   showInformationMessage: vi.fn(),

@@ -26,13 +26,15 @@ export const DEVICE_LINES = [
 export const DEVICE_ID_ANSWER = scriptRun(DEVICE_ID_LINE);
 export const DEVICE_ANSWER = scriptRun(...DEVICE_LINES);
 
-/** The answer of the script that reads channel 12's one datapoint. */
-export const DATAPOINT_ANSWER = scriptRun("12\t13\tSTATE\t2\t7");
+/** The line of the script that reads channel 12's one datapoint. */
+export const DATAPOINT_LINE = "12\t13\tSTATE\t2\t7\t0\t\tfalse\ttrue\t";
+export const DATAPOINT_ANSWER = scriptRun(DATAPOINT_LINE);
 
 export const DATAPOINT: Datapoint = {
   id: 13,
   name: "STATE",
   valueType: "boolean",
+  isAction: false,
   canRead: true,
   canWrite: true,
   sendsEvents: true,
