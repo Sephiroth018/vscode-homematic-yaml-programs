@@ -138,6 +138,16 @@ describe("InventoryTree", () => {
     expect(children).toStrictEqual([{ kind: "datapoint", datapoint: DATAPOINT }]);
   });
 
+  test("a channel without datapoints has a datapoints group that can't be expanded", () => {
+    const tree = anEmptyTree();
+    const [, datapoints] = tree.getChildren({ kind: "channel", channel: CHANNEL });
+    assert(datapoints !== undefined, "the channel has no datapoints group");
+
+    const item = tree.getTreeItem(datapoints);
+
+    expect(item).toMatchObject({ id: "12/datapoints", collapsibleState: 0 });
+  });
+
   test("a datapoint's item has its ID and name and can be expanded", () => {
     const item = anEmptyTree().getTreeItem(aDatapointNode({}));
 
@@ -226,7 +236,7 @@ describe("InventoryTree", () => {
     },
     {
       datapoint: { valueType: "integer", range: { minimum: 0, maximum: 1 }, valueList: ["OFF", "ON"], isAction: true },
-      description: "OFF, ON, action",
+      description: "value list (OFF, ON), action",
     },
   ])("a datapoint's method that writes it is described as $description", ({ datapoint, description }) => {
     expect(writerDescribedAs(datapoint)).toBe(description);

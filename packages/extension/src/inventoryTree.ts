@@ -17,7 +17,12 @@ export type InventoryNode =
   | { readonly kind: "device"; readonly device: Device }
   | { readonly kind: "channel"; readonly channel: Channel }
   | { readonly kind: "datapoint"; readonly datapoint: Datapoint }
-  | { readonly kind: "group"; readonly id: string; readonly name: GroupName; readonly children: InventoryNode[] }
+  | {
+      readonly kind: "group";
+      readonly id: string;
+      readonly name: GroupName;
+      readonly children: readonly InventoryNode[];
+    }
   | { readonly kind: "method"; readonly id: string; readonly method: ScriptMethod; readonly description?: string };
 
 /** The inventory's devices, their channels and their datapoints, with the methods HM Script offers on each. */
@@ -64,7 +69,7 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
       case "datapoint":
         return [...datapointMethodNodes(node.datapoint), methodGroup(node.datapoint.id, "general", DATAPOINT_METHODS)];
       case "group":
-        return node.children;
+        return [...node.children];
       case "method":
         return [];
     }
@@ -89,8 +94,13 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
         item.description = describeDatapoint(node.datapoint);
         return item;
       }
-      case "group":
-        return groupItem(node.id, node.name);
+      case "group": {
+        const item = groupItem(node.id, node.name);
+        if (node.children.length === 0) {
+          item.collapsibleState = TreeItemCollapsibleState.None;
+        }
+        return item;
+      }
       case "method": {
         const item = labeledItem(node.id, formatSignature(node.method), TreeItemCollapsibleState.None, "symbol-method");
         if (node.description !== undefined) {
@@ -170,7 +180,7 @@ function describeDatapoint({ valueType, range, valueList, unit, sendsEvents }: D
   return [
     ...(valueList === undefined
       ? [describeValueType(valueType), ...describeRange(range)]
-      : [l10n.t("value list ({0})", valueList.join(", "))]),
+      : [describeValueList(valueList)]),
     ...(unit === undefined ? [] : [unit]),
     ...(sendsEvents ? [l10n.t("events")] : []),
   ].join(", ");
@@ -179,10 +189,14 @@ function describeDatapoint({ valueType, range, valueList, unit, sendsEvents }: D
 /** Returns the names of the datapoint's values, or its range, its unit and whether it's an action, as a list. */
 function describeWrittenValue({ range, valueList, unit, isAction }: Datapoint): string {
   return [
-    ...(valueList === undefined ? describeRange(range) : [valueList.join(", ")]),
+    ...(valueList === undefined ? describeRange(range) : [describeValueList(valueList)]),
     ...(unit === undefined ? [] : [unit]),
     ...(isAction ? [l10n.t("action")] : []),
   ].join(", ");
+}
+
+function describeValueList(valueList: readonly string[]): string {
+  return l10n.t("value list ({0})", valueList.join(", "));
 }
 
 function describeRange(range: Datapoint["range"]): string[] {
