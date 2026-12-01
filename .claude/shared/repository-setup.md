@@ -15,7 +15,8 @@ Once per repository, before the rest of the workflow applies:
    otherwise) and the initial project skeleton.
 2. **Create the GitHub repository** (name and visibility decided with the user) and push.
 3. **Repository settings:** merge commits only (no squash or rebase merging), default merge message
-   from the PR title and description, head branches deleted automatically after merging.
+   from the PR title and description, head branches deleted automatically after merging,
+   auto-merge allowed.
 4. **Ruleset on `main`:** changes only through PRs, signed commits required, no force pushes or
    deletion, and the CI checks required once CI exists.
 5. **Labels:** delete `good first issue`, `help wanted`, `accessibility` and `invalid`; add `chore`
