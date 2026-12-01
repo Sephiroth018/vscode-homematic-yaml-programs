@@ -18,8 +18,8 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
   `end_of_line = lf` matches `.gitattributes`, so formatting checks see the same line endings on every machine.
 - **`.editorconfig` ends with `.claude/shared/csharp.editorconfig`, unchanged:** every rule for `*.cs` files that C#
   repositories share, the naming rules among them. Above it are only the settings for all files (charset, line endings,
-  indentation) and the repository's own exceptions. An update that changes it arrives as a draft PR whose checklist asks
-  for the copy, made in a further commit on that PR.
+  indentation) and the repository's own exceptions. An update that changes it lists the copy in its issue's checklist
+  (see "Hygiene").
 - **ReSharper Command Line Tools** (`JetBrains.ReSharper.GlobalTools`, a local tool) apply the IDE's rules outside it:
   `jb cleanupcode` is the formatter, `jb inspectcode` reports the inspections. Both run with
   `--disable-settings-layers="GlobalAll;GlobalPerProduct;SolutionPersonal;ProjectPersonal"`, locally and in CI, so only

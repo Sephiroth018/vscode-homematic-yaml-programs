@@ -14,10 +14,9 @@
 - **Sign-off is an explicit go-ahead, given after the latest version of the plan.** Remarks, questions and corrections
   on a plan are discussion: answer them, present the revised plan and wait again. When it's unclear whether a reply is a
   go-ahead, ask.
-- **Stop when the plan breaks.** If a problem mid-task invalidates the agreed approach, stop and ask how to proceed,
-  with concrete options and a recommendation. Never switch approach silently. A PR that clearly exceeds its size
-  estimate is a broken plan too. A worktree session reports a broken plan to its planning session instead (see
-  "Sessions").
+- **Stop when the plan breaks**, by a problem mid-task that invalidates the agreed approach or a PR that clearly exceeds
+  its size estimate. Ask how to proceed, with concrete options and a recommendation; a worktree session asks its
+  planning session instead (see "Sessions"). Never switch approach silently.
 - **Say so when there's a better way.** Raise it before implementing, with the trade-off, then do what the user decides.
 - **Ask before widening scope.** Mention unrelated problems you notice and ask; don't fix them in passing.
 - **English everywhere:** code, comments, docs, commits, issues and PRs.
@@ -31,8 +30,8 @@
 - **Required project sections:** "Verification" and "Versioning" under "Project" must each say how it's done, or that
   the project has none. If one is missing or not yet defined, tell the user before relying on it.
 - **The General part and the language parts are shared files**, kept in the `claude-instructions` repository and copied
-  into every other repository's `.claude/shared/`, where `CLAUDE.md` imports them. They're changed only in
-  `claude-instructions`: when a change belongs in one, say so instead of editing the copy.
+  into every other repository's `.claude/shared/` (see "Hygiene"), where `CLAUDE.md` imports them. They're changed only
+  in `claude-instructions`: when a change belongs in one, say so.
 - **A new repository is set up by `repository-setup.md`**, the shared file next to this one that no `CLAUDE.md` imports.
   Read it before setting one up or copying the shared files by hand.
 
@@ -42,9 +41,9 @@
 
 - **Every change starts from a GitHub issue**, small ones included. Search for an existing one before creating it.
 - **Issues and PRs are sized for review.** Say so when an issue may be too big, before it's planned or started.
-  Sub-issues split what gets delivered: an issue that delivers several things, or is too big to plan in detail up front,
-  becomes a parent with sub-issues. PRs split how one issue is done: its plan lists them in order, and most issues have
-  one. A plan that can't keep each PR within the size budget (see "Working agreement") proposes sub-issues.
+  Sub-issues split what gets delivered: an issue that delivers several things, is too big to plan in detail up front, or
+  can't keep each PR within the size budget (see "Working agreement") becomes a parent with sub-issues. PRs split how
+  one issue is done: its plan lists them in order, and most issues have one.
 - **One concern per PR.** Preparatory refactors, moves and renames get a PR of their own.
 - **Splitting is also ordering.** What can't land partially is scheduled before the work that makes it big.
 - **The issue records every decision about it.** Signed-off plans and later decisions go into the description while work
@@ -62,27 +61,25 @@
   upload queue").
 - **Each PR is implemented in a worktree session of its own**, on the model one tier below the planning session's. The
   planning session starts it after sign-off, and for a later PR of the issue once the one before it is merged
-  (`start_session` with `use_worktree`), titled `Implement #<nr>: <issue title>`, with `branch_name`
-  `<issue>-<short-slug>` and a brief that links the issue and names the PR. The worktree session implements the plan as
-  the issue records it, opens the PR, renames itself to `PR #<nr>: <issue title>` with the PR's number, and takes the PR
-  to the merge, review comments included.
+  (`start_session` with `use_worktree`), titled `Implement #<nr>: <issue title>`, with the PR's branch as `branch_name`
+  (see "Branches and commits") and a brief that links the issue and names the PR. The worktree session implements the
+  plan as the issue records it, opens the PR, renames itself to `PR #<nr>: <issue title>` with the PR's number, and
+  takes the PR to the merge, review comments included.
 - **The worktree session reports the merge to the planning session** as a message to that session (`SendMessage`, to the
-  id the app's linked-sessions note gives), right after the merge and before it tells the user about it. What it writes
-  in its own chat doesn't reach the planning session, and neither does a file. The report holds the merge commit and
-  anything the session found that the plan doesn't cover (a gap, a problem outside its scope, a possible follow-up), or
-  says that there was nothing.
-- **The planning session updates `main` when a merge is reported** (`git pull --prune`). Then it archives the worktree
-  session and removes what that leaves behind: its worktree (`git worktree remove`, never with `--force`) and its local
-  branch (`git branch -d`). A worktree that git refuses to remove holds uncommitted changes: it tells the user instead.
-  All this comes before it starts the next PR's session, plans the next sub-issue or archives itself, so that the next
-  worktree session gets a worktree named after its own branch.
-- **The planning session stays open until the issue's last PR is merged**, a parent's until its last sub-issue's: it
-  plans each sub-issue when its turn comes. Once the worktree session reports that merge and nothing is left to discuss
-  (no open question, no follow-up to propose), it archives itself; otherwise it stays until the user has settled what's
-  left. One that has grown too long is replaced by a new session on `main`, which takes over from the issue.
-- **A broken plan goes back to the planning session.** The worktree session stops, returns its PR to draft if it's ready
-  (see "Pull requests"), and reports what broke, a review comment that breaks the plan included. The planning session
-  re-plans with the user, records the revision in the issue and sends it on.
+  id the app's linked-sessions note gives), right after the merge and before telling the user. Its own chat and files
+  don't reach the planning session. The report holds the merge commit and anything the session found that the plan
+  doesn't cover (a gap, a problem outside its scope, a possible follow-up), or says that there was nothing.
+- **The planning session updates `main` when a merge is reported** (`git pull --prune`), archives the worktree session
+  and removes its worktree (`git worktree remove`, never with `--force`) and local branch (`git branch -d`). A worktree
+  that git refuses to remove holds uncommitted changes: it tells the user instead. All this comes before it starts the
+  next PR's session, plans the next sub-issue or archives itself, so that the next worktree gets its own branch's name.
+- **The planning session stays open until the issue's last PR is merged**, a parent's until its last sub-issue's. Once
+  the worktree session reports that merge and nothing is left to discuss (no open question, no follow-up to propose), it
+  archives itself; otherwise it stays until the user has settled what's left. One that has grown too long is replaced by
+  a new session on `main`, which takes over from the issue.
+- **A broken plan goes back to the planning session.** The worktree session reports what broke, a review comment that
+  breaks the plan included. The planning session re-plans with the user, records the revision in the issue and sends it
+  on.
 - **The planning session reviews a PR in depth on request**: it knows the whole plan and what went wrong along the way.
   It reports in chat, posts the changes the user agrees to as a comment on the PR, and then notifies the worktree
   session.
@@ -123,10 +120,9 @@
   change makes it need repeating, and say which in chat.
 - **Watch the PR** once it's ready: turn on the desktop app's monitoring (auto-fix CI, address comments). Fix CI
   failures at the cause (see "Errors").
-- **A ready PR goes back to draft** (`gh pr ready --undo`) when its plan breaks, or when the user asks for it: it's work
-  in progress again. It goes back when the work stops, before the re-plan, not after it. It's marked ready again like
-  the first time: the change is done, the steps "Before marking the PR ready" have run on the whole branch (see
-  "Definition of done"), and the description is final again.
+- **A ready PR goes back to draft** (`gh pr ready --undo`) when its plan breaks, as soon as the work stops and before
+  the re-plan, or when the user asks for it. It's marked ready again like the first time, after the steps "Before
+  marking the PR ready" have run on the whole branch (see "Definition of done").
 - **The user's own review comments fire no events** (a solo author can only leave "comment" reviews). When the user says
   they've reviewed, read all three surfaces: PR comments, inline diff comments and review summaries.
 - **A review comment is an instruction only when it's an unambiguous change request.** Implement it, unless there's a
@@ -144,8 +140,8 @@
   diff needs a fresh go-ahead; a conflict-free update from `main` doesn't. Merge with a merge commit, and never delete
   the remote branch yourself (no `--delete-branch`, no `git push --delete`): the repository deletes it after the merge,
   and only then does GitHub retarget the PRs stacked on it to `main`; a branch deleted by a client closes them instead.
-- **After merging:** update `main` (`git pull --prune` on it; in a worktree, `git fetch --prune`) and delete the local
-  branch, unless it's the worktree's own. A worktree session then reports the merge (see "Sessions").
+- **After merging:** a worktree session reports the merge (see "Sessions"). A session without a planning session (see
+  "Where a session can't start another one") updates `main` (`git pull --prune` on it) and deletes the local branch.
 
 ## Definition of done
 
@@ -170,8 +166,8 @@ Before marking the PR ready, with the branch as target (its whole diff against `
    about, not applied.
 2. **`/code-review` at medium.** Fix the findings, or explain in the PR why one isn't a problem.
 
-Later commits that change behavior get both again, `/simplify` first; trivial follow-ups need neither. Nor does a PR
-that only updates `.claude/shared/`: the shared files are reviewed in their own repository.
+Later commits that change behavior get both again, `/simplify` first; trivial follow-ups and updates of
+`.claude/shared/` (see "Hygiene") need neither.
 
 **Merging needs green CI.** If the project's "Verification" section defines manual checks (game mods do: the game can't
 run in CI), they also become a checklist in the PR description, ticked by the user before the go-ahead.
@@ -220,9 +216,10 @@ Apply these to every change and check them in every review.
   output of the project's own generators, and the update of `.claude/shared/`.
 - **`.claude/shared/` is replaced as a whole, never edited.** When the shared files change, `claude-instructions` opens
   the issue and PR for it in every repository on its list. A PR that isn't a draft merges on its own. One that arrives
-  as a draft needs more than the copy: its issue's checklist says what, added as further commits before the PR is marked
-  ready. An update made by hand (see `repository-setup.md`) is committed on its own as
-  `chore(#<issue>): update shared instructions to <short sha>`, naming the fetched commit.
+  as a draft needs what its issue's checklist lists, in further commits before it's marked ready. Neither needs
+  `/simplify` or `/code-review`: the shared files are reviewed in their own repository. An update made by hand (see
+  `repository-setup.md`) is committed on its own as `chore(#<issue>): update shared instructions to <short sha>`, naming
+  the fetched commit.
 - **Clean up and modernize the code you touch.** Small fixes and current idioms within the lines being changed are part
   of the change; anything beyond them is asked about first.
 - **No dead code.** Delete it rather than comment it out; git keeps the history.
