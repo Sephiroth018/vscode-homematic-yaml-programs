@@ -246,13 +246,23 @@ describe("CcuSession", () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 
-  test("a session a script call found gone is no longer renewed, and logging it out calls nothing", async () => {
+  test("a session a script call found gone is no longer renewed", async () => {
     const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
     const session = await logIn(post, sessionOptions());
     post.mockResolvedValue(errorAnswer(400, "access denied"));
     await session.runScript("");
 
     await vi.advanceTimersByTimeAsync(3 * RENEW_INTERVAL_MS);
+
+    expect(post).toHaveBeenCalledTimes(3);
+  });
+
+  test("logging out a session a script call found gone calls nothing", async () => {
+    const post = vi.fn<HttpTransport["post"]>().mockResolvedValueOnce(resultAnswer("abc"));
+    const session = await logIn(post, sessionOptions());
+    post.mockResolvedValue(errorAnswer(400, "access denied"));
+    await session.runScript("");
+
     const result = await session.logOut();
 
     expect([result, post.mock.calls.length]).toStrictEqual([{ kind: "loggedOut" }, 3]);
