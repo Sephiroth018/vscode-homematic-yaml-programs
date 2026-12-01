@@ -56,21 +56,21 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
       case "device": {
         const { id, channels } = node.device;
         return [
-          methodGroup(id, "methods", DEVICE_METHODS),
-          group(id, "channels", () => channels.map((channel) => ({ kind: "channel", channel }))),
+          createMethodGroup(id, "methods", DEVICE_METHODS),
+          createGroup(id, "channels", () => channels.map((channel) => ({ kind: "channel", channel }))),
         ];
       }
       case "channel": {
         const { id, datapoints } = node.channel;
         return [
-          methodGroup(id, "methods", CHANNEL_METHODS),
-          group(id, "datapoints", () => datapoints.map((datapoint) => ({ kind: "datapoint", datapoint }))),
+          createMethodGroup(id, "methods", CHANNEL_METHODS),
+          createGroup(id, "datapoints", () => datapoints.map((datapoint) => ({ kind: "datapoint", datapoint }))),
         ];
       }
       case "datapoint":
         return [
-          ...datapointMethodNodes(node.datapoint),
-          methodGroup(node.datapoint.id, "general", listGeneralDatapointMethods(node.datapoint)),
+          ...createDatapointMethodNodes(node.datapoint),
+          createMethodGroup(node.datapoint.id, "general", listGeneralDatapointMethods(node.datapoint)),
         ];
       case "group":
         return [...node.children];
@@ -82,31 +82,36 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
   getTreeItem(node: InventoryNode): TreeItem {
     switch (node.kind) {
       case "device": {
-        const item = objectItem(node.device, TreeItemCollapsibleState.Collapsed, "circuit-board");
+        const item = createObjectItem(node.device, TreeItemCollapsibleState.Collapsed, "circuit-board");
         item.description = node.device.type;
         item.tooltip = `${node.device.address}\n${node.device.interfaceName}`;
         return item;
       }
       case "channel": {
-        const item = objectItem(node.channel, TreeItemCollapsibleState.Collapsed, "symbol-interface");
+        const item = createObjectItem(node.channel, TreeItemCollapsibleState.Collapsed, "symbol-interface");
         item.description = node.channel.type;
         item.tooltip = node.channel.address;
         return item;
       }
       case "datapoint": {
-        const item = objectItem(node.datapoint, TreeItemCollapsibleState.Collapsed, "symbol-field");
+        const item = createObjectItem(node.datapoint, TreeItemCollapsibleState.Collapsed, "symbol-field");
         item.description = describeDatapoint(node.datapoint);
         return item;
       }
       case "group": {
-        const item = groupItem(node.id, node.name);
+        const item = createGroupItem(node.id, node.name);
         if (node.children.length === 0) {
           item.collapsibleState = TreeItemCollapsibleState.None;
         }
         return item;
       }
       case "method": {
-        const item = labeledItem(node.id, formatSignature(node.method), TreeItemCollapsibleState.None, "symbol-method");
+        const item = createLabeledItem(
+          node.id,
+          formatSignature(node.method),
+          TreeItemCollapsibleState.None,
+          "symbol-method",
+        );
         if (node.description !== undefined) {
           item.description = node.description;
         }
@@ -116,7 +121,12 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
   }
 }
 
-function labeledItem(id: string, label: string, collapsibleState: TreeItemCollapsibleState, icon: string): TreeItem {
+function createLabeledItem(
+  id: string,
+  label: string,
+  collapsibleState: TreeItemCollapsibleState,
+  icon: string,
+): TreeItem {
   const item = new TreeItem(label, collapsibleState);
   // VS Code keeps an item expanded across refreshes by its ID, which unlike its label stays when an object's renamed.
   item.id = id;
@@ -124,38 +134,38 @@ function labeledItem(id: string, label: string, collapsibleState: TreeItemCollap
   return item;
 }
 
-function objectItem(
+function createObjectItem(
   { id, name }: { readonly id: number; readonly name: string },
   collapsibleState: TreeItemCollapsibleState,
   icon: string,
 ): TreeItem {
-  return labeledItem(String(id), name, collapsibleState, icon);
+  return createLabeledItem(String(id), name, collapsibleState, icon);
 }
 
-function groupItem(id: string, name: GroupName): TreeItem {
+function createGroupItem(id: string, name: GroupName): TreeItem {
   switch (name) {
     case "methods":
-      return labeledItem(id, l10n.t("Methods"), TreeItemCollapsibleState.Collapsed, "list-tree");
+      return createLabeledItem(id, l10n.t("Methods"), TreeItemCollapsibleState.Collapsed, "list-tree");
     case "general":
-      return labeledItem(id, l10n.t("General"), TreeItemCollapsibleState.Collapsed, "list-tree");
+      return createLabeledItem(id, l10n.t("General"), TreeItemCollapsibleState.Collapsed, "list-tree");
     case "channels":
-      return labeledItem(id, l10n.t("Channels"), TreeItemCollapsibleState.Expanded, "list-tree");
+      return createLabeledItem(id, l10n.t("Channels"), TreeItemCollapsibleState.Expanded, "list-tree");
     case "datapoints":
-      return labeledItem(id, l10n.t("Datapoints"), TreeItemCollapsibleState.Expanded, "list-tree");
+      return createLabeledItem(id, l10n.t("Datapoints"), TreeItemCollapsibleState.Expanded, "list-tree");
   }
 }
 
 /** Returns the group of the object, whose children get the group's ID as their parent's. */
-function group(objectId: number, name: GroupName, children: (groupId: string) => InventoryNode[]): InventoryNode {
+function createGroup(objectId: number, name: GroupName, children: (groupId: string) => InventoryNode[]): InventoryNode {
   const id = `${String(objectId)}/${name}`;
   return { kind: "group", id, name, children: children(id) };
 }
 
-function methodGroup(objectId: number, name: GroupName, methods: readonly ScriptMethod[]): InventoryNode {
-  return group(objectId, name, (groupId) => methods.map((method) => methodNode(groupId, method)));
+function createMethodGroup(objectId: number, name: GroupName, methods: readonly ScriptMethod[]): InventoryNode {
+  return createGroup(objectId, name, (groupId) => methods.map((method) => createMethodNode(groupId, method)));
 }
 
-function methodNode(parentId: string, method: ScriptMethod, description?: string): InventoryNode {
+function createMethodNode(parentId: string, method: ScriptMethod, description?: string): InventoryNode {
   return {
     kind: "method",
     id: `${parentId}/${formatSignature(method)}`,
@@ -165,11 +175,11 @@ function methodNode(parentId: string, method: ScriptMethod, description?: string
 }
 
 /** Returns the nodes of the methods that read or write the datapoint's value; the writing one describes the value. */
-function datapointMethodNodes(datapoint: Datapoint): InventoryNode[] {
+function createDatapointMethodNodes(datapoint: Datapoint): InventoryNode[] {
   const parentId = String(datapoint.id);
   const writtenValue = describeWrittenValue(datapoint);
   return listDatapointMethods(datapoint).map((method) =>
-    methodNode(parentId, method, method.parameters.length === 0 ? undefined : writtenValue),
+    createMethodNode(parentId, method, method.parameters.length === 0 ? undefined : writtenValue),
   );
 }
 
