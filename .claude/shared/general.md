@@ -241,10 +241,10 @@ Apply these to every change and check them in every review.
   of `.claude/shared/`.
 - **`.claude/shared/` is replaced as a whole, never edited.** When the shared files change,
   `claude-instructions` opens the issue and PR for it in every repository on its list. A PR that
-  arrives as a draft needs more than the copy: its issue's checklist says what, added as further
-  commits before the PR is marked ready. An update made by hand (see `repository-setup.md`) is
-  committed on its own as `chore(#<issue>): update shared instructions to <short sha>`, naming
-  the fetched commit.
+  isn't a draft merges on its own. One that arrives as a draft needs more than the copy: its
+  issue's checklist says what, added as further commits before the PR is marked ready. An update
+  made by hand (see `repository-setup.md`) is committed on its own as
+  `chore(#<issue>): update shared instructions to <short sha>`, naming the fetched commit.
 - **Clean up and modernize the code you touch.** Small fixes and current idioms within the lines
   being changed are part of the change; anything beyond them is asked about first.
 - **No dead code.** Delete it rather than comment it out; git keeps the history.
