@@ -78,21 +78,30 @@
   issue once the one before it is merged (`start_session` with `use_worktree`), titled
   `Implement #<nr>: <issue title>`, with `branch_name` `<issue>-<short-slug>` and a brief that
   links the issue and names the PR. The worktree session implements the plan as the issue records
-  it, opens the PR, renames itself to `PR #<nr>: <issue title>` with the PR's number, takes the PR
-  to the merge, review comments included, and reports the merge to the planning session, with
-  anything it found that the plan doesn't cover (a gap, a problem outside its scope, a possible
-  follow-up).
-- **The planning session updates `main` when a merge is reported** (`git pull --prune`),
-  before it starts the next PR's session, plans the next sub-issue or archives itself.
+  it, opens the PR, renames itself to `PR #<nr>: <issue title>` with the PR's number, and takes the
+  PR to the merge, review comments included.
+- **The worktree session reports the merge to the planning session** as a message to that
+  session (`SendMessage`, to the id the app's linked-sessions note gives), right after the merge
+  and before it tells the user about it. What it writes in its own chat doesn't reach the
+  planning session, and neither does a file. The report holds the merge commit and anything the
+  session found that the plan doesn't cover (a gap, a problem outside its scope, a possible
+  follow-up), or says that there was nothing.
+- **The planning session updates `main` when a merge is reported** (`git pull --prune`). Then
+  it archives the worktree session and removes what that leaves behind: its worktree
+  (`git worktree remove`, never with `--force`) and its local branch (`git branch -d`). A
+  worktree that git refuses to remove holds uncommitted changes: it tells the user instead. All
+  this comes before it starts the next PR's session, plans the next sub-issue or archives
+  itself, so that the next worktree session gets a worktree named after its own branch.
 - **The planning session stays open until the issue's last PR is merged**, a parent's until its
   last sub-issue's: it plans each sub-issue when its turn comes. Once the worktree session
   reports that merge and nothing is left to discuss (no open question, no follow-up to
   propose), it archives itself; otherwise it stays until the user has settled what's left. One
   that has grown too long is replaced by a new session on `main`, which takes over from the
   issue.
-- **A broken plan goes back to the planning session.** The worktree session stops and reports
-  what broke, a review comment that breaks the plan included. The planning session re-plans
-  with the user, records the revision in the issue and sends it on.
+- **A broken plan goes back to the planning session.** The worktree session stops, returns its
+  PR to draft if it's ready (see "Pull requests"), and reports what broke, a review comment that
+  breaks the plan included. The planning session re-plans with the user, records the revision in
+  the issue and sends it on.
 - **The planning session reviews a PR in depth on request**: it knows the whole plan and what
   went wrong along the way. It reports in chat, posts the changes the user agrees to as a
   comment on the PR, and then notifies the worktree session.
@@ -117,7 +126,9 @@
   rebase (pushed with `--force-with-lease`) only when a commit is wrong on its own (it breaks the
   per-commit rule or has a wrong message), not when the work merely moved on. Once the PR is ready
   for review, changes are new commits so they can be reviewed on their own, in the normal message
-  format (usually `refactor` or `chore`; no `fixup!` commits). `main` is never rewritten.
+  format (usually `refactor` or `chore`; no `fixup!` commits). In a PR that went back to draft,
+  only the commits made since then may be rewritten: the earlier ones may have been reviewed.
+  `main` is never rewritten.
 - **Commits are signed through 1Password's SSH agent.** If a commit or push fails because the agent
   is locked, stop, tell the user and wait. Don't retry in a loop, and never bypass signing.
 
@@ -136,6 +147,11 @@
   chat.
 - **Watch the PR** once it's ready: turn on the desktop app's monitoring (auto-fix CI, address
   comments). Fix CI failures at the cause (see "Errors").
+- **A ready PR goes back to draft** (`gh pr ready --undo`) when its plan breaks, or when the user
+  asks for it: it's work in progress again. It goes back when the work stops, before the re-plan,
+  not after it. It's marked ready again like the first time: the change is done, the steps "Before
+  marking the PR ready" have run on the whole branch (see "Definition of done"), and the
+  description is final again.
 - **The user's own review comments fire no events** (a solo author can only leave "comment"
   reviews). When the user says they've reviewed, read all three surfaces: PR comments, inline diff
   comments and review summaries.
@@ -158,7 +174,8 @@
   `git push --delete`): the repository deletes it after the merge, and only then does GitHub
   retarget the PRs stacked on it to `main`; a branch deleted by a client closes them instead.
 - **After merging:** update `main` (`git pull --prune` on it; in a worktree, `git fetch --prune`)
-  and delete the local branch, unless it's the worktree's own.
+  and delete the local branch, unless it's the worktree's own. A worktree session then reports the
+  merge (see "Sessions").
 
 ## Definition of done
 
