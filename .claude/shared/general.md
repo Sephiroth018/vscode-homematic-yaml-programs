@@ -73,14 +73,15 @@
   searches for the issue or creates it, discusses it with the user, writes the plan into it,
   and is titled `Issue #<nr>: <issue title>` ("Issue #239: Add a retry limit to the upload
   queue").
-- **Each PR is implemented in a worktree session of its own**, on a cheaper model. The planning
-  session starts it after sign-off, and for a later PR of the issue once the one before it is
-  merged (`start_session` with `use_worktree`), titled `Implement #<nr>: <issue title>`, with
-  `branch_name` `<issue>-<short-slug>` and a brief that links the issue and names the PR. The
-  worktree session implements the plan as the issue records it, opens the PR, renames itself
-  to `PR #<nr>: <issue title>` with the PR's number, takes the PR to the merge, review
-  comments included, and reports the merge to the planning session, with anything it found
-  that the plan doesn't cover (a gap, a problem outside its scope, a possible follow-up).
+- **Each PR is implemented in a worktree session of its own**, on the model one tier below the
+  planning session's. The planning session starts it after sign-off, and for a later PR of the
+  issue once the one before it is merged (`start_session` with `use_worktree`), titled
+  `Implement #<nr>: <issue title>`, with `branch_name` `<issue>-<short-slug>` and a brief that
+  links the issue and names the PR. The worktree session implements the plan as the issue records
+  it, opens the PR, renames itself to `PR #<nr>: <issue title>` with the PR's number, takes the PR
+  to the merge, review comments included, and reports the merge to the planning session, with
+  anything it found that the plan doesn't cover (a gap, a problem outside its scope, a possible
+  follow-up).
 - **The planning session updates `main` when a merge is reported** (`git pull --prune`),
   before it starts the next PR's session, plans the next sub-issue or archives itself.
 - **The planning session stays open until the issue's last PR is merged**, a parent's until its
