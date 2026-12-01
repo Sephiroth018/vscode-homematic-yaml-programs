@@ -232,8 +232,8 @@ its diff touches as a checklist in its PR:
   bar. Disconnecting clears it.
 - **Datapoints:** expanding a channel shows its datapoints at once, each with its value type,
   its range and unit where it has them, and "events" if it sends them: `LEVEL` of
-  `Test dimmer:1` reads "float, 0 to 1, 100%" and more, a `STATE` of `Test switch:1` "boolean"
-  without a range.
+  `Test dimmer:1` reads "float, 0 to 1, 100%, events", `STATE` of `Test switch:1` "boolean,
+  events".
 - **Refresh inventory:** with a device and a channel expanded, the view's title action loads the
   inventory again; the view keeps its items meanwhile and what was expanded stays so. `Test timer`,
   renamed in the WebUI (and back afterwards), shows its new name, still expanded.
