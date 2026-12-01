@@ -11,6 +11,12 @@ export const RENEW_INTERVAL_MS = 300_000;
 /** The error code of `Session.login` for wrong credentials, and also for too many open sessions. */
 const LOGIN_REFUSED_CODE = 501;
 
+/**
+ * The error code for a method whose level is above the session's, which is 0 without a session (`checkPrivilegeLevel`).
+ * So it means a lost session for `Session.renew`, but for `ReGa.runScript` also a user who isn't an admin.
+ */
+const PRIVILEGE_DENIED_CODE = 400;
+
 interface Credentials {
   readonly username: string;
   readonly password: string;
@@ -19,8 +25,8 @@ interface Credentials {
 export interface SessionOptions {
   readonly scheduler: Scheduler;
   /**
-   * Called when the CCU refuses a renewal, or when renewals have failed until the session has timed out, after which
-   * the session is closed.
+   * Called when the CCU refuses a renewal, scheduled or made because a script call found the session gone, or when
+   * renewals have failed until the session has timed out, after which the session is closed.
    */
   readonly onLost: (failure: JsonRpcCallFailure) => void;
 }
@@ -74,11 +80,14 @@ export class CcuSession {
 
   /**
    * Runs an HM Script on the CCU and returns what it wrote. The CCU reports no error of the script itself: one that
-   * fails just writes less.
+   * fails just writes less. A call the CCU denies because the session is gone loses the session before it returns.
    */
   async runScript(script: string): Promise<ScriptResult> {
     const result = await this.#client.call("ReGa.runScript", { ...sessionParams(this.#id), script });
     if (result.kind !== "success") {
+      if (result.kind === "rpcError" && result.code === PRIVILEGE_DENIED_CODE && this.#isOpen) {
+        await this.#loseSessionIfGone();
+      }
       return result;
     }
     return typeof result.result === "string"
@@ -111,9 +120,22 @@ export class CcuSession {
     // would come when the session times out, counted from the last renewal that succeeded.
     const maxFailedRenewals = SESSION_TIMEOUT_MS / RENEW_INTERVAL_MS - 1;
     if (result.kind === "rpcError" || this.#failedRenewals >= maxFailedRenewals) {
-      this.#close();
-      this.#onLost(result);
+      this.#lose(result);
     }
+  }
+
+  /** Renews the open session and loses it if the CCU refuses, without counting a renewal that doesn't reach the CCU. */
+  async #loseSessionIfGone(): Promise<void> {
+    const result = await this.#client.call("Session.renew", sessionParams(this.#id));
+    // A logout or another renewal may have closed the session meanwhile.
+    if (this.#isOpen && result.kind === "rpcError") {
+      this.#lose(result);
+    }
+  }
+
+  #lose(failure: JsonRpcCallFailure): void {
+    this.#close();
+    this.#onLost(failure);
   }
 
   #close(): void {
