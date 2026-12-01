@@ -9,21 +9,16 @@ import type { Channel, Datapoint, Device, ScriptMethod, ValueType } from "@vscod
 import type { Disposable, Event, TreeDataProvider } from "vscode";
 import type { InventoryLoader } from "./inventoryLoader";
 
-/** A node of the tree; a group's or a method's `parentId` is its parent's item ID, from which its own is derived. */
+/** What a group of nodes holds: an object's methods, the general ones of a datapoint, its channels or datapoints. */
+type GroupName = "methods" | "general" | "channels" | "datapoints";
+
+/** A node of the tree; a group's and a method's item ID is derived from its parent's, so that it's unique in the view. */
 export type InventoryNode =
   | { readonly kind: "device"; readonly device: Device }
   | { readonly kind: "channel"; readonly channel: Channel }
   | { readonly kind: "datapoint"; readonly datapoint: Datapoint }
-  | { readonly kind: "channels"; readonly device: Device }
-  | { readonly kind: "datapoints"; readonly channel: Channel }
-  | { readonly kind: "methods"; readonly parentId: string; readonly methods: readonly ScriptMethod[] }
-  | { readonly kind: "generalMethods"; readonly datapoint: Datapoint }
-  | {
-      readonly kind: "method";
-      readonly parentId: string;
-      readonly method: ScriptMethod;
-      readonly description?: string;
-    };
+  | { readonly kind: "group"; readonly id: string; readonly name: GroupName; readonly children: InventoryNode[] }
+  | { readonly kind: "method"; readonly id: string; readonly method: ScriptMethod; readonly description?: string };
 
 /** The inventory's devices, their channels and their datapoints, with the methods HM Script offers on each. */
 export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposable {
@@ -52,26 +47,24 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
       return this.#inventory.devices.map((device) => ({ kind: "device", device }));
     }
     switch (node.kind) {
-      case "device":
+      case "device": {
+        const { id, channels } = node.device;
         return [
-          { kind: "methods", parentId: String(node.device.id), methods: DEVICE_METHODS },
-          { kind: "channels", device: node.device },
+          methodGroup(id, "methods", DEVICE_METHODS),
+          group(id, "channels", () => channels.map((channel) => ({ kind: "channel", channel }))),
         ];
-      case "channel":
+      }
+      case "channel": {
+        const { id, datapoints } = node.channel;
         return [
-          { kind: "methods", parentId: String(node.channel.id), methods: CHANNEL_METHODS },
-          { kind: "datapoints", channel: node.channel },
+          methodGroup(id, "methods", CHANNEL_METHODS),
+          group(id, "datapoints", () => datapoints.map((datapoint) => ({ kind: "datapoint", datapoint }))),
         ];
+      }
       case "datapoint":
-        return [...datapointMethodNodes(node.datapoint), { kind: "generalMethods", datapoint: node.datapoint }];
-      case "channels":
-        return node.device.channels.map((channel) => ({ kind: "channel", channel }));
-      case "datapoints":
-        return node.channel.datapoints.map((datapoint) => ({ kind: "datapoint", datapoint }));
-      case "methods":
-        return methodNodes(groupId(node), node.methods);
-      case "generalMethods":
-        return methodNodes(groupId(node), DATAPOINT_METHODS);
+        return [...datapointMethodNodes(node.datapoint), methodGroup(node.datapoint.id, "general", DATAPOINT_METHODS)];
+      case "group":
+        return node.children;
       case "method":
         return [];
     }
@@ -96,19 +89,10 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
         item.description = describeDatapoint(node.datapoint);
         return item;
       }
-      case "channels":
-        return groupItem(groupId(node), l10n.t("Channels"), TreeItemCollapsibleState.Expanded);
-      case "datapoints":
-        return groupItem(groupId(node), l10n.t("Datapoints"), TreeItemCollapsibleState.Expanded);
-      case "methods":
-        return groupItem(groupId(node), l10n.t("Methods"), TreeItemCollapsibleState.Collapsed);
-      case "generalMethods":
-        return groupItem(groupId(node), l10n.t("General"), TreeItemCollapsibleState.Collapsed);
+      case "group":
+        return groupItem(node.id, node.name);
       case "method": {
-        const signature = formatSignature(node.method);
-        const item = new TreeItem(signature, TreeItemCollapsibleState.None);
-        item.id = `${node.parentId}/${signature}`;
-        item.iconPath = new ThemeIcon("symbol-method");
+        const item = labeledItem(node.id, formatSignature(node.method), TreeItemCollapsibleState.None, "symbol-method");
         if (node.description !== undefined) {
           item.description = node.description;
         }
@@ -118,54 +102,61 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
   }
 }
 
+function labeledItem(id: string, label: string, collapsibleState: TreeItemCollapsibleState, icon: string): TreeItem {
+  const item = new TreeItem(label, collapsibleState);
+  // VS Code keeps an item expanded across refreshes by its ID, which unlike its label stays when an object's renamed.
+  item.id = id;
+  item.iconPath = new ThemeIcon(icon);
+  return item;
+}
+
 function objectItem(
   { id, name }: { readonly id: number; readonly name: string },
   collapsibleState: TreeItemCollapsibleState,
   icon: string,
 ): TreeItem {
-  const item = new TreeItem(name, collapsibleState);
-  // VS Code keeps an item expanded across refreshes by its ID, which unlike its name stays when it's renamed.
-  item.id = String(id);
-  item.iconPath = new ThemeIcon(icon);
-  return item;
+  return labeledItem(String(id), name, collapsibleState, icon);
 }
 
-function groupItem(id: string, label: string, collapsibleState: TreeItemCollapsibleState): TreeItem {
-  const item = new TreeItem(label, collapsibleState);
-  item.id = id;
-  item.iconPath = new ThemeIcon("list-tree");
-  return item;
-}
-
-/** Returns a group's item ID, which is unique in the view as its parent's is. */
-function groupId(
-  node: Extract<InventoryNode, { kind: "channels" | "datapoints" | "methods" | "generalMethods" }>,
-): string {
-  switch (node.kind) {
-    case "channels":
-      return `${String(node.device.id)}/channels`;
-    case "datapoints":
-      return `${String(node.channel.id)}/datapoints`;
+function groupItem(id: string, name: GroupName): TreeItem {
+  switch (name) {
     case "methods":
-      return `${node.parentId}/methods`;
-    case "generalMethods":
-      return `${String(node.datapoint.id)}/general`;
+      return labeledItem(id, l10n.t("Methods"), TreeItemCollapsibleState.Collapsed, "list-tree");
+    case "general":
+      return labeledItem(id, l10n.t("General"), TreeItemCollapsibleState.Collapsed, "list-tree");
+    case "channels":
+      return labeledItem(id, l10n.t("Channels"), TreeItemCollapsibleState.Expanded, "list-tree");
+    case "datapoints":
+      return labeledItem(id, l10n.t("Datapoints"), TreeItemCollapsibleState.Expanded, "list-tree");
   }
 }
 
-function methodNodes(parentId: string, methods: readonly ScriptMethod[]): InventoryNode[] {
-  return methods.map((method) => ({ kind: "method", parentId, method }));
+/** Returns the group of the object, whose children get the group's ID as their parent's. */
+function group(objectId: number, name: GroupName, children: (groupId: string) => InventoryNode[]): InventoryNode {
+  const id = `${String(objectId)}/${name}`;
+  return { kind: "group", id, name, children: children(id) };
+}
+
+function methodGroup(objectId: number, name: GroupName, methods: readonly ScriptMethod[]): InventoryNode {
+  return group(objectId, name, (groupId) => methods.map((method) => methodNode(groupId, method)));
+}
+
+function methodNode(parentId: string, method: ScriptMethod, description?: string): InventoryNode {
+  return {
+    kind: "method",
+    id: `${parentId}/${formatSignature(method)}`,
+    method,
+    ...(description === undefined || description === "" ? {} : { description }),
+  };
 }
 
 /** Returns the nodes of the methods that read or write the datapoint's value; the writing one describes the value. */
 function datapointMethodNodes(datapoint: Datapoint): InventoryNode[] {
+  const parentId = String(datapoint.id);
   const writtenValue = describeWrittenValue(datapoint);
-  return listDatapointMethods(datapoint).map((method) => ({
-    kind: "method",
-    parentId: String(datapoint.id),
-    method,
-    ...(method.parameters.length === 0 || writtenValue === "" ? {} : { description: writtenValue }),
-  }));
+  return listDatapointMethods(datapoint).map((method) =>
+    methodNode(parentId, method, method.parameters.length === 0 ? undefined : writtenValue),
+  );
 }
 
 /** Returns the method's signature in HM Script's types, such as `State(real value)` or `Value(): real`. */
@@ -178,7 +169,7 @@ function formatSignature({ name, parameters, returnType }: ScriptMethod): string
 function describeDatapoint({ valueType, range, valueList, unit, sendsEvents }: Datapoint): string {
   return [
     ...(valueList === undefined
-      ? [describeValueType(valueType), ...(range === undefined ? [] : [describeRange(range)])]
+      ? [describeValueType(valueType), ...describeRange(range)]
       : [l10n.t("value list ({0})", valueList.join(", "))]),
     ...(unit === undefined ? [] : [unit]),
     ...(sendsEvents ? [l10n.t("events")] : []),
@@ -188,14 +179,14 @@ function describeDatapoint({ valueType, range, valueList, unit, sendsEvents }: D
 /** Returns the names of the datapoint's values, or its range, its unit and whether it's an action, as a list. */
 function describeWrittenValue({ range, valueList, unit, isAction }: Datapoint): string {
   return [
-    ...(valueList === undefined ? (range === undefined ? [] : [describeRange(range)]) : [valueList.join(", ")]),
+    ...(valueList === undefined ? describeRange(range) : [valueList.join(", ")]),
     ...(unit === undefined ? [] : [unit]),
     ...(isAction ? [l10n.t("action")] : []),
   ].join(", ");
 }
 
-function describeRange({ minimum, maximum }: NonNullable<Datapoint["range"]>): string {
-  return l10n.t("{0} to {1}", minimum, maximum);
+function describeRange(range: Datapoint["range"]): string[] {
+  return range === undefined ? [] : [l10n.t("{0} to {1}", range.minimum, range.maximum)];
 }
 
 function describeValueType(valueType: ValueType): string {

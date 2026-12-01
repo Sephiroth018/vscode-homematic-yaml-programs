@@ -51,11 +51,11 @@ function describedAs(datapoint: Partial<Datapoint>): unknown {
   return anEmptyTree().getTreeItem(aDatapointNode(datapoint)).description;
 }
 
-/** Returns the description of the datapoint's method that writes its value. */
+/** Returns the description of the datapoint's method that writes its value, its first if it can't be read. */
 function writerDescribedAs(datapoint: Partial<Datapoint>): unknown {
   const tree = anEmptyTree();
-  const items = itemsOf(tree, tree.getChildren(aDatapointNode({ canRead: false, ...datapoint })));
-  return items.find(({ label }) => label === "State(boolean value)" || label === "State(integer value)")?.description;
+  const [writer] = itemsOf(tree, tree.getChildren(aDatapointNode({ canRead: false, ...datapoint })));
+  return writer?.description;
 }
 
 describe("InventoryTree", () => {
@@ -173,7 +173,7 @@ describe("InventoryTree", () => {
   test("a method has no children", () => {
     const children = anEmptyTree().getChildren({
       kind: "method",
-      parentId: "13",
+      id: "13/Value(): real",
       method: { name: "Value", parameters: [], returnType: "real" },
     });
 
