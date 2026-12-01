@@ -10,7 +10,7 @@ import type { LoginResult } from "../../src/ccu/ccuSession";
 import type { CcuAddress } from "../../src/ccu/nodeHttpTransport";
 
 const TEST_CCU_FOLDER = join(import.meta.dirname, "../../../../test-ccu");
-/** Where the npm scripts copy `cert.sh` to, and where it keeps the test CA, in the container. */
+// In the container: where cert.sh is copied to, as the npm scripts do, and the test CA it keeps.
 const CERT_SCRIPT_IN_CCU = "/usr/local/tmp/cert.sh";
 const CA_CERTIFICATE_IN_CCU = "/usr/local/test-ca/ca.pem";
 
