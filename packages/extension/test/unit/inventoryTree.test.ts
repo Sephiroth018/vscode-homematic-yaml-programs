@@ -1,12 +1,16 @@
+import { DATAPOINT_METHODS } from "@vscode-homematic-yaml-programs/core";
 import { assert, describe, expect, test, vi } from "vitest";
 import { InventoryLoader } from "../../src/inventoryLoader";
 import { InventoryTree } from "../../src/inventoryTree";
 import { DATAPOINT, loadingRunner } from "../support/inventoryFakes";
 import { firstEventEmitter } from "../support/vscodeAnswers";
-import type { Datapoint, ValueType } from "@vscode-homematic-yaml-programs/core";
+import type { Channel, Datapoint, ValueType } from "@vscode-homematic-yaml-programs/core";
+import type { TreeItem } from "vscode";
 import type { InventoryNode } from "../../src/inventoryTree";
 
 vi.mock("vscode", () => import("../support/vscodeMock"));
+
+const CHANNEL: Channel = { id: 12, name: "Test switch:1", address: "CUX2801001:1", type: "SWITCH", datapoints: [] };
 
 /** Returns a tree of a loaded inventory. */
 async function aTree(): Promise<InventoryTree> {
@@ -15,26 +19,54 @@ async function aTree(): Promise<InventoryTree> {
   return new InventoryTree(loader);
 }
 
-function firstChild(tree: InventoryTree, node?: InventoryNode): InventoryNode {
-  const [child] = tree.getChildren(node);
-  assert(child !== undefined, "there is no child");
-  return child;
+function anEmptyTree(): InventoryTree {
+  return new InventoryTree(new InventoryLoader(vi.fn()));
+}
+
+/** Returns the child at the path of indexes, from the root down. */
+function childAt(tree: InventoryTree, ...path: readonly number[]): InventoryNode {
+  let node: InventoryNode | undefined;
+  for (const index of path) {
+    node = tree.getChildren(node)[index];
+    assert(node !== undefined, `there is no child ${String(index)}`);
+  }
+  assert(node !== undefined, "the path is empty");
+  return node;
+}
+
+function itemsOf(tree: InventoryTree, nodes: readonly InventoryNode[]): TreeItem[] {
+  return nodes.map((node) => tree.getTreeItem(node));
+}
+
+/** Returns the items of the node and all its descendants. */
+function allItems(tree: InventoryTree, node: InventoryNode): TreeItem[] {
+  return [tree.getTreeItem(node), ...tree.getChildren(node).flatMap((child) => allItems(tree, child))];
+}
+
+function aDatapointNode(datapoint: Partial<Datapoint>): InventoryNode {
+  return { kind: "datapoint", datapoint: { ...DATAPOINT, ...datapoint } };
 }
 
 function describedAs(datapoint: Partial<Datapoint>): unknown {
-  const tree = new InventoryTree(new InventoryLoader(vi.fn()));
-  return tree.getTreeItem({ kind: "datapoint", datapoint: { ...DATAPOINT, ...datapoint } }).description;
+  return anEmptyTree().getTreeItem(aDatapointNode(datapoint)).description;
+}
+
+/** Returns the description of the datapoint's method that writes its value. */
+function writerDescribedAs(datapoint: Partial<Datapoint>): unknown {
+  const tree = anEmptyTree();
+  const items = itemsOf(tree, tree.getChildren(aDatapointNode({ canRead: false, ...datapoint })));
+  return items.find(({ label }) => label === "State(boolean value)" || label === "State(integer value)")?.description;
 }
 
 describe("InventoryTree", () => {
   test("without a loaded inventory it is empty", () => {
-    expect(new InventoryTree(new InventoryLoader(vi.fn())).getChildren()).toStrictEqual([]);
+    expect(anEmptyTree().getChildren()).toStrictEqual([]);
   });
 
   test("a device's item shows its name and type, with address and interface as tooltip", async () => {
     const tree = await aTree();
 
-    const item = tree.getTreeItem(firstChild(tree));
+    const item = tree.getTreeItem(childAt(tree, 0));
 
     expect(item).toMatchObject({
       id: "11",
@@ -46,10 +78,29 @@ describe("InventoryTree", () => {
     });
   });
 
+  test("a device's children are its methods, collapsed, and its channels, expanded", async () => {
+    const tree = await aTree();
+
+    const items = itemsOf(tree, tree.getChildren(childAt(tree, 0)));
+
+    expect(items).toMatchObject([
+      { id: "11/methods", label: "Methods", collapsibleState: 1 },
+      { id: "11/channels", label: "Channels", collapsibleState: 2 },
+    ]);
+  });
+
+  test("a device's methods are listed by their signatures", async () => {
+    const tree = await aTree();
+
+    const labels = itemsOf(tree, tree.getChildren(childAt(tree, 0, 0))).map(({ label }) => label);
+
+    expect(labels).toContain("Channels(): object");
+  });
+
   test("a channel's item shows its name and type, with the address as tooltip", async () => {
     const tree = await aTree();
 
-    const item = tree.getTreeItem(firstChild(tree, firstChild(tree)));
+    const item = tree.getTreeItem(childAt(tree, 0, 1, 0));
 
     expect(item).toMatchObject({
       id: "12",
@@ -60,26 +111,82 @@ describe("InventoryTree", () => {
     });
   });
 
-  test("a channel's children are its datapoints", async () => {
+  test("a channel's children are its methods, collapsed, and its datapoints, expanded", async () => {
     const tree = await aTree();
 
-    const children = tree.getChildren(firstChild(tree, firstChild(tree)));
+    const items = itemsOf(tree, tree.getChildren(childAt(tree, 0, 1, 0)));
+
+    expect(items).toMatchObject([
+      { id: "12/methods", label: "Methods", collapsibleState: 1 },
+      { id: "12/datapoints", label: "Datapoints", collapsibleState: 2 },
+    ]);
+  });
+
+  test("a channel's methods include those with a parameter, in their signatures", async () => {
+    const tree = await aTree();
+
+    const labels = itemsOf(tree, tree.getChildren(childAt(tree, 0, 1, 0, 0))).map(({ label }) => label);
+
+    expect(labels).toContain("DPByHssDP(string name): object");
+  });
+
+  test("the datapoints group lists the channel's datapoints", async () => {
+    const tree = await aTree();
+
+    const children = tree.getChildren(childAt(tree, 0, 1, 0, 1));
 
     expect(children).toStrictEqual([{ kind: "datapoint", datapoint: DATAPOINT }]);
   });
 
-  test("a datapoint has no children", () => {
-    const tree = new InventoryTree(new InventoryLoader(vi.fn()));
+  test("a datapoint's item has its ID and name and can be expanded", () => {
+    const item = anEmptyTree().getTreeItem(aDatapointNode({}));
 
-    expect(tree.getChildren({ kind: "datapoint", datapoint: DATAPOINT })).toStrictEqual([]);
+    expect(item).toMatchObject({ id: "13", label: "STATE", collapsibleState: 1 });
   });
 
-  test("a datapoint's item has its ID and name and can't be expanded", () => {
-    const tree = new InventoryTree(new InventoryLoader(vi.fn()));
+  test("a datapoint's children are its own methods and the general ones, collapsed", () => {
+    const tree = anEmptyTree();
 
-    const item = tree.getTreeItem({ kind: "datapoint", datapoint: DATAPOINT });
+    const items = itemsOf(tree, tree.getChildren(aDatapointNode({})));
 
-    expect(item).toMatchObject({ id: "13", label: "STATE", collapsibleState: 0 });
+    expect(items).toMatchObject([
+      { id: "13/Value(): boolean", label: "Value(): boolean", iconPath: { id: "symbol-method" }, collapsibleState: 0 },
+      { id: "13/State(): boolean", label: "State(): boolean" },
+      { id: "13/State(boolean value)", label: "State(boolean value)" },
+      { id: "13/general", label: "General", collapsibleState: 1 },
+    ]);
+  });
+
+  test("the general group lists the methods every datapoint has", () => {
+    const tree = anEmptyTree();
+    const generalNode = tree.getChildren(aDatapointNode({})).at(-1);
+    assert(generalNode !== undefined, "the datapoint has no children");
+
+    const items = itemsOf(tree, tree.getChildren(generalNode));
+
+    expect([items.length, items[0]]).toMatchObject([
+      DATAPOINT_METHODS.length,
+      { id: "13/general/LastValue(): var", label: "LastValue(): var" },
+    ]);
+  });
+
+  test("a method has no children", () => {
+    const children = anEmptyTree().getChildren({
+      kind: "method",
+      parentId: "13",
+      method: { name: "Value", parameters: [], returnType: "real" },
+    });
+
+    expect(children).toStrictEqual([]);
+  });
+
+  test("the items' IDs are unique across two datapoints of a channel", () => {
+    const tree = anEmptyTree();
+    const channel = { ...CHANNEL, datapoints: [DATAPOINT, { ...DATAPOINT, id: 14, name: "WORKING" }] };
+
+    const ids = allItems(tree, { kind: "channel", channel }).map(({ id }) => id);
+
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   test.each<{ datapoint: Partial<Datapoint>; description: string }>([
@@ -92,6 +199,10 @@ describe("InventoryTree", () => {
     {
       datapoint: { valueType: "integer", range: { minimum: -100, maximum: 100 } },
       description: "integer, -100 to 100, events",
+    },
+    {
+      datapoint: { valueType: "integer", range: { minimum: 0, maximum: 2 }, valueList: ["NO_ERROR", "MOTOR_ERROR"] },
+      description: "value list (NO_ERROR, MOTOR_ERROR), events",
     },
   ])("a datapoint's item is described as $description", ({ datapoint, description }) => {
     expect(describedAs(datapoint)).toBe(description);
@@ -106,8 +217,31 @@ describe("InventoryTree", () => {
     expect(describedAs({ valueType })).toBe(description);
   });
 
+  test.each<{ datapoint: Partial<Datapoint>; description: string | undefined }>([
+    { datapoint: {}, description: undefined },
+    { datapoint: { isAction: true }, description: "action" },
+    {
+      datapoint: { valueType: "integer", range: { minimum: 0, maximum: 100 }, unit: "s" },
+      description: "0 to 100, s",
+    },
+    {
+      datapoint: { valueType: "integer", range: { minimum: 0, maximum: 1 }, valueList: ["OFF", "ON"], isAction: true },
+      description: "OFF, ON, action",
+    },
+  ])("a datapoint's method that writes it is described as $description", ({ datapoint, description }) => {
+    expect(writerDescribedAs(datapoint)).toBe(description);
+  });
+
+  test("a datapoint's methods that read it have no description", () => {
+    const tree = anEmptyTree();
+
+    const [value] = itemsOf(tree, tree.getChildren(aDatapointNode({ range: { minimum: 0, maximum: 1 } })));
+
+    expect(value?.description).toBeUndefined();
+  });
+
   test("refreshing fires the change event the tree offers", () => {
-    const tree = new InventoryTree(new InventoryLoader(vi.fn()));
+    const tree = anEmptyTree();
 
     tree.refresh();
 
@@ -116,7 +250,7 @@ describe("InventoryTree", () => {
   });
 
   test("disposing disposes the change event", () => {
-    new InventoryTree(new InventoryLoader(vi.fn())).dispose();
+    anEmptyTree().dispose();
 
     expect(firstEventEmitter().dispose).toHaveBeenCalledOnce();
   });

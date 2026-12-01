@@ -68,5 +68,11 @@
   "integer": "Ganzzahl",
   "float": "Gleitkommazahl",
   "string": "Zeichenkette",
-  "other type": "anderer Typ"
+  "other type": "anderer Typ",
+  "value list ({0})": "Werteliste ({0})",
+  "action": "Aktion",
+  "Channels": "Kanäle",
+  "Datapoints": "Datenpunkte",
+  "Methods": "Methoden",
+  "General": "Allgemein"
 }

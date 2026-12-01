@@ -65,7 +65,8 @@ this file.
   user-facing text goes through `l10n.t`, keyed by its English text, with the German in
   `l10n/bundle.l10n.de.json`. `@vscode/l10n-dev` finds the keys in the source for the test that
   keeps the German complete (`l10n.test.ts`), so a key is a string literal. A message is whole
-  sentences with placeholders, never joined from fragments, so that German can order its words.
+  sentences with placeholders, never joined from fragments, so that German can order its words; a
+  list of independent labels, such as a datapoint's description, may be joined by commas.
 - **CI (GitHub Actions)** runs the steps of `npm run check` (see "Verification").
 
 ## TypeScript testing
@@ -233,21 +234,30 @@ its diff touches as a checklist in its PR:
 - **Ended session:** after `npm run ccu:down` and `npm run ccu:up` while connected, refreshing the
   inventory reports the lost connection and offers to reconnect, and the Devices view says it's
   disconnected.
-- **Devices view:** while disconnected, the view says so and offers to connect; after a connect it
-  lists the seeded CUxD devices with their channels, after a "Loading inventory" in the status
-  bar. Disconnecting clears it.
-- **Datapoints:** expanding a channel shows its datapoints at once, each with its value type,
-  its range and unit where it has them, and "events" if it sends them: `LEVEL` of
-  `Test dimmer:1` reads "float, 0 to 1, 100%, events", `STATE` of `Test switch:1` "boolean,
-  events".
-- **Refresh inventory:** with a device and a channel expanded, the view's title action loads the
-  inventory again; the view keeps its items meanwhile and what was expanded stays so. `Test timer`,
-  renamed in the WebUI (and back afterwards), shows its new name, still expanded.
+- **Devices view:** while disconnected, the view says so and offers to connect; while connecting,
+  it says so. After a connect it lists the seeded CUxD devices, after a "Loading inventory" in the
+  status bar, each with "Methods", collapsed, and "Channels", expanded, with its channels.
+  Disconnecting clears it.
+- **Datapoints:** expanding a channel shows "Methods", collapsed, and "Datapoints", expanded, with
+  its datapoints at once, each with its value type, its range and unit where it has them, and
+  "events" if it sends them: `LEVEL` of `Test dimmer:1` reads "float, 0 to 1, 100%, events",
+  `STATE` of `Test switch:1` "boolean, events". On a CCU with HmIP or BidCos devices, a datapoint
+  with a value list, such as `ERROR`, reads "value list (…)" with its names.
+- **Methods:** a device's "Methods" lists `Channels(): object` and the others, a channel's
+  `DPByHssDP(string name): object` and the others. Expanding `LEVEL` of `Test dimmer:1` shows
+  `Value(): real`, `State(): real`, `State(real value)` reading "0 to 1, 100%", and "General",
+  collapsed, with `LastValue(): var` and the others; `TIMER_STOP` of `Test timer:1` shows only
+  `State(boolean value)`, reading "action".
+- **Refresh inventory:** with a device, its channels, a channel and its methods expanded, the
+  view's title action loads the inventory again; the view keeps its items meanwhile and what was
+  expanded stays so. `Test timer`, renamed in the WebUI (and back afterwards), shows its new name,
+  still expanded.
 - **Failed load:** refreshing after `npm run ccu:down` reports the failure with "Retry", and the
   view keeps the inventory it had.
 - **German:** `npm run extension:german`, from its second start on (the first registers the
   German Language Pack), shows the commands,
-  the CCU Profiles and Devices views and their welcome texts, a datapoint's description, the
+  the CCU Profiles and Devices views and their welcome texts, the Devices view's groups, a
+  datapoint's description and that of its `State(value)`, the
   setting's descriptions, the status bar and the messages of adding a profile and of a failed
   connect in German.
 

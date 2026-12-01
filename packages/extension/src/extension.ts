@@ -72,6 +72,7 @@ export class Extension {
             inventory.clear();
             break;
           case "connecting":
+            showInventoryState({ kind: "connecting" });
             break;
         }
       },
@@ -130,7 +131,8 @@ export class Extension {
   }
 }
 
-function showInventoryState(state: InventoryState): void {
+/** Sets the context key to the inventory's state, or to `connecting` while there's none yet as a connect is under way. */
+function showInventoryState(state: InventoryState | { readonly kind: "connecting" }): void {
   void commands.executeCommand("setContext", INVENTORY_STATE_CONTEXT, state.kind);
 }
 
