@@ -1,18 +1,22 @@
 import { afterAll, assert, beforeAll, describe, expect, test } from "vitest";
-import { fetchDatapoints, fetchDevices } from "../../../src/inventory/fetchInventory";
-import { devicesScript } from "../../../src/inventory/inventoryScripts";
-import { parseDevices } from "../../../src/inventory/regaInventoryWire";
+import { fetchDevices } from "../../../src/inventory/fetchInventory";
+import { datapointsScript, devicesScript } from "../../../src/inventory/inventoryScripts";
+import { parseDatapoints, parseDevices } from "../../../src/inventory/regaInventoryWire";
 import { logInToTestCcu, TEST_CCU_HTTP_URL } from "../../support/testCcu";
 import type { CcuSession } from "../../../src/ccu/ccuSession";
-import type { Device } from "../../../src/inventory/inventory";
+import type { Datapoint, Device } from "../../../src/inventory/inventory";
 
 // An ID no object of the test CCU has.
 const MISSING_ID = 999_999;
 
-function findTestSwitch(devices: readonly Device[]): Device {
-  const testSwitch = devices.find((device) => device.name === "Test switch");
-  assert(testSwitch !== undefined);
-  return testSwitch;
+function findDevice(devices: readonly Device[], name: string): Device {
+  const found = devices.find((device) => device.name === name);
+  assert(found !== undefined);
+  return found;
+}
+
+function datapointsOf(devices: readonly Device[]): readonly Datapoint[] {
+  return devices.flatMap((device) => device.channels).flatMap((channel) => channel.datapoints);
 }
 
 describe("fetching the inventory", () => {
@@ -40,7 +44,7 @@ describe("fetching the inventory", () => {
   });
 
   test("a device has its interface and channels", () => {
-    const testSwitch = findTestSwitch(devices);
+    const testSwitch = findDevice(devices, "Test switch");
 
     expect(testSwitch).toMatchObject({ address: "CUX2801001", interfaceName: "CUxD" });
     expect(testSwitch.channels).toContainEqual(
@@ -50,7 +54,7 @@ describe("fetching the inventory", () => {
 
   // The missing ID comes second, so a script that kept the previous object would write that one again.
   test("a device deleted since its ID was read is left out", async () => {
-    const { id } = findTestSwitch(devices);
+    const { id } = findDevice(devices, "Test switch");
 
     const run = await session.runScript(devicesScript([id, MISSING_ID]));
 
@@ -59,23 +63,21 @@ describe("fetching the inventory", () => {
   });
 
   test("a channel deleted since its ID was read has no datapoints", async () => {
-    const [channel] = findTestSwitch(devices).channels;
+    const [channel] = findDevice(devices, "Test switch").channels;
     assert(channel !== undefined);
 
-    const result = await fetchDatapoints(session, [channel.id, MISSING_ID]);
+    const run = await session.runScript(datapointsScript([channel.id, MISSING_ID]));
 
+    assert(run.kind === "scriptRun");
+    const result = parseDatapoints(run.output, [channel.id, MISSING_ID]);
     assert(result.kind === "fetched");
     expect(result.objects.get(MISSING_ID)).toStrictEqual([]);
   });
 
-  test("the datapoints of several channels are fetched by channel", async () => {
-    const [first, second] = findTestSwitch(devices).channels.map((channel) => channel.id);
-    assert(first !== undefined && second !== undefined);
+  test("a channel has its datapoints", () => {
+    const [first, second] = findDevice(devices, "Test switch").channels;
 
-    const result = await fetchDatapoints(session, [first, second]);
-
-    assert(result.kind === "fetched");
-    expect(result.objects.get(first)).toContainEqual(
+    expect(first?.datapoints).toContainEqual(
       expect.objectContaining({
         name: "STATE",
         valueType: "boolean",
@@ -84,6 +86,13 @@ describe("fetching the inventory", () => {
         sendsEvents: true,
       }),
     );
-    expect(result.objects.get(second)).not.toHaveLength(0);
+    expect(second?.datapoints).not.toHaveLength(0);
+  });
+
+  test("a datapoint has its range and unit, and an action is marked", () => {
+    expect(datapointsOf([findDevice(devices, "Test dimmer")])).toContainEqual(
+      expect.objectContaining({ name: "LEVEL", unit: "100%", range: { minimum: 0, maximum: 1 }, isAction: false }),
+    );
+    expect(datapointsOf(devices)).toContainEqual(expect.objectContaining({ name: "TOGGLE", isAction: true }));
   });
 });

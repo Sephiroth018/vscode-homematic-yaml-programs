@@ -4,7 +4,7 @@ export { HttpJsonRpcClient } from "./ccu/httpJsonRpcClient";
 export type { JsonRpcCallFailure, JsonRpcCallResult, JsonRpcClient } from "./ccu/httpJsonRpcClient";
 export { NodeHttpTransport } from "./ccu/nodeHttpTransport";
 export type { CcuAddress } from "./ccu/nodeHttpTransport";
-export { fetchDatapoints, fetchDevices } from "./inventory/fetchInventory";
+export { fetchDevices } from "./inventory/fetchInventory";
 export type { ScriptRunner } from "./inventory/fetchInventory";
 export type { Channel, Datapoint, Device, InventoryResult, ValueType } from "./inventory/inventory";
 export { SystemScheduler } from "./systemScheduler";

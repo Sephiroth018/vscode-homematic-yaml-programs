@@ -2,6 +2,7 @@ import { SystemScheduler } from "@vscode-homematic-yaml-programs/core";
 import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
 import { DEACTIVATE_LIMIT_MS, Extension } from "../../src/extension";
 import { aProfile, HOME_ENTRY, methodsCalled, success } from "../support/ccuFakes";
+import { scriptOutput, UNREACHABLE } from "../support/inventoryFakes";
 import { firstEventEmitter, givenProfiles } from "../support/vscodeAnswers";
 import { commands, window, workspace } from "../support/vscodeMock";
 import type { JsonRpcClient } from "@vscode-homematic-yaml-programs/core";
@@ -39,6 +40,13 @@ function registeredCommand(id: string): (...rest: readonly unknown[]) => Promise
   return registration[1];
 }
 
+/** Returns the values the inventory's context key was set to, in order. */
+function inventoryContexts(): readonly unknown[] {
+  return commands.executeCommand.mock.calls.flatMap(([id, key, value]) =>
+    id === "setContext" && key === "homematicYamlPrograms.inventoryState" ? [value] : [],
+  );
+}
+
 describe("Extension", () => {
   let statusBarItem: FakeStatusBarItem;
   let call: CallMock;
@@ -50,8 +58,12 @@ describe("Extension", () => {
   beforeEach(() => {
     statusBarItem = { text: "", command: undefined, show: vi.fn(), dispose: vi.fn() };
     window.createStatusBarItem.mockReturnValue(statusBarItem);
+    window.withProgress.mockImplementation((_options, task) => task());
     givenProfiles(HOME_ENTRY);
-    call = vi.fn<JsonRpcClient["call"]>().mockResolvedValue(success("abc"));
+    // The inventory's scripts find no devices; the login gets its session ID.
+    call = vi
+      .fn<JsonRpcClient["call"]>()
+      .mockImplementation((method) => Promise.resolve(success(method === "ReGa.runScript" ? scriptOutput() : "abc")));
   });
 
   afterEach(() => {
@@ -73,9 +85,85 @@ describe("Extension", () => {
         "homematicYamlPrograms.removeProfile",
         "homematicYamlPrograms.showProfiles",
         "homematicYamlPrograms.editProfilesJson",
+        "homematicYamlPrograms.refreshInventory",
       ],
-      12,
+      15,
     ]);
+  });
+
+  test("activating shows the devices in their view, and no inventory", () => {
+    anExtension().activate(anExtensionContext());
+
+    expect(window.registerTreeDataProvider).toHaveBeenCalledWith("homematicYamlPrograms.devices", expect.anything());
+    expect(inventoryContexts()).toStrictEqual(["none"]);
+  });
+
+  test("connecting loads the inventory, with progress in the status bar", async () => {
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.connect")();
+
+    await vi.waitFor(() => {
+      expect(inventoryContexts()).toStrictEqual(["none", "loading", "loaded"]);
+    });
+    expect(window.withProgress).toHaveBeenCalledWith(
+      { location: 10, title: "Loading inventory" },
+      expect.any(Function),
+    );
+  });
+
+  test("disconnecting clears the inventory", async () => {
+    anExtension().activate(anExtensionContext());
+    await registeredCommand("homematicYamlPrograms.connect")();
+
+    await registeredCommand("homematicYamlPrograms.disconnect")();
+
+    expect(inventoryContexts().at(-1)).toBe("none");
+  });
+
+  test("the refresh command loads the inventory again", async () => {
+    anExtension().activate(anExtensionContext());
+    await registeredCommand("homematicYamlPrograms.connect")();
+
+    await registeredCommand("homematicYamlPrograms.refreshInventory")();
+
+    expect(methodsCalled(call).filter((method) => method === "ReGa.runScript")).toHaveLength(2);
+  });
+
+  test("the refresh command while disconnected loads nothing", async () => {
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.refreshInventory")();
+
+    expect(window.withProgress).not.toHaveBeenCalled();
+  });
+
+  test("a failed load offers to retry, and retrying loads again", async () => {
+    window.showErrorMessage.mockResolvedValueOnce("Retry");
+    call.mockResolvedValueOnce(success("abc")).mockResolvedValueOnce(UNREACHABLE);
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.connect")();
+
+    await vi.waitFor(() => {
+      expect(inventoryContexts()).toStrictEqual(["none", "loading", "failed", "loading", "loaded"]);
+    });
+    expect(window.showErrorMessage).toHaveBeenCalledWith(
+      "Loading the inventory of Home failed. CCU unreachable (refused).",
+      "Retry",
+    );
+  });
+
+  test("a failed load with the offer dismissed stays failed", async () => {
+    call.mockResolvedValueOnce(success("abc")).mockResolvedValueOnce(UNREACHABLE);
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.connect")();
+
+    await vi.waitFor(() => {
+      expect(window.showErrorMessage).toHaveBeenCalledOnce();
+    });
+    expect(inventoryContexts().at(-1)).toBe("failed");
   });
 
   test("activating shows the profiles in their view", () => {
@@ -107,7 +195,7 @@ describe("Extension", () => {
     onChange({ affectsConfiguration: () => true });
 
     await vi.waitFor(() => {
-      expect(methodsCalled(call)).toStrictEqual(["Session.login", "Session.logout"]);
+      expect(methodsCalled(call)).toStrictEqual(["Session.login", "ReGa.runScript", "Session.logout"]);
     });
   });
 
@@ -183,7 +271,8 @@ describe("Extension", () => {
 
     await registeredCommand(command)();
 
-    expect(commands.executeCommand.mock.calls.map(([id]) => id)).toStrictEqual([runs]);
+    // Activating sets the inventory's context key.
+    expect(commands.executeCommand.mock.calls.map(([id]) => id)).toStrictEqual(["setContext", runs]);
   });
 
   test("the status bar item follows the connection", async () => {
@@ -204,7 +293,7 @@ describe("Extension", () => {
 
     await extension.deactivate();
 
-    expect(methodsCalled(call)).toStrictEqual(["Session.login", "Session.logout"]);
+    expect(methodsCalled(call)).toStrictEqual(["Session.login", "ReGa.runScript", "Session.logout"]);
   });
 
   test("deactivating stops waiting for the logout at VS Code's limit", async () => {

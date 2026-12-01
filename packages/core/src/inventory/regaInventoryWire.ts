@@ -20,6 +20,15 @@ const READ_OPERATION = 1;
 const WRITE_OPERATION = 2;
 const EVENT_OPERATION = 4;
 
+/** The ValueSubType() of an action (`istAction`). */
+const ACTION_SUB_TYPE = 28;
+
+/** A channel as the devices script writes it. */
+type ListedChannel = Omit<Channel, "datapoints">;
+
+/** A device as the devices script writes it. */
+type ListedDevice = Omit<Device, "channels"> & { readonly channels: readonly ListedChannel[] };
+
 /** Parses the output of the device IDs script. */
 export function parseDeviceIds(output: string): InventoryResult<readonly number[]> {
   return parseLines(output, (lines) => {
@@ -29,9 +38,9 @@ export function parseDeviceIds(output: string): InventoryResult<readonly number[
 }
 
 /** Parses the output of the devices script. */
-export function parseDevices(output: string): InventoryResult<readonly Device[]> {
+export function parseDevices(output: string): InventoryResult<readonly ListedDevice[]> {
   return parseLines(output, (lines) => {
-    const devices: (Device & { readonly channels: Channel[] })[] = [];
+    const devices: (ListedDevice & { readonly channels: ListedChannel[] })[] = [];
     for (const [kind, idField, name, address, ...rest] of lines) {
       const id = parseNumber(idField);
       if (id === undefined || name === undefined || address === undefined) return undefined;
@@ -52,40 +61,76 @@ export function parseDevices(output: string): InventoryResult<readonly Device[]>
   });
 }
 
-/** Parses the output of the datapoints script for the channels, each of which is in the result. */
+/**
+ * Parses the output of the datapoints script for the channels, each of which is in the result; one deleted on the CCU
+ * since the devices were read has none.
+ */
 export function parseDatapoints(
   output: string,
   channelIds: readonly number[],
 ): InventoryResult<ReadonlyMap<number, readonly Datapoint[]>> {
   return parseLines(output, (lines) => {
     const datapoints = new Map(channelIds.map((channelId): [number, Datapoint[]] => [channelId, []]));
-    for (const [channelIdField, idField, name, valueTypeField, operationsField, ...excess] of lines) {
+    for (const [channelIdField, ...fields] of lines) {
       const channelId = parseNumber(channelIdField);
       const channelDatapoints = channelId === undefined ? undefined : datapoints.get(channelId);
-      const id = parseNumber(idField);
-      const valueType = parseNumber(valueTypeField);
-      const operations = parseNumber(operationsField);
-      if (
-        channelDatapoints === undefined ||
-        id === undefined ||
-        name === undefined ||
-        valueType === undefined ||
-        operations === undefined ||
-        excess.length > 0
-      ) {
+      const datapoint = parseDatapoint(fields);
+      if (channelDatapoints === undefined || datapoint === undefined) {
         return undefined;
       }
-      channelDatapoints.push({
-        id,
-        name,
-        valueType: VALUE_TYPES.get(valueType) ?? "other",
-        canRead: (operations & READ_OPERATION) !== 0,
-        canWrite: (operations & WRITE_OPERATION) !== 0,
-        sendsEvents: (operations & EVENT_OPERATION) !== 0,
-      });
+      channelDatapoints.push(datapoint);
     }
     return datapoints;
   });
+}
+
+/** Parses the fields of a datapoint's line that follow its channel's ID. */
+function parseDatapoint(fields: readonly string[]): Datapoint | undefined {
+  const [idField, name, valueTypeField, operationsField, subTypeField, unit, minimum, maximum, valueList, ...excess] =
+    fields;
+  const id = parseNumber(idField);
+  const valueTypeNumber = parseNumber(valueTypeField);
+  const operations = parseNumber(operationsField);
+  const subType = parseNumber(subTypeField);
+  if (
+    id === undefined ||
+    name === undefined ||
+    valueTypeNumber === undefined ||
+    operations === undefined ||
+    subType === undefined ||
+    unit === undefined ||
+    minimum === undefined ||
+    maximum === undefined ||
+    valueList === undefined ||
+    excess.length > 0
+  ) {
+    return undefined;
+  }
+  const valueType = VALUE_TYPES.get(valueTypeNumber) ?? "other";
+  const range = parseRange(valueType, minimum, maximum);
+  return {
+    id,
+    name,
+    valueType,
+    ...(unit === "" ? {} : { unit }),
+    ...(range === undefined ? {} : { range }),
+    // Separated as a system variable's list is; no datapoint of the test CCU has one to verify that with.
+    ...(valueList === "" ? {} : { valueList: valueList.split(";") }),
+    isAction: subType === ACTION_SUB_TYPE,
+    canRead: (operations & READ_OPERATION) !== 0,
+    canWrite: (operations & WRITE_OPERATION) !== 0,
+    sendsEvents: (operations & EVENT_OPERATION) !== 0,
+  };
+}
+
+/** Returns the range of a number's ValueMin() and ValueMax(); other types write `false` and `true`, or nothing. */
+function parseRange(valueType: ValueType, minimumField: string, maximumField: string): Datapoint["range"] {
+  if (valueType !== "integer" && valueType !== "float") {
+    return undefined;
+  }
+  const minimum = parseDecimal(minimumField);
+  const maximum = parseDecimal(maximumField);
+  return minimum === undefined || maximum === undefined ? undefined : { minimum, maximum };
 }
 
 /**
@@ -110,6 +155,11 @@ function parseLines<T>(
 
 function parseNumber(field: string | undefined): number | undefined {
   return field !== undefined && /^\d+$/.test(field) ? Number(field) : undefined;
+}
+
+/** Parses a number that may be negative or have decimals, such as `-99999.000000`. */
+function parseDecimal(field: string): number | undefined {
+  return /^-?\d+(\.\d+)?$/.test(field) ? Number(field) : undefined;
 }
 
 /**

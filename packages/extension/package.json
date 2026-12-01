@@ -76,6 +76,13 @@
         "title": "%command.editProfilesJson%",
         "category": "Homematic",
         "icon": "$(json)"
+      },
+      {
+        "command": "homematicYamlPrograms.refreshInventory",
+        "title": "%command.refreshInventory%",
+        "category": "Homematic",
+        "icon": "$(refresh)",
+        "enablement": "homematicYamlPrograms.inventoryState == loaded || homematicYamlPrograms.inventoryState == failed"
       }
     ],
     "viewsContainers": {
@@ -93,6 +100,11 @@
           "id": "homematicYamlPrograms.profiles",
           "name": "%view.profiles%",
           "icon": "media/homematic.svg"
+        },
+        {
+          "id": "homematicYamlPrograms.devices",
+          "name": "%view.devices%",
+          "icon": "media/homematic.svg"
         }
       ]
     },
@@ -100,10 +112,30 @@
       {
         "view": "homematicYamlPrograms.profiles",
         "contents": "%viewsWelcome.profiles%"
+      },
+      {
+        "view": "homematicYamlPrograms.devices",
+        "contents": "%viewsWelcome.inventory.none%",
+        "when": "homematicYamlPrograms.inventoryState == none"
+      },
+      {
+        "view": "homematicYamlPrograms.devices",
+        "contents": "%viewsWelcome.inventory.loading%",
+        "when": "homematicYamlPrograms.inventoryState == loading"
+      },
+      {
+        "view": "homematicYamlPrograms.devices",
+        "contents": "%viewsWelcome.inventory.failed%",
+        "when": "homematicYamlPrograms.inventoryState == failed"
       }
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "homematicYamlPrograms.refreshInventory",
+          "when": "view == homematicYamlPrograms.devices",
+          "group": "navigation@1"
+        },
         {
           "command": "homematicYamlPrograms.addProfile",
           "when": "view == homematicYamlPrograms.profiles",

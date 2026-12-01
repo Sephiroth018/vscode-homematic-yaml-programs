@@ -16,7 +16,8 @@ restricted or adapted for them.
 
 ### Status
 
-In development. The extension connects to a CCU; it shows nothing as YAML yet.
+In development. The extension connects to a CCU and shows its devices; it shows nothing as YAML
+yet.
 
 ### Installation and usage
 
@@ -52,6 +53,12 @@ certificate for that CCU, so use it only in a network you trust.
 
 The profiles are kept in the setting `homematicYamlPrograms.profiles`, in the user settings or, if
 the workspace settings have it, there. **Homematic: Edit CCU Profiles in settings.json** opens it.
+
+While connected, the "Devices" view of the Homematic view lists the CCU's devices with their
+channels and datapoints, each datapoint with its value type, its range and unit where it has them,
+and whether it sends events. All of it is loaded on connecting. **Homematic: Refresh Inventory**,
+also in the view's title, loads it again; the view shows what it had until the new one has arrived,
+and what was expanded stays so. Disconnecting clears the view.
 
 ### Building
 
@@ -98,7 +105,8 @@ wird nichts eingeschränkt oder angepasst.
 
 ### Status
 
-In Entwicklung. Die Erweiterung verbindet sich mit einer CCU; als YAML zeigt sie noch nichts.
+In Entwicklung. Die Erweiterung verbindet sich mit einer CCU und zeigt ihre Geräte; als YAML zeigt
+sie noch nichts.
 
 ### Installation und Benutzung
 
@@ -139,6 +147,13 @@ vertrauenswürdigen Netz verwenden.
 Die Profile stehen in der Einstellung `homematicYamlPrograms.profiles`, in den
 Benutzereinstellungen oder, wenn die Arbeitsbereichseinstellungen sie haben, dort.
 **Homematic: CCU-Profile in settings.json bearbeiten** öffnet sie.
+
+Solange die Verbindung besteht, listet die Ansicht „Geräte“ unter „Homematic“ die Geräte der CCU
+mit ihren Kanälen und Datenpunkten, jeden Datenpunkt mit seinem Werttyp, Wertebereich und Einheit,
+soweit er sie hat, und ob er Ereignisse meldet. Alles wird beim Verbinden geladen.
+**Homematic: Inventar neu laden**, auch in der Titelleiste der Ansicht, lädt es erneut; bis das neue
+Inventar da ist, zeigt die Ansicht das bisherige, und Aufgeklapptes bleibt aufgeklappt. Trennen
+leert die Ansicht.
 
 ### Bauen
 

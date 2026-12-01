@@ -1,11 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
-import { DEVICES_PER_SCRIPT, fetchDatapoints, fetchDevices } from "../../../src/inventory/fetchInventory";
+import { CHANNELS_PER_SCRIPT, DEVICES_PER_SCRIPT, fetchDevices } from "../../../src/inventory/fetchInventory";
 import { datapointsScript, deviceIdsScript, devicesScript } from "../../../src/inventory/inventoryScripts";
+import { datapointLine } from "../../support/datapointLine";
 import { scriptOutput } from "../../support/scriptOutput";
 import type { ScriptResult } from "../../../src/ccu/ccuSession";
 import type { ScriptRunner } from "../../../src/inventory/fetchInventory";
 
-const IDS = Array.from({ length: DEVICES_PER_SCRIPT + 1 }, (_, index) => index + 1);
+const DEVICE_IDS = Array.from({ length: DEVICES_PER_SCRIPT + 1 }, (_, index) => index + 1);
+const CHANNEL_IDS = Array.from({ length: CHANNELS_PER_SCRIPT + 1 }, (_, index) => index + 100);
 const UNREACHABLE = { kind: "unreachable", message: "refused" } as const;
 
 function scriptRun(...lines: readonly string[]): ScriptResult {
@@ -16,22 +18,53 @@ function deviceLine(id: number): string {
   return `device\t${id}\tName\tAddress\tCUxD\tType`;
 }
 
+function channelLine(id: number): string {
+  return `channel\t${id}\tName\tAddress\tType`;
+}
+
+/** Returns a mocked runner that answers with `answers` in turn. */
+function runScriptAnswering(...answers: readonly ScriptResult[]) {
+  return answers.reduce(
+    (runScript, answer) => runScript.mockResolvedValueOnce(answer),
+    vi.fn<ScriptRunner["runScript"]>(),
+  );
+}
+
 describe("fetchDevices", () => {
   test("more devices than one script reads are read in chunks, one after another", async () => {
-    const runScript = vi
-      .fn<ScriptRunner["runScript"]>()
-      .mockResolvedValueOnce(scriptRun(...IDS.map(String)))
-      .mockResolvedValueOnce(scriptRun(deviceLine(1)))
-      .mockResolvedValueOnce(scriptRun(deviceLine(51)));
+    const runScript = runScriptAnswering(
+      scriptRun(...DEVICE_IDS.map(String)),
+      scriptRun(deviceLine(1)),
+      scriptRun(deviceLine(51)),
+    );
 
     const result = await fetchDevices({ runScript });
 
     expect(runScript.mock.calls).toStrictEqual([
       [deviceIdsScript()],
-      [devicesScript(IDS.slice(0, DEVICES_PER_SCRIPT))],
-      [devicesScript(IDS.slice(DEVICES_PER_SCRIPT))],
+      [devicesScript(DEVICE_IDS.slice(0, DEVICES_PER_SCRIPT))],
+      [devicesScript(DEVICE_IDS.slice(DEVICES_PER_SCRIPT))],
     ]);
     expect(result).toMatchObject({ kind: "fetched", objects: [{ id: 1 }, { id: 51 }] });
+  });
+
+  test("the datapoints of more channels than one script reads are read in chunks, into their channels", async () => {
+    const runScript = runScriptAnswering(
+      scriptRun("1"),
+      scriptRun(deviceLine(1), ...CHANNEL_IDS.map(channelLine)),
+      scriptRun(datapointLine({ channelId: "100", id: "1000" })),
+      scriptRun(datapointLine({ channelId: "150", id: "1001" })),
+    );
+
+    const result = await fetchDevices({ runScript });
+
+    expect(runScript.mock.calls.slice(2)).toStrictEqual([
+      [datapointsScript(CHANNEL_IDS.slice(0, CHANNELS_PER_SCRIPT))],
+      [datapointsScript(CHANNEL_IDS.slice(CHANNELS_PER_SCRIPT))],
+    ]);
+    expect(result).toHaveProperty("objects.0.channels.0.datapoints.0.id", 1000);
+    expect(result).toHaveProperty("objects.0.channels.1.datapoints", []);
+    expect(result).toHaveProperty("objects.0.channels.50.datapoints.0.id", 1001);
   });
 
   test("no devices run no script for them", async () => {
@@ -48,31 +81,17 @@ describe("fetchDevices", () => {
     expect(await fetchDevices({ runScript })).toStrictEqual(UNREACHABLE);
   });
 
-  test("a failure midway is returned and ends the reading", async () => {
-    const runScript = vi
-      .fn<ScriptRunner["runScript"]>()
-      .mockResolvedValueOnce(scriptRun(...IDS.map(String)))
-      .mockResolvedValue(UNREACHABLE);
+  test("a failure to read the devices is returned and ends the reading", async () => {
+    const runScript = runScriptAnswering(scriptRun(...DEVICE_IDS.map(String)), UNREACHABLE);
 
     const result = await fetchDevices({ runScript });
 
     expect([result, runScript.mock.calls.length]).toStrictEqual([UNREACHABLE, 2]);
   });
-});
 
-describe("fetchDatapoints", () => {
-  test("one script reads the datapoints of the channels", async () => {
-    const runScript = vi.fn<ScriptRunner["runScript"]>().mockResolvedValue(scriptRun("1\t10\tSTATE\t2\t7"));
+  test("a failure to read the datapoints is returned", async () => {
+    const runScript = runScriptAnswering(scriptRun("1"), scriptRun(deviceLine(1), channelLine(100)), UNREACHABLE);
 
-    const result = await fetchDatapoints({ runScript }, [1]);
-
-    expect(runScript.mock.calls).toStrictEqual([[datapointsScript([1])]]);
-    expect(result).toMatchObject({ kind: "fetched", objects: new Map([[1, [{ id: 10 }]]]) });
-  });
-
-  test("a failure is returned", async () => {
-    const runScript = vi.fn<ScriptRunner["runScript"]>().mockResolvedValue(UNREACHABLE);
-
-    expect(await fetchDatapoints({ runScript }, [1])).toStrictEqual(UNREACHABLE);
+    expect(await fetchDevices({ runScript })).toStrictEqual(UNREACHABLE);
   });
 });

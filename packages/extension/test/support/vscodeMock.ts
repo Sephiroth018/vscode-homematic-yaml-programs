@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import type { Mock } from "vitest";
-import type { ConfigurationChangeEvent, Disposable, InputBoxOptions } from "vscode";
+import type { ConfigurationChangeEvent, Disposable, InputBoxOptions, ProgressOptions } from "vscode";
 
 type MockedMembers<Name extends string> = Readonly<Record<Name, Mock>>;
 
@@ -12,7 +12,10 @@ export const window: MockedMembers<
   | "showInformationMessage"
   | "showQuickPick"
   | "showWarningMessage"
-> & { readonly showInputBox: Mock<(options: InputBoxOptions) => Promise<string | undefined>> } = {
+> & {
+  readonly showInputBox: Mock<(options: InputBoxOptions) => Promise<string | undefined>>;
+  readonly withProgress: Mock<(options: ProgressOptions, task: () => Promise<unknown>) => Promise<unknown>>;
+} = {
   createStatusBarItem: vi.fn(),
   registerTreeDataProvider: vi.fn(),
   showErrorMessage: vi.fn(),
@@ -20,6 +23,7 @@ export const window: MockedMembers<
   showInputBox: vi.fn(),
   showQuickPick: vi.fn(),
   showWarningMessage: vi.fn(),
+  withProgress: vi.fn(),
 };
 
 export const workspace: MockedMembers<"getConfiguration"> & {
@@ -63,6 +67,9 @@ export const TreeItem: Mock<(label: string, collapsibleState: number) => object>
 ) {
   return { label, collapsibleState };
 });
+
+// eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's enum.
+export const ProgressLocation = { Window: 10 } as const;
 
 // eslint-disable-next-line @typescript-eslint/naming-convention -- mirrors the VS Code API's enum.
 export const StatusBarAlignment = { Left: 1, Right: 2 } as const;

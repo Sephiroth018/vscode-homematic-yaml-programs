@@ -58,5 +58,15 @@
   "{0} on {1}": "{0} auf {1}",
   "Not connected. Click to connect.": "Nicht verbunden. Zum Verbinden klicken.",
   "Connecting to {0}…": "Verbinde mit {0} …",
-  "Connected to {0} as {1}. Click to disconnect.": "Mit {0} als {1} verbunden. Zum Trennen klicken."
+  "Connected to {0} as {1}. Click to disconnect.": "Mit {0} als {1} verbunden. Zum Trennen klicken.",
+  "Loading inventory": "Inventar wird geladen",
+  "Loading the inventory of {0} failed. {1}": "Laden des Inventars von {0} fehlgeschlagen. {1}",
+  "Retry": "Erneut versuchen",
+  "{0} to {1}": "{0} bis {1}",
+  "events": "Ereignisse",
+  "boolean": "Wahrheitswert",
+  "integer": "Ganzzahl",
+  "float": "Gleitkommazahl",
+  "string": "Zeichenkette",
+  "other type": "anderer Typ"
 }

@@ -55,7 +55,9 @@ foreach (channelId, ${idList(channelIds)}) {
     foreach (datapointId, channel.DPs().EnumUsedIDs()) {
       datapoint = dom.GetObject(datapointId);
       Write(channelId # "\\t" # datapointId # "\\t" # datapoint.HssType().UriEncode() # "\\t");
-      WriteLine(datapoint.ValueType() # "\\t" # datapoint.Operations());
+      Write(datapoint.ValueType() # "\\t" # datapoint.Operations() # "\\t" # datapoint.ValueSubType() # "\\t");
+      Write(datapoint.ValueUnit().UriEncode() # "\\t" # datapoint.ValueMin() # "\\t" # datapoint.ValueMax() # "\\t");
+      WriteLine(datapoint.ValueList().UriEncode());
     }
   }
 }
