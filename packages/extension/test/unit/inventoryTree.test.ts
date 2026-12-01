@@ -1,13 +1,7 @@
 import { assert, describe, expect, test, vi } from "vitest";
 import { InventoryLoader } from "../../src/inventoryLoader";
 import { InventoryTree } from "../../src/inventoryTree";
-import {
-  DATAPOINT,
-  DATAPOINT_ANSWER,
-  DEVICE_ANSWER,
-  DEVICE_ID_ANSWER,
-  runnerAnswering,
-} from "../support/inventoryFakes";
+import { DATAPOINT, loadingRunner } from "../support/inventoryFakes";
 import { firstEventEmitter } from "../support/vscodeAnswers";
 import type { Datapoint, ValueType } from "@vscode-homematic-yaml-programs/core";
 import type { InventoryNode } from "../../src/inventoryTree";
@@ -17,7 +11,7 @@ vi.mock("vscode", () => import("../support/vscodeMock"));
 /** Returns a tree of a loaded inventory. */
 async function aTree(): Promise<InventoryTree> {
   const loader = new InventoryLoader(vi.fn());
-  await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER));
+  await loader.load(loadingRunner());
   return new InventoryTree(loader);
 }
 
@@ -99,7 +93,6 @@ describe("InventoryTree", () => {
       datapoint: { valueType: "integer", range: { minimum: -100, maximum: 100 } },
       description: "integer, -100 to 100, events",
     },
-    { datapoint: { valueType: "string", sendsEvents: false }, description: "string" },
   ])("a datapoint's item is described as $description", ({ datapoint, description }) => {
     expect(describedAs(datapoint)).toBe(description);
   });

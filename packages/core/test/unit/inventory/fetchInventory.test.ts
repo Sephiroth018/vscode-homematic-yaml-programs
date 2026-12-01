@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { CHANNELS_PER_SCRIPT, DEVICES_PER_SCRIPT, fetchDevices } from "../../../src/inventory/fetchInventory";
 import { datapointsScript, deviceIdsScript, devicesScript } from "../../../src/inventory/inventoryScripts";
+import { datapointLine } from "../../support/datapointLine";
 import { scriptOutput } from "../../support/scriptOutput";
 import type { ScriptResult } from "../../../src/ccu/ccuSession";
 import type { ScriptRunner } from "../../../src/inventory/fetchInventory";
@@ -19,10 +20,6 @@ function deviceLine(id: number): string {
 
 function channelLine(id: number): string {
   return `channel\t${id}\tName\tAddress\tType`;
-}
-
-function datapointLine(channelId: number, id: number): string {
-  return `${channelId}\t${id}\tSTATE\t2\t7\t0\t\tfalse\ttrue\t`;
 }
 
 /** Returns a mocked runner that answers with `answers` in turn. */
@@ -55,8 +52,8 @@ describe("fetchDevices", () => {
     const runScript = runScriptAnswering(
       scriptRun("1"),
       scriptRun(deviceLine(1), ...CHANNEL_IDS.map(channelLine)),
-      scriptRun(datapointLine(100, 1000)),
-      scriptRun(datapointLine(150, 1001)),
+      scriptRun(datapointLine({ channelId: "100", id: "1000" })),
+      scriptRun(datapointLine({ channelId: "150", id: "1001" })),
     );
 
     const result = await fetchDevices({ runScript });

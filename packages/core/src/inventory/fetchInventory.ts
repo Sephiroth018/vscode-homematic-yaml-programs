@@ -1,7 +1,7 @@
 import { datapointsScript, deviceIdsScript, devicesScript } from "./inventoryScripts";
 import { parseDatapoints, parseDeviceIds, parseDevices } from "./regaInventoryWire";
 import type { ScriptResult } from "../ccu/ccuSession";
-import type { Datapoint, Device, InventoryResult } from "./inventory";
+import type { Device, InventoryResult } from "./inventory";
 
 /** How many devices one script reads; ReGa runs nothing else while a script runs. */
 export const DEVICES_PER_SCRIPT = 50;
@@ -30,7 +30,9 @@ export async function fetchDevices(runner: ScriptRunner): Promise<InventoryResul
     return listed;
   }
   const channelIds = listed.objects.flatMap((device) => device.channels.map((channel) => channel.id));
-  const fetched = await readInChunks(channelIds, CHANNELS_PER_SCRIPT, (chunk) => readDatapoints(runner, chunk));
+  const fetched = await readInChunks(channelIds, CHANNELS_PER_SCRIPT, (chunk) =>
+    readWithScript(runner, datapointsScript(chunk), (output) => parseDatapoints(output, chunk)),
+  );
   if (fetched.kind !== "fetched") {
     return fetched;
   }
@@ -39,28 +41,16 @@ export async function fetchDevices(runner: ScriptRunner): Promise<InventoryResul
     kind: "fetched",
     objects: listed.objects.map((device) => ({
       ...device,
-      // A channel deleted on the CCU since the devices were read has none.
       channels: device.channels.map((channel) => ({ ...channel, datapoints: datapoints.get(channel.id) ?? [] })),
     })),
   };
-}
-
-/** Reads the datapoints of the channels, each with its channel's ID. */
-async function readDatapoints(
-  runner: ScriptRunner,
-  channelIds: readonly number[],
-): Promise<InventoryResult<readonly (readonly [number, readonly Datapoint[]])[]>> {
-  const result = await readWithScript(runner, datapointsScript(channelIds), (output) =>
-    parseDatapoints(output, channelIds),
-  );
-  return result.kind === "fetched" ? { kind: "fetched", objects: [...result.objects] } : result;
 }
 
 /** Reads the objects of the IDs, `size` IDs at a time, one chunk after another, until one fails. */
 async function readInChunks<T>(
   ids: readonly number[],
   size: number,
-  read: (chunk: readonly number[]) => Promise<InventoryResult<readonly T[]>>,
+  read: (chunk: readonly number[]) => Promise<InventoryResult<Iterable<T>>>,
 ): Promise<InventoryResult<readonly T[]>> {
   const objects: T[] = [];
   for (let start = 0; start < ids.length; start += size) {

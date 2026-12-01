@@ -24,10 +24,10 @@ const EVENT_OPERATION = 4;
 const ACTION_SUB_TYPE = 28;
 
 /** A channel as the devices script writes it. */
-export type ListedChannel = Omit<Channel, "datapoints">;
+type ListedChannel = Omit<Channel, "datapoints">;
 
 /** A device as the devices script writes it. */
-export type ListedDevice = Omit<Device, "channels"> & { readonly channels: readonly ListedChannel[] };
+type ListedDevice = Omit<Device, "channels"> & { readonly channels: readonly ListedChannel[] };
 
 /** Parses the output of the device IDs script. */
 export function parseDeviceIds(output: string): InventoryResult<readonly number[]> {
@@ -61,7 +61,10 @@ export function parseDevices(output: string): InventoryResult<readonly ListedDev
   });
 }
 
-/** Parses the output of the datapoints script for the channels, each of which is in the result. */
+/**
+ * Parses the output of the datapoints script for the channels, each of which is in the result; one deleted on the CCU
+ * since the devices were read has none.
+ */
 export function parseDatapoints(
   output: string,
   channelIds: readonly number[],

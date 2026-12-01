@@ -1,5 +1,6 @@
 import { assert, describe, expect, test } from "vitest";
 import { parseDatapoints, parseDeviceIds, parseDevices } from "../../../src/inventory/regaInventoryWire";
+import { datapointLine } from "../../support/datapointLine";
 import { scriptOutput } from "../../support/scriptOutput";
 
 const STOPPED = { kind: "invalidResponse", message: "the script stopped before it was done" };
@@ -78,14 +79,6 @@ describe("parseDevices", () => {
     expect(parseDevices(output)).toStrictEqual(MALFORMED);
   });
 });
-
-/** Returns a datapoint's line of channel 1; `fields` replace those of a boolean `STATE`. */
-function datapointLine(
-  fields: Partial<Record<"valueType" | "subType" | "unit" | "minimum" | "maximum" | "valueList", string>> = {},
-): string {
-  const { valueType = "2", subType = "0", unit = "", minimum = "false", maximum = "true", valueList = "" } = fields;
-  return ["1", "10", "STATE", valueType, "7", subType, unit, minimum, maximum, valueList].join("\t");
-}
 
 /** Returns channel 1's one datapoint of the line. */
 function parsedDatapoint(line: string): object {

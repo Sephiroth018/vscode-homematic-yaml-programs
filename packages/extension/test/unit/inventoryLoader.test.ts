@@ -1,14 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { InventoryLoader } from "../../src/inventoryLoader";
-import {
-  DATAPOINT,
-  DATAPOINT_ANSWER,
-  DEVICE_ANSWER,
-  DEVICE_ID_ANSWER,
-  runnerAnswering,
-  scriptRun,
-  UNREACHABLE,
-} from "../support/inventoryFakes";
+import { DATAPOINT, loadingRunner, runnerAnswering, scriptRun, UNREACHABLE } from "../support/inventoryFakes";
 import type { ScriptResult } from "@vscode-homematic-yaml-programs/core";
 import type { InventoryState } from "../../src/inventoryLoader";
 
@@ -17,7 +9,7 @@ const DEVICES = [{ id: 11, name: "Test switch", channels: [{ id: 12, datapoints:
 /** Returns a loader that has loaded {@link DEVICES}. */
 async function aLoadedLoader(): Promise<InventoryLoader> {
   const loader = new InventoryLoader(vi.fn());
-  await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER));
+  await loader.load(loadingRunner());
   return loader;
 }
 
@@ -32,7 +24,7 @@ describe("InventoryLoader", () => {
     const onStateChange = vi.fn<(state: InventoryState) => void>();
     const loader = new InventoryLoader(onStateChange);
 
-    await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER));
+    await loader.load(loadingRunner());
 
     expect(onStateChange.mock.calls).toStrictEqual([[{ kind: "loading" }], [{ kind: "loaded" }]]);
     expect(loader.devices).toMatchObject(DEVICES);
@@ -101,7 +93,7 @@ describe("InventoryLoader", () => {
     const loader = new InventoryLoader(vi.fn());
     const older = loader.load(runner);
 
-    await loader.load(runnerAnswering(DEVICE_ID_ANSWER, DEVICE_ANSWER, DATAPOINT_ANSWER));
+    await loader.load(loadingRunner());
     pending.resolve(UNREACHABLE);
 
     expect(await older).toStrictEqual({ kind: "discarded" });
