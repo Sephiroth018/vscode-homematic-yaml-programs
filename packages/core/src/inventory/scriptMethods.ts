@@ -66,9 +66,8 @@ export const CHANNEL_METHODS = [
   ...OBJECT_METHODS,
 ] as const satisfies readonly ScriptMethod[];
 
-/** The methods every datapoint has, besides those of {@link listDatapointMethods}. */
-export const DATAPOINT_METHODS = [
-  { name: "LastValue", parameters: [], returnType: "var" },
+/** The methods every datapoint has in the same types, besides `LastValue()`. */
+const DATAPOINT_METHODS = [
   { name: "Timestamp", parameters: [], returnType: "time" },
   { name: "LastTimestamp", parameters: [], returnType: "time" },
   { name: "HssType", parameters: [], returnType: "string" },
@@ -107,6 +106,14 @@ export function listDatapointMethods({
       : []),
     ...(canWrite ? [{ name: "State", parameters: [{ type, name: "value" }] }] : []),
   ];
+}
+
+/**
+ * Lists the methods every datapoint has, besides those of {@link listDatapointMethods}: `LastValue()` in the type of
+ * its value, and the others.
+ */
+export function listGeneralDatapointMethods({ valueType }: Pick<Datapoint, "valueType">): readonly ScriptMethod[] {
+  return [{ name: "LastValue", parameters: [], returnType: scriptType(valueType) }, ...DATAPOINT_METHODS];
 }
 
 function scriptType(valueType: ValueType): ScriptType {

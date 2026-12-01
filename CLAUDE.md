@@ -246,7 +246,7 @@ its diff touches as a checklist in its PR:
 - **Methods:** a device's "Methods" lists `Channels(): object` and the others, a channel's
   `DPByHssDP(string name): object` and the others. Expanding `LEVEL` of `Test dimmer:1` shows
   `Value(): real`, `State(): real`, `State(real value)` reading "0 to 1, 100%", and "General",
-  collapsed, with `LastValue(): var` and the others; `TIMER_STOP` of `Test timer:1` shows only
+  collapsed, with `LastValue(): real` and the others; `TIMER_STOP` of `Test timer:1` shows only
   `State(boolean value)`, reading "action".
 - **Refresh inventory:** with a device, its channels, a channel and its methods expanded, the
   view's title action loads the inventory again; the view keeps its items meanwhile and what was

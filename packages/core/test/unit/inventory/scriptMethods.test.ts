@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { listDatapointMethods } from "../../../src/inventory/scriptMethods";
+import { listDatapointMethods, listGeneralDatapointMethods } from "../../../src/inventory/scriptMethods";
 import type { ValueType } from "../../../src/inventory/inventory";
 import type { ScriptType } from "../../../src/inventory/scriptMethods";
 
@@ -43,5 +43,13 @@ describe("listDatapointMethods", () => {
     const [value] = listDatapointMethods({ valueType, canRead: true, canWrite: false });
 
     expect(value?.returnType).toBe(type);
+  });
+});
+
+describe("listGeneralDatapointMethods", () => {
+  test("LastValue() comes first, in the type of the datapoint's value", () => {
+    const [lastValue] = listGeneralDatapointMethods({ valueType: "integer" });
+
+    expect(lastValue).toStrictEqual({ name: "LastValue", parameters: [], returnType: "integer" });
   });
 });

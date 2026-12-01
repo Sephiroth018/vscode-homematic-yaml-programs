@@ -7,7 +7,12 @@ export type { CcuAddress } from "./ccu/nodeHttpTransport";
 export { fetchDevices } from "./inventory/fetchInventory";
 export type { ScriptRunner } from "./inventory/fetchInventory";
 export type { Channel, Datapoint, Device, InventoryResult, ValueType } from "./inventory/inventory";
-export { CHANNEL_METHODS, DATAPOINT_METHODS, DEVICE_METHODS, listDatapointMethods } from "./inventory/scriptMethods";
+export {
+  CHANNEL_METHODS,
+  DEVICE_METHODS,
+  listDatapointMethods,
+  listGeneralDatapointMethods,
+} from "./inventory/scriptMethods";
 export type { ScriptMethod, ScriptParameter, ScriptType } from "./inventory/scriptMethods";
 export { SystemScheduler } from "./systemScheduler";
 export type { Scheduler } from "./systemScheduler";

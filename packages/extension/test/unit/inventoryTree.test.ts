@@ -1,4 +1,3 @@
-import { DATAPOINT_METHODS } from "@vscode-homematic-yaml-programs/core";
 import { assert, describe, expect, test, vi } from "vitest";
 import { InventoryLoader } from "../../src/inventoryLoader";
 import { InventoryTree } from "../../src/inventoryTree";
@@ -169,14 +168,14 @@ describe("InventoryTree", () => {
 
   test("the general group lists the methods every datapoint has", () => {
     const tree = anEmptyTree();
-    const generalNode = tree.getChildren(aDatapointNode({})).at(-1);
+    const generalNode = tree.getChildren(aDatapointNode({ valueType: "float" })).at(-1);
     assert(generalNode !== undefined, "the datapoint has no children");
 
     const items = itemsOf(tree, tree.getChildren(generalNode));
 
-    expect([items.length, items[0]]).toMatchObject([
-      DATAPOINT_METHODS.length,
-      { id: "13/general/LastValue(): var", label: "LastValue(): var" },
+    expect([items[0], items.at(-1)]).toMatchObject([
+      { id: "13/general/LastValue(): real", label: "LastValue(): real" },
+      { id: "13/general/Unerasable(): boolean", label: "Unerasable(): boolean" },
     ]);
   });
 

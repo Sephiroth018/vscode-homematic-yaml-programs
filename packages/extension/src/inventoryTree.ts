@@ -1,8 +1,8 @@
 import {
   CHANNEL_METHODS,
-  DATAPOINT_METHODS,
   DEVICE_METHODS,
   listDatapointMethods,
+  listGeneralDatapointMethods,
 } from "@vscode-homematic-yaml-programs/core";
 import { EventEmitter, l10n, ThemeIcon, TreeItem, TreeItemCollapsibleState } from "vscode";
 import type { Channel, Datapoint, Device, ScriptMethod, ValueType } from "@vscode-homematic-yaml-programs/core";
@@ -67,7 +67,10 @@ export class InventoryTree implements TreeDataProvider<InventoryNode>, Disposabl
         ];
       }
       case "datapoint":
-        return [...datapointMethodNodes(node.datapoint), methodGroup(node.datapoint.id, "general", DATAPOINT_METHODS)];
+        return [
+          ...datapointMethodNodes(node.datapoint),
+          methodGroup(node.datapoint.id, "general", listGeneralDatapointMethods(node.datapoint)),
+        ];
       case "group":
         return [...node.children];
       case "method":
