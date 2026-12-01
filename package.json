@@ -24,9 +24,9 @@
     "test:e2e": "vitest run --project e2e",
     "ccu:up": "docker compose --file test-ccu/compose.yaml up --detach --wait",
     "ccu:down": "docker compose --file test-ccu/compose.yaml down",
-    "ccu:seed": "docker compose --file test-ccu/compose.yaml exec ccu sh /seed/seed.sh",
-    "ccu:cert": "docker compose --file test-ccu/compose.yaml exec ccu sh /cert/cert.sh install",
-    "ccu:cert:remove": "docker compose --file test-ccu/compose.yaml exec ccu sh /cert/cert.sh remove",
+    "ccu:seed": "docker compose --file test-ccu/compose.yaml cp test-ccu/seed ccu:/usr/local/tmp/ && docker compose --file test-ccu/compose.yaml cp test-ccu/addons ccu:/usr/local/tmp/ && docker compose --file test-ccu/compose.yaml exec ccu sh /usr/local/tmp/seed/seed.sh",
+    "ccu:cert": "docker compose --file test-ccu/compose.yaml cp test-ccu/cert/cert.sh ccu:/usr/local/tmp/cert.sh && docker compose --file test-ccu/compose.yaml exec ccu sh /usr/local/tmp/cert.sh install && docker compose --file test-ccu/compose.yaml cp ccu:/usr/local/test-ca/ca.pem test-ccu/cert/ca.pem",
+    "ccu:cert:remove": "docker compose --file test-ccu/compose.yaml cp test-ccu/cert/cert.sh ccu:/usr/local/tmp/cert.sh && docker compose --file test-ccu/compose.yaml exec ccu sh /usr/local/tmp/cert.sh remove",
     "check": "npm run format:check && npm run typecheck && npm run lint && npm run test",
     "extension:german": "npm run build -w packages/extension && node scripts/runExtensionInGerman.ts"
   },

@@ -28,6 +28,10 @@ devices, and there are no HmIP or BidCos devices.
 
 The seed can run again at any time: it only adds what is missing.
 
+The container mounts nothing from a checkout, so the CCU can be started, seeded and given a
+certificate from any checkout: each command copies that checkout's files into the CCU before it
+runs them, and removing a checkout doesn't affect the running CCU.
+
 `test-ccu/.env` and the CUxD archive aren't committed, so keep them in the main checkout:
 `.worktreeinclude` copies them from there into every worktree Claude Code creates.
 
@@ -61,11 +65,13 @@ npm run ccu:cert         # a certificate for 127.0.0.1 from the test CA
 npm run ccu:cert:remove  # the CCU's own self-signed certificate again
 ```
 
-The first `ccu:cert` makes the test CA in `test-ccu/cert/out/`, which isn't committed; `ca.pem` is
-the certificate a client has to trust. Both commands restart the CCU's web server, and do nothing
-when the CCU already has the certificate asked for. The end-to-end tests run them themselves and
-leave the self-signed certificate behind. "Run Extension" trusts the test CA through
-`NODE_EXTRA_CA_CERTS`.
+The first `ccu:cert` makes the test CA in the CCU's volume, in `/usr/local/test-ca/`, so it's
+deleted with the volume. `ccu:cert` copies its certificate, the one a client has to trust, to
+`test-ccu/cert/ca.pem`, which isn't committed. Both commands restart the CCU's web server, and do
+nothing when the CCU already has the certificate asked for. The end-to-end tests run them
+themselves, read the CA's certificate from the CCU and leave the self-signed certificate behind.
+"Run Extension" trusts `test-ccu/cert/ca.pem` through `NODE_EXTRA_CA_CERTS`, so it needs a
+`ccu:cert` in its checkout first.
 
 ## Stopping and resetting
 

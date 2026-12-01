@@ -16,10 +16,6 @@ services:
       CCU_ADMIN_PASSWORD: ${CCU_ADMIN_PASSWORD:?copy .env.example to .env}
     volumes:
       - ccu-data:/usr/local
-      - ./seed:/seed:ro
-      - ./addons:/addons:ro
-      # The script that swaps the certificate, and the test CA it writes to cert/out.
-      - ./cert:/cert
 
 volumes:
   ccu-data:

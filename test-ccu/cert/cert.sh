@@ -3,14 +3,15 @@
 # back ("remove"). Runs inside the container; does nothing when the CCU already has the one asked for.
 set -eu
 
-OUT=/cert/out
+# The test CA lives in the data volume, so it goes with the CCU it belongs to.
+CA=/usr/local/test-ca
 PEM=/etc/config/server.pem
 SELF_SIGNED=/etc/config/server.pem.self-signed
 # The marker that makes lighttpd's start script leave the certificate alone (S50lighttpd).
 MANAGED=/etc/config/server.pem.managed
 
 has_test_certificate() {
-  [ -f "$MANAGED" ] && [ -f "$OUT/ca.pem" ] && openssl verify -CAfile "$OUT/ca.pem" "$PEM" >/dev/null 2>&1
+  [ -f "$MANAGED" ] && [ -f "$CA/ca.pem" ] && openssl verify -CAfile "$CA/ca.pem" "$PEM" >/dev/null 2>&1
 }
 
 restart_web_server() {
@@ -31,22 +32,24 @@ install() {
   if has_test_certificate; then
     return
   fi
-  mkdir -p "$OUT"
-  if [ ! -f "$OUT/ca.pem" ]; then
+  mkdir -p "$CA"
+  if [ ! -f "$CA/ca.pem" ]; then
     openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:P-256 -days 3650 \
-      -keyout "$OUT/ca.key" -out "$OUT/ca.pem" -subj "/O=Test CCU/CN=Test CCU CA" \
+      -keyout "$CA/ca.key" -out "$CA/ca.pem" -subj "/O=Test CCU/CN=Test CCU CA" \
       -addext "basicConstraints = critical,CA:true" -addext "keyUsage = critical,keyCertSign,cRLSign" 2>/dev/null
   fi
   [ -f "$SELF_SIGNED" ] || cp "$PEM" "$SELF_SIGNED"
+  # The root file system is read-only; the server certificate's files go to the volume's tmp.
+  work=$(mktemp -d /usr/local/tmp/cert.XXXXXX)
+  trap 'rm -rf "$work"' EXIT
   openssl req -new -nodes -newkey ec -pkeyopt ec_paramgen_curve:P-256 -subj "/O=Test CCU/CN=127.0.0.1" \
-    -keyout "$OUT/server.key" -out "$OUT/server.csr" 2>/dev/null
-  printf 'subjectAltName = IP:127.0.0.1,DNS:localhost\nextendedKeyUsage = serverAuth\n' >"$OUT/server.ext"
-  openssl x509 -req -in "$OUT/server.csr" -CA "$OUT/ca.pem" -CAkey "$OUT/ca.key" -CAcreateserial -days 825 \
-    -extfile "$OUT/server.ext" -out "$OUT/server.pem" 2>/dev/null
-  cat "$OUT/server.key" "$OUT/server.pem" >"$PEM"
+    -keyout "$work/server.key" -out "$work/server.csr" 2>/dev/null
+  printf 'subjectAltName = IP:127.0.0.1,DNS:localhost\nextendedKeyUsage = serverAuth\n' >"$work/server.ext"
+  openssl x509 -req -in "$work/server.csr" -CA "$CA/ca.pem" -CAkey "$CA/ca.key" -CAcreateserial -days 825 \
+    -extfile "$work/server.ext" -out "$work/server.pem" 2>/dev/null
+  cat "$work/server.key" "$work/server.pem" >"$PEM"
   chmod 600 "$PEM"
   touch "$MANAGED"
-  rm -f "$OUT/server.key" "$OUT/server.csr" "$OUT/server.ext" "$OUT/server.pem"
   restart_web_server
 }
 

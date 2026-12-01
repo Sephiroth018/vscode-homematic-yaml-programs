@@ -7,7 +7,7 @@
       "request": "launch",
       "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/extension"],
       "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.cjs"],
-      "env": { "NODE_EXTRA_CA_CERTS": "${workspaceFolder}/test-ccu/cert/out/ca.pem" },
+      "env": { "NODE_EXTRA_CA_CERTS": "${workspaceFolder}/test-ccu/cert/ca.pem" },
       "preLaunchTask": "Build Extension"
     }
   ]

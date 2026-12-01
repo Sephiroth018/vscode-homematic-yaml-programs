@@ -66,7 +66,7 @@ is_cuxd_connected_to_rega() {
 }
 
 if [ ! -d /usr/local/addons/cuxd ]; then
-  archive=$(ls /addons/cuxd_*.tar.gz 2>/dev/null | head -n 1)
+  archive=$(ls /usr/local/tmp/addons/cuxd_*.tar.gz 2>/dev/null | head -n 1)
   if [ -z "$archive" ]; then
     echo "no cuxd_*.tar.gz in test-ccu/addons: download it first, see test-ccu/README.md" >&2
     exit 1
@@ -129,7 +129,7 @@ done
 
 call_in_session Session.logout
 
-seed_output=$(run_hm_script </seed/seed.hms)
+seed_output=$(run_hm_script </usr/local/tmp/seed/seed.hms)
 echo "$seed_output"
 if ! echo "$seed_output" | grep -q -x "seed complete"; then
   echo "seed.hms stopped before its end" >&2

@@ -1,5 +1,4 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { vi } from "vitest";
@@ -11,6 +10,9 @@ import type { LoginResult } from "../../src/ccu/ccuSession";
 import type { CcuAddress } from "../../src/ccu/nodeHttpTransport";
 
 const TEST_CCU_FOLDER = join(import.meta.dirname, "../../../../test-ccu");
+/** Where the npm scripts copy `cert.sh` to, and where it keeps the test CA, in the container. */
+const CERT_SCRIPT_IN_CCU = "/usr/local/tmp/cert.sh";
+const CA_CERTIFICATE_IN_CCU = "/usr/local/test-ca/ca.pem";
 
 /** The test CCU's addresses (its README, "What you get"). */
 export const TEST_CCU_HTTP_URL = "http://127.0.0.1:8080";
@@ -42,20 +44,22 @@ export async function logInToTestCcu(address: CcuAddress, password?: string): Pr
  */
 export async function useTestCcuCertificate(certificate: "testCa" | "selfSigned"): Promise<void> {
   const action = certificate === "testCa" ? "install" : "remove";
-  await promisify(execFile)("docker", [
-    "compose",
-    "--file",
-    join(TEST_CCU_FOLDER, "compose.yaml"),
-    "exec",
-    "-T",
-    "ccu",
-    "sh",
-    "/cert/cert.sh",
-    action,
-  ]);
+  await runCompose("cp", join(TEST_CCU_FOLDER, "cert/cert.sh"), `ccu:${CERT_SCRIPT_IN_CCU}`);
+  await runCompose("exec", "-T", "ccu", "sh", CERT_SCRIPT_IN_CCU, action);
 }
 
 /** Returns the test CA's certificate, which {@link useTestCcuCertificate} makes the first time. */
 export async function testCcuCaCertificate(): Promise<string> {
-  return readFile(join(TEST_CCU_FOLDER, "cert/out/ca.pem"), "utf8");
+  return runCompose("exec", "-T", "ccu", "cat", CA_CERTIFICATE_IN_CCU);
+}
+
+/** Runs a `docker compose` command on the test CCU and returns what it writes to stdout. */
+async function runCompose(...args: readonly string[]): Promise<string> {
+  const { stdout } = await promisify(execFile)("docker", [
+    "compose",
+    "--file",
+    join(TEST_CCU_FOLDER, "compose.yaml"),
+    ...args,
+  ]);
+  return stdout;
 }
