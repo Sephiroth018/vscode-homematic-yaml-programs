@@ -84,10 +84,10 @@ export class CcuSession {
    */
   async runScript(script: string): Promise<ScriptResult> {
     const result = await this.#client.call("ReGa.runScript", { ...sessionParams(this.#id), script });
+    if (result.kind === "rpcError" && result.code === PRIVILEGE_DENIED_CODE && this.#isOpen) {
+      await this.#loseSessionIfGone();
+    }
     if (result.kind !== "success") {
-      if (result.kind === "rpcError" && result.code === PRIVILEGE_DENIED_CODE && this.#isOpen) {
-        await this.#loseSessionIfGone();
-      }
       return result;
     }
     return typeof result.result === "string"
