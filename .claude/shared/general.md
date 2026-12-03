@@ -14,9 +14,11 @@
 - **Sign-off is an explicit go-ahead, given after the latest version of the plan.** Remarks, questions and corrections
   on a plan are discussion: answer them, present the revised plan and wait again. When it's unclear whether a reply is a
   go-ahead, ask.
-- **Stop when the plan breaks**, by a problem mid-task that invalidates the agreed approach or a PR that clearly exceeds
-  its size estimate. Ask how to proceed, with concrete options and a recommendation; a worktree session asks its
-  planning session instead (see "Sessions"). Never switch approach silently.
+- **Stop when the plan breaks**, by a problem mid-task that invalidates the agreed approach or a PR that will exceed the
+  size budget. Ask how to proceed, with concrete options and a recommendation; a worktree session asks its planning
+  session instead (see "Sessions"). Never switch approach silently.
+- **A PR over its size estimate but within the budget continues.** Say so in chat and in the PR's description, with the
+  count and what the estimate missed.
 - **Say so when there's a better way.** Raise it before implementing, with the trade-off, then do what the user decides.
 - **Ask before widening scope.** Mention unrelated problems you notice and ask; don't fix them in passing.
 - **English everywhere:** code, comments, docs, commits, issues and PRs.
