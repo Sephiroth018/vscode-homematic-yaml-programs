@@ -62,19 +62,22 @@
   the user, writes the plan into it, and is titled `Issue #<nr>: <issue title>` ("Issue #239: Add a retry limit to the
   upload queue").
 - **Each PR is implemented in a worktree session of its own**, on the model one tier below the planning session's. The
-  planning session starts it after sign-off, and for a later PR of the issue once the one before it is merged
-  (`start_session` with `use_worktree`), titled `Implement #<nr>: <issue title>`, with the PR's branch as `branch_name`
-  (see "Branches and commits") and a brief that links the issue and names the PR. The worktree session implements the
-  plan as the issue records it, opens the PR, renames itself to `PR #<nr>: <issue title>` with the PR's number, and
-  takes the PR to the merge, review comments included.
+  planning session starts it after sign-off (`start_session` with `use_worktree`), titled
+  `Implement #<nr>: <issue title>`, with the PR's branch as `branch_name` (see "Branches and commits") and a brief that
+  links the issue and names the PR. The worktree session implements the plan as the issue records it, opens the PR,
+  renames itself to `PR #<nr>: <issue title>` with the PR's number, and takes the PR to the merge, review comments
+  included.
 - **The worktree session reports the merge to the planning session** as a message to that session (`SendMessage`, to the
   id the app's linked-sessions note gives), right after the merge and before telling the user. Its own chat and files
   don't reach the planning session. The report holds the merge commit and anything the session found that the plan
   doesn't cover (a gap, a problem outside its scope, a possible follow-up), or says that there was nothing.
 - **The planning session updates `main` when a merge is reported** (`git pull --prune`), archives the worktree session
   and removes its worktree (`git worktree remove`, never with `--force`) and local branch (`git branch -d`). A worktree
-  that git refuses to remove holds uncommitted changes: it tells the user instead. All this comes before it starts the
-  next PR's session, plans the next sub-issue or archives itself, so that the next worktree gets its own branch's name.
+  that git refuses to remove holds uncommitted changes: it tells the user instead. All this comes before it asks about
+  the next PR's session, plans the next sub-issue or archives itself, so that the next worktree gets its own branch's
+  name.
+- **A later PR's session waits for the user.** A turn begun by a merge report can't start a session, so the planning
+  session doesn't try: after the clean-up it asks in chat, without a card, and starts the session on the user's reply.
 - **The planning session stays open until the issue's last PR is merged**, a parent's until its last sub-issue's. Once
   the worktree session reports that merge and nothing is left to discuss (no open question, no follow-up to propose), it
   archives itself; otherwise it stays until the user has settled what's left. One that has grown too long is replaced by
