@@ -24,8 +24,7 @@ yet.
 The extension isn't published yet; it runs from the source (see "Building"). It needs VS Code
 1.146 or later.
 
-The extension is available in English and German: it is German when VS Code's display language is
-German, and English for any other.
+The extension is German when VS Code's display language is German, and English otherwise.
 
 Each CCU is a profile: its name, its address (such as `192.168.1.10`) and the user to log
 in as. The Homematic view in the activity bar lists the profiles under "CCU Profiles", with their
@@ -65,7 +64,7 @@ Disconnecting clears the view.
 
 ### Building
 
-The repository is an npm workspaces monorepo and needs Node.js 24.10 or later:
+Building needs Node.js 24.10 or later:
 
 ```sh
 npm ci          # install the tooling
@@ -116,8 +115,7 @@ sie noch nichts.
 Die Erweiterung ist noch nicht veröffentlicht; sie läuft aus dem Quellcode (siehe „Bauen“). Sie
 braucht VS Code 1.146 oder neuer.
 
-Die Erweiterung gibt es auf Englisch und Deutsch: Sie ist deutsch, wenn die Anzeigesprache von
-VS Code Deutsch ist, und englisch bei jeder anderen.
+Die Erweiterung ist deutsch, wenn die Anzeigesprache von VS Code Deutsch ist, und sonst englisch.
 
 Jede CCU ist ein Profil: sein Name, die Adresse der CCU (etwa `192.168.1.10`) und der
 Benutzer, als der sich die Erweiterung anmeldet. Die Ansicht „Homematic“ in der Aktivitätsleiste
@@ -163,7 +161,7 @@ leert die Ansicht.
 
 ### Bauen
 
-Das Repository ist ein npm-Workspaces-Monorepo und braucht Node.js 24.10 oder neuer:
+Zum Bauen braucht es Node.js 24.10 oder neuer:
 
 ```sh
 npm ci          # Werkzeuge installieren
