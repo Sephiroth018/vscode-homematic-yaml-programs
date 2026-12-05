@@ -19,9 +19,8 @@ them.
 **The README is bilingual**, English and German, overriding "English everywhere" for that file
 only: the main audience is the German-speaking Homematic forum.
 
-The language is TypeScript. The shared files have no TypeScript part yet: its rules are developed
-here, in this Project part, as the project takes shape, and only then moved to
-`claude-instructions` as its TypeScript part, which this file then imports.
+The language is TypeScript. Its rules are developed here until they move to `claude-instructions`
+as the shared TypeScript part, which this file then imports.
 
 **The TypeScript rules and the tooling are provisional.** Whenever one works badly or could be done
 better, report it with the trade-off; the user decides. Never work around a rule silently.
@@ -31,42 +30,28 @@ better, report it with the trade-off; the user decides. Never work around a rule
 Tools enforce every rule they can; a rule a tool could check belongs in its configuration, not in
 this file.
 
-- **An npm workspaces monorepo:** packages live in `packages/*`, and all tooling, its configuration
-  and the `package-lock.json` are at the root. Development needs Node 24.10 or later (the root's
-  `engines`, which the linter applies to tests and configuration files); the packages need Node 24.
+- **What ships is `packages/extension`**, with `core` bundled in; its entry point is
+  `src/index.ts`. `packages/core` holds all code that talks to the CCU and has no VS Code
+  dependency. `scripts/` and `test-ccu/` are repository-only.
+- **The tools the General part refers to:** Prettier formats, ESLint lints, Vitest tests with `vi`
+  as the mocking library, `@vitest/coverage-v8` measures coverage with the thresholds in
+  `vitest.config.ts`, and esbuild bundles. TypeScript only type-checks.
 - **npm's own commands** (`npm install`, `npm uninstall`, `npm init -w`) are the ones "Hygiene"
-  lets change files. Dependencies are `^` ranges.
-- **TypeScript is the type checker only** (`tsc --build`). `tsconfig.base.json` holds the compiler
-  options; every package's `tsconfig.json` extends `tsconfig.package.json`, which adds what a
-  package needs, and the root `tsconfig.json` covers the root's own configuration files and the
-  development scripts in `scripts/`, which Node runs as TypeScript, and references each package. A package it doesn't reference isn't type-checked, so the reference is
-  added together with the package, and a package that imports another references it too. A
-  referenced project has to emit, so each package is `composite` and emits only declarations,
-  into its git-ignored `out/tsc/`; the root emits nothing.
+  lets change files.
+- **A package the root `tsconfig.json` doesn't reference isn't type-checked**, so the reference is
+  added together with the package, and a package that imports another references it too.
 - **TypeScript stays at 6.0** (`~6.0.3`) although 7 is stable, because `typescript-eslint` doesn't
   support 7 yet. This is an exception to "Latest stable version only"; it ends when
   `typescript-eslint` supports 7. `@types/node` isn't one: it follows the minimum Node version.
 - **`@types/vscode` matches the minimum VS Code version**, the extension's `engines.vscode`, and
   is pinned with `~` so the code uses no API that version lacks. Both change together, by
   decision.
-- **Prettier is the formatter**, for every file type it knows, Markdown, JSON and YAML included.
-  Its rules are in `.prettierrc.json`, plus the indentation and line endings it reads from
-  `.editorconfig`.
-- **ESLint is the linter**, configured in `eslint.config.mjs` and run with `--max-warnings 0`:
-  `typescript-eslint`'s strict and stylistic type-checked presets, `eslint-plugin-import-x` (import
-  order, cycles), `eslint-plugin-n` (Node), `@vitest/eslint-plugin` (tests) and `@eslint/json`.
-- **Vitest is the test framework**, configured in `vitest.config.ts`.
-- **esbuild is the bundler:** the extension's `build` script bundles it, `core` included, as
-  CommonJS into `dist/extension.cjs`, the manifest's `main`. `@vscode/vsce` packages the extension
-  and `@vscode/test-electron` runs tests inside VS Code; neither is installed yet, each is added
-  with what first needs it.
-- **The extension is localized the VS Code way**, into English and German. The manifest's texts
-  are `%key%` placeholders, in `package.nls.json` and `package.nls.de.json`; every other
-  user-facing text goes through `l10n.t`, keyed by its English text, with the German in
-  `l10n/bundle.l10n.de.json`. `@vscode/l10n-dev` finds the keys in the source for the test that
-  keeps the German complete (`l10n.test.ts`), so a key is a string literal. A message is whole
+- **`@vscode/vsce` and `@vscode/test-electron` aren't installed yet**; each is added with what
+  first needs it.
+- **The extension is localized into English and German.** Every user-facing text outside the
+  manifest goes through `l10n.t`, keyed by its English text. A key is a string literal, because
+  the test that keeps the German complete extracts the keys from the source. A message is whole
   sentences with placeholders, never joined from fragments, so that German can order its words.
-- **CI (GitHub Actions)** runs the steps of `npm run check` (see "Verification").
 
 ## TypeScript testing
 
@@ -80,9 +65,7 @@ this file.
     later VS Code itself. A test leaves no state on the CCU that a second run would trip over,
     such as an open session.
 
-  `npm run test` runs unit and integration, which CI runs and coverage counts; `npm run test:e2e`
-  runs end-to-end, which CI can't. A test sits at the lowest level that can show its behaviour.
-  The General part's testing rules still say "no network" for every test; that it applies to unit
+  A test sits at the lowest level that can show its behaviour. The General part's testing rules still say "no network" for every test; that it applies to unit
   tests only belongs in `claude-instructions`.
 
 - **Each level's folder mirrors `src/`:** a module's test has the module's path and name
@@ -93,25 +76,19 @@ this file.
   fixture files and the test CCU's addresses.
 - **A test reaches internals through what the module exports**, imported by relative path; a
   package's `index.ts` decides what other packages see.
-- **`test`, never `it`**, in one `describe` per unit under test; parameterized tests are
-  `test.each`. The linter enforces the structure.
 - **Names:** the `describe` names the unit, the `test` the scenario and the expected result
   (`describe("parseProgram")` around `test("empty input returns no rules")`).
 - **Test doubles are a library's own fake where it ships one, else Vitest's `vi`** (`vi.fn`,
-  `vi.spyOn`, `vi.useFakeTimers`, `vi.stubGlobal`). The configuration restores mocks and stubs
-  after each test; a test that fakes timers restores them in `afterEach`. `vi.mock` of a whole
-  module only at a boundary.
+  `vi.spyOn`, `vi.useFakeTimers`, `vi.stubGlobal`). A test that fakes timers restores them in
+  `afterEach`. `vi.mock` of a whole module only at a boundary.
 - **The VS Code API is a boundary:** no `vscode` module exists outside VS Code, so the
   extension's tests replace it with `vi.mock("vscode")` and the `vi.fn` members in
-  `test/support/vscodeMock.ts`, which holds only what the extension uses. Its `l10n.t` is no
-  `vi.fn` but fills in the arguments, so the tests see the English messages.
-- **Coverage is measured by `@vitest/coverage-v8`.** The thresholds are set in `vitest.config.ts`,
-  so every `npm run test` enforces them, CI's included.
+  `test/support/vscodeMock.ts`, which holds only what the extension uses.
 
 ## TypeScript naming
 
-The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casing: `camelCase`,
-`PascalCase` for types, `UPPER_SNAKE_CASE` allowed for module-level constants. What it can't check:
+The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casing. What it can't
+check:
 
 - **Files are `camelCase`**, named after what they export (`programModel.ts`). A file holds at most
   one class, which it's named after; the interface of its role and its types may sit with it.
@@ -123,8 +100,7 @@ The linter's naming rule (`@typescript-eslint/naming-convention`) holds the casi
 - **Properties are `camelCase` too, except a key that mirrors an external format**, which keeps
   that format's spelling (see "External names stay in their own world"). Such keys appear only in
   the modules that declare the format's types, named `*Wire.ts` (`jsonRpcWire.ts`), which map
-  them to our model so no other code sees them. The linter checks property names everywhere else,
-  except keys that need quotes (an HTTP header's name).
+  them to our model so no other code sees them.
 
 ## TypeScript conventions
 

@@ -50,8 +50,6 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 
 ## C# conventions
 
-What the tools enforce lives in `.editorconfig` and the analyzer settings; this section holds what needs judgment.
-
 - **`internal` by default**; a type is `public` only when another assembly compiles against it, discovers it by
   reflection or generates code for it (a test framework, ASP.NET Core's controllers), or when such a type's public
   signature exposes it. Visibility follows the design, never decides it. Public classes stay unsealed, test classes
