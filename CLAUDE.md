@@ -167,6 +167,14 @@ run it; the end-to-end tests use it.
   CUxD archive in `test-ccu/addons/`): `.worktreeinclude` copies them from there into every
   worktree Claude Code creates.
 
+## HM Script
+
+- **Its types and their `VarType()` numbers** (documented, eQ-3's "HM-Skript Teil 1:
+  Sprachbeschreibung" V2.2, 6.1.1): 0 `var`, 1 `boolean`, 2 `integer`, 3 `real`, 4 `string`,
+  5 `time`, 9 `object`, 10 `idarray`.
+- **A datapoint that can't be read returns an empty string** from `Value()` and `LastValue()`
+  (confirmed on the test CCU).
+
 ## Verification
 
 `npm run check` runs what CI runs, in this order:
