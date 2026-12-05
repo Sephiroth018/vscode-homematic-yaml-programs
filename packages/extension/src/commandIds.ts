@@ -13,5 +13,8 @@ export const REFRESH_INVENTORY_COMMAND = "homematicYamlPrograms.refreshInventory
 export const PROFILES_VIEW = "homematicYamlPrograms.profiles";
 export const DEVICES_VIEW = "homematicYamlPrograms.devices";
 
-/** The context key with the inventory's state, by which the manifest picks the views' welcome texts. */
+/**
+ * The context key with the inventory's state, or `connecting` while a connect is under way, by which the manifest picks
+ * the views' welcome texts.
+ */
 export const INVENTORY_STATE_CONTEXT = "homematicYamlPrograms.inventoryState";
