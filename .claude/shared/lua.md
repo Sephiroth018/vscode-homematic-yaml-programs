@@ -41,8 +41,6 @@ The usual Lua style, which the APIs of games that embed Lua (Factorio's among th
 
 ## Lua conventions
 
-What the tools enforce lives in `stylua.toml` and `.emmyrc.json`; this section holds what needs judgment.
-
 - **`local` everything.** No globals, except what a host requires to be global.
 - **A module is a file returning one table** (or one function), loaded with `require`; it changes no global state on
   load. The exception is an entry file the host loads to do that (registering prototypes or event handlers). Functions

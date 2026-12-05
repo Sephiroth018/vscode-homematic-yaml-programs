@@ -5,13 +5,13 @@ shared files by hand.
 
 ## New repository setup
 
-Once per repository, before the rest of the workflow applies:
+Before the rest of the workflow applies:
 
 1. **First commit, directly on `main` and without an issue** (`chore: set up repository`): `CLAUDE.md` importing the
-   shared files, their copy in `.claude/shared/` (see "Copying the shared files by hand"), the stack's standard
-   `.gitignore`, a `.gitattributes` fixing line endings to LF on every machine (`* text=auto eol=lf`, CRLF only for
-   `.cmd`/`.bat`), a README with the project goal and the AI disclaimer, the LICENSE (MIT unless the project says
-   otherwise) and the initial project skeleton.
+   shared files, with a Project part as "The Project part" in `general.md` describes, their copy in `.claude/shared/`
+   (see "Copying the shared files by hand"), the stack's standard `.gitignore`, a `.gitattributes` fixing line endings
+   to LF on every machine (`* text=auto eol=lf`, CRLF only for `.cmd`/`.bat`), a README with the project goal and the AI
+   disclaimer, the LICENSE (MIT unless the project says otherwise) and the initial project skeleton.
 2. **Create the GitHub repository** (name and visibility decided with the user) and push.
 3. **Repository settings:** merge commits only (no squash or rebase merging), default merge message from the PR title
    and description, head branches deleted automatically after merging, auto-merge allowed.
