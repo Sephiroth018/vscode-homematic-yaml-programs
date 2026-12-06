@@ -72,6 +72,13 @@
   id the app's linked-sessions note gives), right after the merge and before telling the user. Its own chat and files
   don't reach the planning session. The report holds the merge commit and anything the session found that the plan
   doesn't cover (a gap, a problem outside its scope, a possible follow-up), or says that there was nothing.
+- **The worktree session reports every review finding it didn't apply**, as a message to the planning session, before
+  the PR is marked ready: each finding of `/simplify` and `/code-review` it left out, with the reason (outside the PR's
+  scope, a change of design, not a problem). It waits for the answer and applies what comes back. With nothing left out
+  there's no report.
+- **The planning session decides each reported finding against the whole issue**: done in this PR, moved to a later PR,
+  a sub-issue or a new issue, or dropped. One that widens the scope or changes the plan it asks the user about first
+  (see "Working agreement"). The decisions go into the issue.
 - **The planning session updates `main` when a merge is reported** (`git pull --prune`), archives the worktree session
   and removes its worktree (`git worktree remove`, never with `--force`) and local branch (`git branch -d`). A worktree
   that git refuses to remove holds uncommitted changes: it tells the user instead. All this comes before it asks about
@@ -90,7 +97,7 @@
   It reports in chat, posts the changes the user agrees to as a comment on the PR, and then notifies the worktree
   session.
 - **Where a session can't start another one**, it does both parts: after sign-off it branches off an up-to-date `main`
-  itself and renames itself as a worktree session does.
+  itself and renames itself as a worktree session does, and it asks the user about the review findings it didn't apply.
 
 ### Branches and commits
 
@@ -170,12 +177,13 @@ Steps 2-5 are what CI runs; running them first keeps CI from being where problem
 
 Before marking the PR ready, with the branch as target (its whole diff against `main`, not just uncommitted changes):
 
-1. **`/simplify`**, then steps 2-7 again for what it changed. A suggested fix that changes design or scope is asked
-   about, not applied.
+1. **`/simplify`**, then steps 2-7 again for what it changed. A suggested fix that changes design or scope isn't applied
+   but reported (step 3).
 2. **`/code-review` at medium.** Fix the findings, or explain in the PR why one isn't a problem.
+3. **Report the findings that weren't applied** and wait for the decision (see "Sessions").
 
-Later commits that change behavior get both again, `/simplify` first; trivial follow-ups and updates of
-`.claude/shared/` (see "Hygiene") need neither.
+Later commits that change behavior get all three again, `/simplify` first; trivial follow-ups and updates of
+`.claude/shared/` (see "Hygiene") need none of them.
 
 **Merging needs green CI.** If the project's "Verification" section defines manual checks (game mods do: the game can't
 run in CI), they also become a checklist in the PR description, ticked by the user before the go-ahead.
