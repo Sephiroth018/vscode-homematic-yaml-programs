@@ -47,10 +47,17 @@
   Sub-issues split what gets delivered: an issue that delivers several things, is too big to plan in detail up front, or
   can't keep each PR within the size budget (see "Working agreement") becomes a parent with sub-issues. PRs split how
   one issue is done: its plan lists them in order, and most issues have one.
-- **One concern per PR.** Preparatory refactors, moves and renames get a PR of their own.
+- **One concern per PR.** Preparatory refactors, moves and renames get a PR of their own. A concern may span issues:
+  issues whose work is one change to review share a plan and its PRs, within the same size budget, for example two that
+  change the same functionality for the same reason, or two symptoms of one cause. The lead issue, the one the planning
+  session was started on, holds the plan and every later decision; each other issue gets a comment that links to it. The
+  branch and the session titles carry only the lead's number; commit messages and the PR's title and description name
+  every issue. Issues that only touch the same code stay separate.
 - **Splitting is also ordering.** What can't land partially is scheduled before the work that makes it big.
 - **The issue records every decision about it.** Signed-off plans and later decisions go into the description while work
   hasn't started, and into a new comment once it has.
+- **An issue's title says what it delivers now.** Check it after every edit of the description and correct it when the
+  scope moved: planning sessions pick related issues by their titles.
 - **Labels:** apply the repo's existing labels that fit; ask before creating a new one. They describe what the issue is,
   independent of the commit types its work uses: a `bug` issue can still have `refactor` commits that came up in review.
 - **Help manage the GitHub Project** for planned features: break features into issues, add them to the project, and keep
@@ -61,7 +68,12 @@
 - **An issue is planned in a session on `main`**, the planning session, on the strongest model. It first updates `main`
   (`git pull --prune`), and it only reads there, never edits. It searches for the issue or creates it, discusses it with
   the user, writes the plan into it, and is titled `Issue #<nr>: <issue title>` ("Issue #239: Add a retry limit to the
-  upload queue").
+  upload queue"). The title is set once: a parent's planning session keeps the parent's title while it plans the
+  sub-issues, and a later change of the issue's title doesn't rename it.
+- **Before planning, it checks the issue's cut:** whether it should be a parent with sub-issues (see "Issues and
+  projects"), and whether another open issue overlaps it, going by the titles and reading the ones that might. It
+  reports what it found and asks. Two issues that are one concern are planned together (see "One concern per PR").
+  Issues that only touch the same code are ordered or share a parent, and each keeps its own PRs.
 - **Each PR is implemented in a worktree session of its own**, on the model one tier below the planning session's. The
   planning session starts it after sign-off (`start_session` with `use_worktree`), titled
   `Implement #<nr>: <issue title>`, with the PR's branch as `branch_name` (see "Branches and commits") and a brief that
@@ -102,9 +114,11 @@
 ### Branches and commits
 
 - **Never commit to `main`.** Work on the branch the worktree session was started with: `<issue>-<short-slug>`
-  (`12-upload-retry-limit`), between the prefix and suffix the app adds. Each of an issue's PRs has a slug of its own.
+  (`12-upload-retry-limit`), between the prefix and suffix the app adds, with the lead issue's number when the PR closes
+  several. Each of an issue's PRs has a slug of its own.
 - **Commit messages:** `<type>(#<issue>): <imperative summary>`, with type `feat`, `fix`, `refactor`, `docs`, `test` or
-  `chore` (build, dependencies, CI, tooling).
+  `chore` (build, dependencies, CI, tooling). Every commit of a PR that closes several issues names them all
+  (`fix(#12, #15): …`).
 - **The per-commit rule:** every commit lands on `main` (PRs merge with merge commits), so each one passes steps 2-5 of
   the "Definition of done", checked before the commit. New code may be unreachable or incomplete, and steps 3 and 5 may
   report what that unfinished state causes (unreachable or unused code).
@@ -124,7 +138,8 @@
 
 - **Open a draft PR into `main`** right after the branch's first commit. Its title follows the commit message format; it
   becomes the merge commit's message. The description starts with `Closes #<issue>`, or with `Part of #<issue>` when it
-  isn't the issue's last PR; title and description may stay provisional while it's a draft.
+  isn't the issue's last PR, with one keyword per issue when there are several (`Closes #12, closes #15`;
+  `Part of #12, #15`); title and description may stay provisional while it's a draft.
 - **Mark the PR ready for review** once the change is done (see "Definition of done"), with its title and description
   final. The description explains what the code can't (why, rejected alternatives, risks, how it was verified, what
   deserves a close look). A topic with nothing to say is left out, not filled with "none". No file-by-file list.
