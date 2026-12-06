@@ -195,6 +195,9 @@ run in CI), they also become a checklist in the PR description, ticked by the us
   case. Fields that are null together become one nullable nested type.
 - **Pure logic in the middle, side effects at the edges.** I/O, external systems, time and randomness stay at the
   boundaries, so the core is testable without them.
+- **Diagnostic logging isn't a side effect here.** Core code logs through the project's logger at the decision it
+  reports; a function never returns data only for its caller to log. This covers diagnostics, not output the program
+  exists to produce, and only a logger the tests can run without the external system.
 - **Validate at boundaries, trust inside.** Input is checked where it enters; inner code doesn't re-check it.
 - **Persisted formats and public interfaces change only by decision.** Changing save data, exported files, config or a
   public API needs a plan covering migration or compatibility.
