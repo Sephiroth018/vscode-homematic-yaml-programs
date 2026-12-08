@@ -47,12 +47,15 @@
   Sub-issues split what gets delivered: an issue that delivers several things, is too big to plan in detail up front, or
   can't keep each PR within the size budget (see "Working agreement") becomes a parent with sub-issues. PRs split how
   one issue is done: its plan lists them in order, and most issues have one.
-- **One concern per PR.** Preparatory refactors, moves and renames get a PR of their own. A concern may span issues:
-  issues whose work is one change to review share a plan and its PRs, within the same size budget, for example two that
-  change the same functionality for the same reason, or two symptoms of one cause. The lead issue, the one the planning
-  session was started on, holds the plan and every later decision; each other issue gets a comment that links to it. The
-  branch and the session titles carry only the lead's number; commit messages and the PR's title and description name
-  every issue. Issues that only touch the same code stay separate.
+- **One concern per PR.** A concern is what the PR delivers, not the code it touches: a refactor of existing code that
+  the PR's own change calls for, such as sharing what the new code would otherwise duplicate, is part of it, in a
+  `refactor` commit of its own. A refactor gets a PR of its own when it's preparatory, landing before the work that
+  needs it, or when it's an issue's own work; moves and renames always do. A concern may span issues: issues whose work
+  is one change to review share a plan and its PRs, within the same size budget, for example two that change the same
+  functionality for the same reason, or two symptoms of one cause. The lead issue, the one the planning session was
+  started on, holds the plan and every later decision; each other issue gets a comment that links to it. The branch and
+  the session titles carry only the lead's number; commit messages and the PR's title and description name every issue.
+  Issues that only touch the same code stay separate.
 - **Splitting is also ordering.** What can't land partially is scheduled before the work that makes it big.
 - **The issue records every decision about it.** Signed-off plans and later decisions go into the description while work
   hasn't started, and into a new comment once it has.
