@@ -97,14 +97,14 @@
 - **The planning session updates `main` when a merge is reported** (`git pull --prune`), archives the worktree session
   and removes its worktree (`git worktree remove`, never with `--force`) and local branch (`git branch -d`). A worktree
   that git refuses to remove holds uncommitted changes: it tells the user instead. All this comes before it asks about
-  the next PR's session, plans the next sub-issue or archives itself, so that the next worktree gets its own branch's
-  name.
+  the next PR's session or plans the next sub-issue, so that the next worktree gets its own branch's name.
 - **A later PR's session waits for the user.** A turn begun by a merge report can't start a session, so the planning
   session doesn't try: after the clean-up it asks in chat, without a card, and starts the session on the user's reply.
-- **The planning session stays open until the issue's last PR is merged**, a parent's until its last sub-issue's. Once
-  the worktree session reports that merge and nothing is left to discuss (no open question, no follow-up to propose), it
-  archives itself; otherwise it stays until the user has settled what's left. One that has grown too long is replaced by
-  a new session on `main`, which takes over from the issue.
+- **The planning session never archives itself**: the user does, since a session that archives itself disappears before
+  the user has read its last report. Once the issue's last PR is merged (for a parent, its last sub-issue's last PR),
+  the planning session says in chat what is left to discuss (an open question, a follow-up to propose) or that nothing
+  is, so the user knows when it can go. One that has grown too long is replaced by a new session on `main`, which takes
+  over from the issue.
 - **A broken plan goes back to the planning session.** The worktree session reports what broke, a review comment that
   breaks the plan included. The planning session re-plans with the user, records the revision in the issue and sends it
   on.
