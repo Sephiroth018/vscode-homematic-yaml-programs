@@ -7,9 +7,12 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 - **StyLua is the formatter** and `stylua.toml` the single source of formatting rules: 2-space indents, double quotes,
   `line_endings = "Unix"` to match `.gitattributes`. The file sets them because StyLua's defaults (tabs) aren't the
   community's.
+- **Lua has no CLI project or package commands**, so "Hygiene"'s exception for them doesn't apply.
 - **EmmyLua is the type checker and linter**, run from the command line as `emmylua_check --warnings-as-errors` so its
   results don't depend on anyone's editor (without the flag, warnings don't fail it). `.emmyrc.json` holds the runtime
   version, the library definitions and the enabled diagnostics.
+- **"Loads" in the "Definition of done" is `emmylua_check` passing**, the same run as the static checks, since Lua has
+  no separate build. Loading in the host is a manual check where the project's "Verification" defines one.
 - **The Lua version is the host's**, set in `.emmyrc.json`: an embedded Lua (a game's) is checked against that host's
   version and its API definitions, not a standalone Lua.
 - **Tests, where a project has them, use busted.** Spec files are `<module>_spec.lua` in `spec/`, mirroring the source
@@ -23,32 +26,34 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 - **Coverage is measured by LuaCov**, run by `busted --coverage`. `.luacov` sets `include` to the project's own modules,
   since LuaCov otherwise counts busted and every other loaded library too, `includeuntestedfiles` so a module no test
   loads counts as uncovered, and `runreport` so the run writes the report. LuaCov has no threshold of its own: CI reads
-  the report's `Total` line and fails below the threshold, which the workflow holds.
+  the report's `Total` line and fails below the threshold, which `ci.yml` holds.
 
 ## Lua naming
 
-The usual Lua style, which the APIs of games that embed Lua (Factorio's among them) follow too:
+The usual Lua style, which the APIs of hosts that embed Lua follow too:
 
-- **`snake_case`** for locals, functions, fields, parameters and module files (`export_file.lua`, `write_export`,
-  `is_researched`).
-- **`PascalCase`** only for `---@class` names (`ExportFile`), matching how type definitions name host types
-  (`LuaTechnology`).
-- **`UPPER_SNAKE_CASE`** for module-level constants that never change (`EXPORT_FILE_NAME`).
-- **`_` for a value deliberately ignored** (`for _, technology in pairs(...)`), a `_` prefix for an ignored parameter;
+- **`snake_case`** for locals, functions, fields, parameters and module files (`config_loader.lua`, `load_config`,
+  `is_enabled`).
+- **`PascalCase`** only for `---@class` names (`ConfigLoader`), matching how type definitions name host types
+  (`HostWindow`).
+- **`UPPER_SNAKE_CASE`** for module-level constants that never change (`DEFAULT_CONFIG_PATH`).
+- **`_` for a value deliberately ignored** (`for _, setting in pairs(...)`), a `_` prefix for an ignored parameter;
   never for a value that's used.
 - **A module's table is named after what it is**, the same name as its file, and a `require` result is bound to that
-  name (`local export_file = require("export_file")`).
+  name (`local config_loader = require("config_loader")`).
 
 ## Lua conventions
 
 - **`local` everything.** No globals, except what a host requires to be global.
 - **A module is a file returning one table** (or one function), loaded with `require`; it changes no global state on
-  load. The exception is an entry file the host loads to do that (registering prototypes or event handlers). Functions
-  only the module uses stay `local` to it.
+  load. The exception is an entry file the host loads to do that (registering event handlers). Functions only the module
+  uses stay `local` to it.
 - **Strictly typed: every function carries EmmyLua annotations** (`---@param`, `---@return`), local ones included, and
   `---@type` where a value's type can't be inferred. They're Lua's types, so the type checker can check callers; the
   `incomplete-signature-doc` diagnostic enforces them (a callback passed to a typed API is typed by it). This overrides
   "Doc comments only where name and signature aren't enough" for annotations; prose descriptions still follow it.
+- **Doc comments link a symbol as a code span in square brackets** (``[`config_loader.load_config`]``), which the
+  language server resolves, so renames follow; plain `--` comments name it plainly.
 - **A table shape is a `---@class`**, and the "Types say what things are" and "A choice is structure" rules apply to
   classes as they do to types.
 - **A cast (`--[[@as T]]`) where the host's type definitions are looser or wrong** compared with its documented

@@ -6,19 +6,23 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 
 - **SDK-style projects, built and tested with `dotnet`**, also for .NET Framework targets. Shared settings live in
   `Directory.Build.props`, package versions in `Directory.Packages.props` (central package management), the SDK version
-  in `global.json`, and tools in `.config/dotnet-tools.json` (`dotnet tool restore`). A new solution takes
-  `Directory.Build.props` from an existing one, since it makes the build enforce the rules.
+  in `global.json`, and tools in `.config/dotnet-tools.json` (`dotnet tool restore`). `Directory.Build.props` sets
+  `LangVersion` `latest`, `Nullable` `enable`, `TreatWarningsAsErrors` `true`, `AnalysisLevel` `latest-recommended` and
+  `EnforceCodeStyleInBuild` `true`, since these make the build enforce the rules; anything else in it is the project's
+  own.
+- **"Builds" in the "Definition of done" is `dotnet build` passing**, with warnings as errors.
 - **The CLI's project, solution and package commands** (`dotnet new`, `dotnet sln add`, `dotnet add package`) are the
   ones "Hygiene" lets change files.
 - **Solution format:** keep a repository's existing one; new repositories use `.slnx`.
 - **On old target frameworks, PolySharp** supplies the compile-time polyfills newer language features need.
 - **`.editorconfig` is the single source of style, formatting and naming rules**, ReSharper's included (`resharper_*`
   keys). Inspection severities it can't express go in the team-shared ReSharper settings file
-  `<solution name>.sln.DotSettings` (named so even for `.slnx`), created when the first one is needed. Its
+  `<solution name>.sln.DotSettings` (named so even for `.slnx`), created when the first one is needed. `.editorconfig`'s
   `end_of_line = lf` matches `.gitattributes`, so formatting checks see the same line endings on every machine.
-- **`.editorconfig` ends with `.claude/shared/csharp.editorconfig`, unchanged:** every rule for `*.cs` files that C#
-  repositories share, the naming rules among them. Above it are only the settings for all files (charset, line endings,
-  indentation) and the repository's own exceptions. An update that changes it lists the copy in its issue's checklist
+- **`.editorconfig` holds `.claude/shared/csharp.editorconfig` as one unchanged block:** every rule for `*.cs` files
+  that C# repositories share, the naming rules among them. Above it are the settings for all files (charset, line
+  endings, indentation) and for other file types; below it are only the repository's own exceptions to its `*.cs` rules,
+  since in an `.editorconfig` a later section wins. An update that changes it lists the copy in its issue's checklist
   (see "Hygiene").
 - **ReSharper Command Line Tools** (`JetBrains.ReSharper.GlobalTools`, a local tool) apply the IDE's rules outside it:
   `jb cleanupcode` is the formatter, `jb inspectcode` reports the inspections. Both run with
