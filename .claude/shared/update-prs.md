@@ -1,0 +1,41 @@
+# Update PRs
+
+How an update of `.claude/shared/` that arrives as a draft is worked on. No `CLAUDE.md` imports this file: the planning
+session reads it before planning an update issue, and the worktree session before working on its PR. Everything else
+follows `general.md`.
+
+## Working on a draft update PR
+
+- **The update PR's first commit replaces `.claude/shared/`**; the PR is a draft when its issue has a checklist of what
+  the repository has to change besides.
+- **Its issue is planned in a planning session**, and its checklist is its plan unless an item needs more.
+- **The worktree session works on the update workflow's branch.** The planning session fetches it
+  (`git fetch origin <branch>:<branch>`) and starts the worktree session with it as `source_branch`, the branch the
+  worktree's own branch is cut from; `branch_name` is `<issue>-<short-slug>` with the update issue's number, as for any
+  PR. The worktree session pushes to the update workflow's branch (`git push origin HEAD:<branch>`), since the workflow
+  finds the PR a later update supersedes by that branch's name.
+- **The worktree session takes over the existing PR** instead of opening one, and names itself after it.
+- **It ticks a checklist item in the update issue** once the commit that does it is pushed, editing the description's
+  live copy (see "Pull requests" in `general.md`). An item that doesn't concern the repository (one naming other
+  repositories, a copy another language part requires) it ticks without a commit, saying why in a comment on the update
+  issue; a draft whose items all don't apply is still worked on in a worktree session, which marks it ready with the
+  update commit alone.
+- **After the merge**, the planning session's clean-up also deletes the fetched branch (`git branch -d <branch>`).
+- **Where a session can't start another one** (see "Sessions" in `general.md`), it branches off the fetched branch
+  itself, and its clean-up after the merge deletes the fetched branch too.
+
+## A superseded update PR
+
+- **A later update supersedes an open update PR**, draft or ready: the update workflow closes the PR and its issue,
+  deletes the branch, and carries the checklist over to the new issue, commenting "Superseded by" on both.
+- **No event reaches the worktree session**, so it checks before each push and before merging that its PR is still open
+  (`gh pr view <nr> --json state`); once it's closed, it stops and reports this to its planning session.
+- **That planning session plans the new issue too** and keeps its own title.
+- **The new PR's worktree session cherry-picks the superseded worktree session's commits** (not the update workflow's
+  commit that replaces `.claude/shared/`) and rewords them to the new issue's number.
+- **Before it starts the new PR's worktree session**, the planning session archives the superseded one and removes its
+  worktree, since the app would reuse it. The superseded local branches stay for the cherry-pick and are deleted at the
+  new PR's merge report; they're unmerged, so the planning session asks the user first (`git branch -D`).
+- **Where a session can't start another one**, it fetches the new PR's branch, branches off it and cherry-picks its own
+  commits as the new PR's worktree session would, and after the merge deletes the superseded branches as the planning
+  session would.
