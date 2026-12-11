@@ -11,6 +11,7 @@
   "view.profiles": "CCU Profiles",
   "view.devices": "Devices",
   "viewsWelcome.inventory.none": "Not connected to a CCU.\n[Connect](command:homematicYamlPrograms.connect)",
+  "viewsWelcome.inventory.connecting": "Connecting to the CCU…",
   "viewsWelcome.inventory.loading": "Loading inventory…",
   "viewsWelcome.inventory.failed": "Loading the inventory failed.\n[Retry](command:homematicYamlPrograms.refreshInventory)",
   "viewsWelcome.profiles": "No valid profile.\n[Add Profile](command:homematicYamlPrograms.addProfile)\nFix invalid profiles in [settings.json](command:homematicYamlPrograms.editProfilesJson).",

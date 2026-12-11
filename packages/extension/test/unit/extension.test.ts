@@ -98,18 +98,27 @@ describe("Extension", () => {
     expect(inventoryContexts()).toStrictEqual(["none"]);
   });
 
-  test("connecting loads the inventory, with progress in the status bar", async () => {
+  test("connecting shows it in the Devices view, then loads the inventory, with progress in the status bar", async () => {
     anExtension().activate(anExtensionContext());
 
     await registeredCommand("homematicYamlPrograms.connect")();
 
     await vi.waitFor(() => {
-      expect(inventoryContexts()).toStrictEqual(["none", "loading", "loaded"]);
+      expect(inventoryContexts()).toStrictEqual(["none", "connecting", "loading", "loaded"]);
     });
     expect(window.withProgress).toHaveBeenCalledWith(
       { location: 10, title: "Loading inventory" },
       expect.any(Function),
     );
+  });
+
+  test("a failed connect shows no inventory again", async () => {
+    call.mockResolvedValueOnce(UNREACHABLE);
+    anExtension().activate(anExtensionContext());
+
+    await registeredCommand("homematicYamlPrograms.connect")();
+
+    expect(inventoryContexts()).toStrictEqual(["none", "connecting", "none"]);
   });
 
   test("disconnecting clears the inventory", async () => {
@@ -146,7 +155,7 @@ describe("Extension", () => {
     await registeredCommand("homematicYamlPrograms.connect")();
 
     await vi.waitFor(() => {
-      expect(inventoryContexts()).toStrictEqual(["none", "loading", "failed", "loading", "loaded"]);
+      expect(inventoryContexts()).toStrictEqual(["none", "connecting", "loading", "failed", "loading", "loaded"]);
     });
     expect(window.showErrorMessage).toHaveBeenCalledWith(
       "Loading the inventory of Home failed. CCU unreachable (refused).",

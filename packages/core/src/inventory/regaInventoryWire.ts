@@ -114,7 +114,7 @@ function parseDatapoint(fields: readonly string[]): Datapoint | undefined {
     valueType,
     ...(unit === "" ? {} : { unit }),
     ...(range === undefined ? {} : { range }),
-    // Separated as a system variable's list is; no datapoint of the test CCU has one to verify that with.
+    // Separated by `;`, as on a CCU with HmIP and BidCos devices (`NORMAL;UNKNOWN;OVERFLOW;EXTERNAL`).
     ...(valueList === "" ? {} : { valueList: valueList.split(";") }),
     isAction: subType === ACTION_SUB_TYPE,
     canRead: (operations & READ_OPERATION) !== 0,
