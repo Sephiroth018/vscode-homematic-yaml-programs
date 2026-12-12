@@ -1,7 +1,6 @@
 # Repository setup
 
-What's needed once per repository. No `CLAUDE.md` imports this file: read it when setting up a repository or copying the
-shared files by hand.
+What's needed once per repository.
 
 ## New repository setup
 
@@ -12,9 +11,10 @@ Before the rest of the workflow applies:
    line `# CLAUDE.md — <repository name>`, the import `@.claude/shared/general.md`, the import of the repository's
    language file only (`@.claude/shared/<language>.md`), then `# Project` with a Project part as "The Project part" in
    `general.md` describes; the shared files' copy in `.claude/shared/` (see "Copying the shared files by hand"), the
-   stack's standard `.gitignore`, a `.gitattributes` fixing line endings to LF on every machine (`* text=auto eol=lf`,
-   CRLF only for `.cmd`/`.bat`), a README with the project goal and the AI disclaimer, the LICENSE (MIT unless the
-   project says otherwise) and the initial project skeleton.
+   first copy of each file of `.claude/shared/` the language part requires the repository to copy, the stack's standard
+   `.gitignore`, a `.gitattributes` fixing line endings to LF on every machine (`* text=auto eol=lf`, CRLF only for
+   `.cmd`/`.bat`), a README with the project goal and the AI disclaimer, the LICENSE (MIT unless the project says
+   otherwise) and the initial project skeleton.
 2. **Create the GitHub repository** (name and visibility decided with the user) and push.
 3. **Repository settings:** merge commits only (no squash or rebase merging), default merge message from the PR title
    and description, head branches deleted automatically after merging, auto-merge allowed.
