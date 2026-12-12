@@ -1,8 +1,6 @@
 # Update PRs
 
-How an update of `.claude/shared/` that arrives as a draft is worked on. No `CLAUDE.md` imports this file: the planning
-session reads it before planning an update issue, and the worktree session before working on its PR. Everything else
-follows `general.md`.
+How an update of `.claude/shared/` that arrives as a draft is worked on. Everything else follows `general.md`.
 
 ## Working on a draft update PR
 
@@ -16,10 +14,9 @@ follows `general.md`.
   finds the PR a later update supersedes by that branch's name.
 - **The worktree session takes over the existing PR** instead of opening one, and names itself after it.
 - **It ticks a checklist item in the update issue** once the commit that does it is pushed, editing the description's
-  live copy (see "Pull requests" in `general.md`). An item that doesn't concern the repository (one naming other
-  repositories, a copy another language part requires) it ticks without a commit, saying why in a comment on the update
-  issue; a draft whose items all don't apply is still worked on in a worktree session, which marks it ready with the
-  update commit alone.
+  live copy (see "Pull requests" in `general.md`). An item that names only other repositories it ticks without a commit,
+  saying why in a comment on the update issue; a draft whose items all don't apply is still worked on in a worktree
+  session, which marks it ready with the update commit alone.
 - **After the merge**, the planning session's clean-up also deletes the fetched branch (`git branch -d <branch>`).
 - **Where a session can't start another one** (see "Sessions" in `general.md`), it branches off the fetched branch
   itself, and its clean-up after the merge deletes the fetched branch too.
