@@ -22,31 +22,32 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 - **`.editorconfig` holds `.claude/shared/csharp.editorconfig` as one unchanged block:** every rule for `*.cs` files
   that C# repositories share, the naming rules among them. Above it are the settings for all files (charset, line
   endings, indentation) and for other file types; below it are only the repository's own exceptions to its `*.cs` rules,
-  since in an `.editorconfig` a later section wins. An update that changes it lists the copy in its issue's checklist
-  (see "Hygiene").
+  since in an `.editorconfig` a later section wins. An update that changes `csharp.editorconfig` lists the copy in its
+  issue's checklist (see "Hygiene"). The block has no markers: the session doing the copy finds the block by the
+  previous `csharp.editorconfig`'s text, which the diff of the commit that replaces `.claude/shared/` shows.
 - **ReSharper Command Line Tools** (`JetBrains.ReSharper.GlobalTools`, a local tool) apply the IDE's rules outside it:
-  `jb cleanupcode` is the formatter, `jb inspectcode` reports the inspections. Both run with
+  `jb cleanupcode` is the formatter, `jb inspectcode` is the linter, reporting the inspections. Both run with
   `--disable-settings-layers="GlobalAll;GlobalPerProduct;SolutionPersonal;ProjectPersonal"`, locally and in CI, so only
   the shared layers apply and their results don't depend on anyone's IDE settings. Not `--no-buildin-settings`: it also
   drops the shared `.sln.DotSettings`.
-- **CI (GitHub Actions) is strict:** the build passes with warnings as errors, all tests pass with coverage at or above
-  its threshold, `jb cleanupcode` leaves no diff, and `jb inspectcode` reports nothing at warning level or above.
 
 ## C# testing
 
 - **Tests use xUnit v3**; parameterized tests are `[Theory]`.
 - **Each production project grants `InternalsVisibleTo` to its own test project only**, plus `DynamicProxyGenAssembly2`
   so NSubstitute can proxy internal types; never reach private members through reflection.
-- **Test doubles are a library's own fake where it ships one** (`FakeTimeProvider`, `FakeLogger`, `MockFileSystem`),
-  **else NSubstitute**, with `NSubstitute.Analyzers.CSharp` in every test project. A hand-written double only for a
-  member NSubstitute can't reach, such as `HttpMessageHandler`'s protected `SendAsync`.
+- **The mocking library is NSubstitute**, with `NSubstitute.Analyzers.CSharp` in every test project. Libraries ship
+  fakes such as `FakeTimeProvider`, `FakeLogger` and `MockFileSystem`. A hand-written double only for a member
+  NSubstitute can't reach, such as `HttpMessageHandler`'s protected `SendAsync`.
 - **Test classes are `public sealed`**, since xUnit requires `public`. No internal type appears in their public
   signatures: a theory's parameters carry the values the test builds it from, and a test class creates what it needs in
   a private field instead of taking a fixture.
 - **Coverage is measured by coverlet** (`coverlet.MTP`, in every test project). The threshold is set in the test
   project's `TestingPlatformCommandLineArguments`
   (`--coverlet --coverlet-include "[<Project>]*" --coverlet-threshold <percent>`), so every `dotnet test` run enforces
-  it, CI's included.
+  it, CI's included. coverlet.MTP works only on Microsoft.Testing.Platform, which xUnit v3 doesn't use under
+  `dotnet test` by default: `global.json` enables it with `"test": { "runner": "Microsoft.Testing.Platform" }` (.NET 10
+  SDK and later).
 - **Names:** `MethodName_Scenario_ExpectedResult` (`Parse_EmptyInput_ReturnsNoEntries`), in a class named after the unit
   under test.
 - **Layout:** one `<Project>.Tests` project per production project, folders mirroring it. Integration tests spanning
@@ -57,7 +58,7 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 - **`internal` by default**; a type is `public` only when another assembly compiles against it, discovers it by
   reflection or generates code for it (a test framework, ASP.NET Core's controllers), or when such a type's public
   signature exposes it. Visibility follows the design, never decides it. Public classes stay unsealed, test classes
-  excepted.
+  excepted: the user's preference, which no analyzer enforces.
 - **Immutable by default:** records for data, `init` and `readonly` where possible, and read-only collection interfaces
   (`IReadOnlyList<T>`, `IReadOnlyDictionary<TKey, TValue>`) in signatures; unless a framework requires mutable types (a
   tracked entity, a view model), documented under "Project".

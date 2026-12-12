@@ -11,7 +11,8 @@ stripped before the file is loaded.
 - **Plan architecture before building it.** Anything that shapes structure (new projects or layers, dependencies, data
   formats, cross-cutting patterns) gets a written plan first, presented in chat, and waits for the user's sign-off. Work
   inside an agreed design needs no architecture plan, only its issue's plan, which waits for sign-off too, a trivial
-  issue's included. A parent issue's plan says what each sub-issue delivers, not how; each issue's own plan is written
+  issue's included. An issue is trivial when it has one PR, whose change its description states completely, with no
+  decision left open. A parent issue's plan says what each sub-issue delivers, not how; each issue's own plan is written
   when its turn comes.
 - **An issue's plan is self-contained:** files, decisions, rejected alternatives, tests, and its PRs in order. The
   session that implements it sees only the issue. A trivial issue's description is its plan.
@@ -42,7 +43,8 @@ stripped before the file is loaded.
   into every other repository's `.claude/shared/` (see "Hygiene"), where `CLAUDE.md` imports them. They're changed only
   in `claude-instructions`: when a change belongs in one, say so.
 - **A new repository is set up by `repository-setup.md`**, the shared file next to this one that no `CLAUDE.md` imports.
-  Read it before setting one up or copying the shared files by hand.
+  Read it before setting one up or copying the shared files by hand; a new repository has no copy yet, so it reads the
+  file from `claude-instructions` (`Sephiroth018/claude-instructions` on GitHub).
 
 ## Source control
 
@@ -57,20 +59,23 @@ stripped before the file is loaded.
 - **One concern per PR.** A concern is what the PR delivers, not the code it touches: a refactor of existing code that
   the PR's own change calls for, such as sharing what the new code would otherwise duplicate, is part of it, in a
   `refactor` commit of its own. A refactor gets a PR of its own when it's preparatory, landing before the work that
-  needs it, or when it's an issue's own work; file moves and renames always do. A concern may span issues: issues whose
-  work is one change to review share a plan and its PRs, within the same size budget, for example two that change the
-  same functionality for the same reason, or two symptoms of one cause. The lead issue, the one the planning session was
-  started on, holds the plan and every later decision; each other issue gets a comment that links to it. The branch and
-  the session titles carry only the lead's number; commit messages and the PR's title and description name every issue.
-  Issues that only touch the same code stay separate.
-- **Splitting is also ordering.** A change that can't land in parts is scheduled before the work that would make it too
-  big for one PR.
-- **The issue records every decision about it.** Signed-off plans and later decisions go into the description while work
-  hasn't started, and into a new comment once it has.
-- **An issue's title says what it delivers now.** Check it after every edit of the description and correct it when the
-  scope moved: planning sessions pick related issues by their titles.
+  needs it, or when it's an issue's own work; moves and renames of files always do. A concern may span issues: issues
+  whose work is one change to review share a plan and its PRs, within the same size budget, for example two that change
+  the same functionality for the same reason, or two symptoms of one cause. The lead issue, the one the planning session
+  was started on, holds the plan and every later decision; each other issue gets a comment that links to it. The session
+  titles carry only the lead's number; how the branch, the commit messages and the PR name the issues is in "Branches
+  and commits" and "Pull requests". Issues that only touch the same code stay separate.
+- **Splitting is also ordering.** Some changes can't be split into several PRs, and other work can make them bigger.
+  Such a change is scheduled before that work, while it still fits one PR: a rename across the code base lands before
+  the features that would add more uses of the old name and grow it past the size budget.
+- **The issue records every decision about it.** Signed-off plans and later decisions go into the description until the
+  branch of the issue's first PR is created, and into a new comment after that.
+- **An issue's title says what it delivers now.** Check it after every edit of the description and every decision
+  recorded in a comment, and correct it when the scope moved: planning sessions pick related issues by their titles.
 - **Labels:** apply the repo's existing labels that fit; ask before creating a new one. They describe what the issue is,
   independent of the commit types its work uses: a `bug` issue can still have `refactor` commits that came up in review.
+  Work that is only about tests gets `enhancement` when it tests existing behavior, `chore` when it's test tooling or
+  infrastructure.
 - **Help manage the GitHub Project**, where the repository has one, for planned features: break features into issues,
   add them to the project, and keep their status current as work starts and lands.
 
@@ -85,16 +90,19 @@ stripped before the file is loaded.
   projects"), and whether another open issue overlaps it, going by the titles and reading the ones that might. It
   reports what it found and asks. Two issues that are one concern are planned together (see "One concern per PR").
   Issues that only touch the same code are ordered or share a parent, and each keeps its own PRs.
-- **Each PR is implemented in a worktree session of its own**, on the model one tier below the planning session's. The
-  planning session starts it after sign-off (`start_session` with `use_worktree`), titled
-  `Implement #<nr>: <issue title>`, with the PR's branch as `branch_name` (see "Branches and commits") and a brief that
-  links the issue and names the PR. The worktree session implements the plan as the issue records it, opens the PR,
-  renames itself to `PR #<nr>: <issue title>` with the PR's number, and takes the PR to the merge, review comments
-  included. A draft update PR keeps the branch and PR the update workflow opened (see `update-prs.md`).
+- **Each PR is implemented in a worktree session of its own**, on the model one tier below the planning session's. After
+  sign-off, the planning session starts it in the Claude Code desktop app (the app) with `start_session` and
+  `use_worktree`, titled `Implement #<nr>: <issue title>`, with the PR's branch as `branch_name` (see "Branches and
+  commits") and a brief that links the issue and names the PR. The worktree session implements the plan as the issue
+  records it, opens the PR, renames itself to `PR #<nr>: <issue title>` with the PR's number, and takes the PR to the
+  merge, review comments included. Which branch and PR a draft update PR's worktree session works on is in
+  `update-prs.md`.
 - **The worktree session reports the merge to the planning session** as a message to that session (`SendMessage`, to the
-  id the app's linked-sessions note gives), right after the merge and before telling the user. Its own chat and files
-  don't reach the planning session. The report holds the merge commit and anything the session found that the plan
-  doesn't cover (a gap, a problem outside its scope, a possible follow-up), or says that there was nothing.
+  id the linked-sessions note gives: the note in which the app lists the session that started this one and those this
+  one started), right after the merge and before telling the user. Its own chat and files don't reach the planning
+  session. The report holds the merge commit and anything the session found that the plan doesn't cover (a gap, a
+  problem outside its scope, a possible follow-up), or says that there was nothing. A PR closed without merging is
+  reported the same way, with the reason in place of the merge commit.
 - **The worktree session reports every review finding it didn't apply**, as a message to the planning session, before
   the PR is marked ready: each finding of `/simplify` and `/code-review` it left out, with the reason (outside the PR's
   scope, a change of design, not a problem). It waits for the answer and applies what comes back. With nothing left out
@@ -106,7 +114,8 @@ stripped before the file is loaded.
   and removes its worktree (`git worktree remove`, never with `--force`) and local branch (`git branch -d`). A worktree
   that git refuses to remove holds uncommitted changes: it tells the user instead. All this comes before it asks about
   the next PR's session or plans the next sub-issue: archiving a session leaves its worktree behind, and the app reuses
-  a leftover worktree, with its old branch, for the next session.
+  a leftover worktree, with its old branch, for the next session. A PR closed without merging gets the same clean-up,
+  except that its local branch is unmerged: it's deleted only after asking the user (`git branch -D`).
 - **A later PR's session waits for the user.** A turn begun by a merge report can't start a session, so the planning
   session doesn't try: after the clean-up it asks in chat and starts the session on the user's reply.
 - **The planning session never archives itself**: the user does, since a session that archives itself disappears before
@@ -119,22 +128,25 @@ stripped before the file is loaded.
 - **The planning session reviews a PR in depth on request**: it knows the whole plan and what went wrong along the way.
   It reports in chat, posts the changes the user agrees to as a comment on the PR, and then notifies the worktree
   session.
-- **Where a session can't start another one**, it does both parts: after sign-off it branches off an up-to-date `main`
-  itself (for a draft update PR, see `update-prs.md`), renames itself as a worktree session does, and asks the user
-  about the review findings it didn't apply.
+- **Where a session can't start another one**, it does the planning session's part and the worktree session's: after
+  sign-off it branches off an up-to-date `main` itself (for a draft update PR, see `update-prs.md`), renames itself as a
+  worktree session does, and asks the user about the review findings it didn't apply. After the merge, or after the PR
+  is closed without merging, it updates `main` (`git pull --prune` on it) and deletes the local branch as the planning
+  session does.
 
 ### Branches and commits
 
 - **Never commit to `main`.** Work on the branch the worktree session was started with: `<issue>-<short-slug>`
   (`12-upload-retry-limit`), between the prefix and suffix the app adds, with the lead issue's number when the PR closes
-  several. Each of an issue's PRs has a slug of its own. A draft update PR is pushed to the branch the update workflow
-  named (see `update-prs.md`).
+  several. Each of an issue's PRs has a slug of its own. Which branch a draft update PR is pushed to is in
+  `update-prs.md`.
 - **Commit messages:** `<type>(#<issue>): <imperative summary>`, with type `feat`, `fix`, `refactor`, `docs`, `test` or
   `chore` (build, dependencies, CI, tooling). Every commit of a PR that closes several issues names them all
   (`fix(#12, #15): …`).
 - **The per-commit rule:** every commit lands on `main` (PRs merge with merge commits), so each one passes steps 2-5 of
-  the "Definition of done", checked before the commit. New code may be unreachable or incomplete, and steps 3 and 5 may
-  report what that unfinished state causes (unreachable or unused code).
+  the "Definition of done", checked before the commit. New code may be unreachable or incomplete, and a draft's commit
+  may fail steps 3 and 5, but only on what that unfinished state causes (unreachable or unused code), even where the
+  language part's build or check treats those warnings as errors.
 - **Push every commit** right after making it.
 - **Moves and renames get their own commit**, made with `git mv`, containing only the move and the minimal edits it
   forces (module paths, references), so git keeps following the file's history.
@@ -162,8 +174,8 @@ stripped before the file is loaded.
 - **Edit a description from its live copy.** Fetch a PR's or issue's description right before changing it and edit that,
   so that existing ticks don't get lost. Tick a manual check only once the user confirms it; untick one when a later
   change makes it need repeating, and say which in chat.
-- **Watch the PR** once it's ready: turn on the desktop app's monitoring (auto-fix CI, address comments). Fix CI
-  failures at the cause (see "Errors").
+- **Watch the PR** once it's ready: turn on the app's monitoring (auto-fix CI, address comments). Fix CI failures at the
+  cause (see "Errors"). The comments the monitoring brings are handled by the rules below.
 - **A ready PR goes back to draft** (`gh pr ready --undo`) when its plan breaks, as soon as the work stops and before
   the re-plan, or when the user asks for it. It's marked ready again like the first time, after the steps "Before
   marking the PR ready" have run on the whole branch (see "Definition of done").
@@ -186,8 +198,8 @@ stripped before the file is loaded.
   diff needs a fresh go-ahead; a conflict-free update from `main` doesn't. Merge with a merge commit, and never delete
   the remote branch yourself (no `--delete-branch`, no `git push --delete`): the repository deletes it after the merge,
   and only then does GitHub retarget the PRs stacked on it to `main`; a branch deleted by a client closes them instead.
-- **After merging:** a worktree session reports the merge (see "Sessions"). A session without a planning session (see
-  "Where a session can't start another one") updates `main` (`git pull --prune` on it) and deletes the local branch.
+- **After merging:** a worktree session reports the merge, and a session that can't start another one cleans up itself
+  (see "Sessions").
 
 ## Definition of done
 
@@ -199,7 +211,7 @@ steps 1 and 4, see "Testing"):
 2. **Formatted** with the language part's formatter, on the changed files.
 3. **Builds or loads** with no errors or warnings.
 4. **All tests pass.**
-5. **Static checks are clean:** the language part's linter or inspections report nothing at warning level or above.
+5. **Static checks are clean:** the language part's type checker or linter reports nothing at warning level or above.
 6. **Nothing is left stale:** comments next to changed code, the README and `CLAUDE.md` (commands, architecture, its
    glossary if it has one) still match, and the Project part gained what the change learned and nothing the code already
    says (see "The Project part").
@@ -212,7 +224,7 @@ Before marking the PR ready, with the branch as target (its whole diff against `
 
 1. **`/simplify`**, then steps 2-7 again for what it changed. A suggested fix that changes design or scope isn't applied
    but reported (step 3 below).
-2. **`/code-review` at medium.** Fix the findings; one that isn't fixed is reported (step 3 below).
+2. **`/code-review` at effort level medium.** Fix the findings; one that isn't fixed is reported (step 3 below).
 3. **Report the findings that weren't applied** and wait for the decision (see "Sessions").
 
 Every later commit gets all three again, `/simplify` first, except one that changes only comments, formatting or names,
@@ -222,6 +234,12 @@ the commit that replaces `.claude/shared/` (see "Hygiene").
 **Merging needs green CI, once the repository has it.** If the project's "Verification" section defines manual checks
 (game mods do: the game can't run in CI), they also become a checklist in the PR description, confirmed by the user
 before the go-ahead.
+
+**CI is a GitHub Actions workflow, `.github/workflows/ci.yml`,** running on pushes to `main` and on PRs, but not on
+drafts, to save Actions minutes: every job has `if: ${{ !github.event.pull_request.draft }}`, and the `pull_request`
+trigger has `types: [opened, synchronize, reopened, ready_for_review]`, so marking a PR ready starts it.
+
+**No Dependabot or other scheduled workflows:** they use up Actions minutes even on an abandoned repository.
 
 ## Engineering principles
 
@@ -276,7 +294,7 @@ before the go-ahead.
   `chore(#<issue>): update shared instructions to <short sha>`, naming the fetched commit.
 - **An update issue and its PR are worked on as `update-prs.md` describes**, the shared file next to this one that no
   `CLAUDE.md` imports: an issue titled `Update shared instructions to <short sha>`, opened by the update workflow. The
-  planning session reads it before planning one, and the worktree session before working on its PR.
+  planning session reads `update-prs.md` before planning one, and the worktree session before working on its PR.
 - **Clean up and modernize the code you touch.** Small fixes and current idioms within the lines being changed are part
   of the change; anything beyond them is asked about first.
 - **No dead code.** Delete it rather than comment it out; git keeps the history.
@@ -298,12 +316,14 @@ project whose domain terms are ambiguous settles them in a glossary under "Proje
 - **Domain words, not invented ones.** Use the problem domain's terms; no project jargon, made-up metaphors or cute
   names.
 - **Grammar matches role.** Functions are verb phrases, and one that changes state says so in its verb. Fields are
-  nouns. Booleans are positive and read as a question (is visible, has children, can retry; not not hidden).
+  nouns. Booleans are positive and read as a question (is visible, has children, can retry), never a negation (is not
+  hidden).
 - **Write words out.** Only widely known abbreviations (`id`, `url`, `json`, `min`, `max`).
 - **Short scopes are the exception:** loop variables, short lambdas and comparers may use single letters or vague names.
 - **External names stay in their own world.** An external system's spelling (an API's field names, a file format's keys)
-  appears only in its values and in names that refer to one of them. Our code is named by what it does; when it mirrors
-  an external function, cite that function's name in a comment.
+  appears only in the strings passed to the system (its keys and field names) and in the names of our members that hold
+  such a string. Our code is named by what it does; when it mirrors an external function, cite that function's name in a
+  comment.
 - **A rename is finished only when everything follows:** comments, tests and their names, docs, config keys and the
   project's glossary, if it has one. Renaming something persisted falls under "Persisted formats".
 - **A glossary holds only what the code can't say:** a term that's ambiguous or means something else outside the
@@ -338,7 +358,7 @@ an external fact with its source (e.g. the API member it comes from).
 - **Nothing machine-local:** no paths or notes that exist on one machine only; cite the original source.
 - **Doc comments only where name and signature aren't enough**, apart from what the language part requires for its type
   checker. A project that ships a library for others, or whose doc comments generate a public interface's documentation,
-  may require more in its own section.
+  may require more in its Project part.
 
 ### Documentation
 
@@ -381,12 +401,12 @@ an external fact with its source (e.g. the API member it comes from).
 - **A project without tests is exempt** from this section and from steps 1 and 4 of the "Definition of done", when its
   "Verification" section says it has none and why.
 - **A bug fix starts with a failing test** that reproduces it, committed together with the fix.
-- **Test behavior through the non-private API**, internals included, not implementation details. How tests reach
-  internals is in the language part; never through hacks that break encapsulation.
+- **Test behavior through whatever isn't private**, not through implementation details. How tests reach internals is in
+  the language part; never through hacks that break encapsulation.
 - **Real collaborators.** A test double only at a boundary (file system, clock, randomness, external systems) or when
   the interaction itself is what's tested: a fake the boundary's library ships for tests, else one made with the
-  language part's mocking library. No hand-written fakes, except where the language part says the mocking library can't
-  reach.
+  language part's mocking library. No hand-written doubles, except where the language part says the mocking library
+  can't reach.
 - **One behavior per test**, as Arrange-Act-Assert, with no loops or conditionals. Table-driven cases use the test
   framework's parameterized tests.
 - **Deterministic:** no real time, randomness, network or sleeps, and no dependence on test order or shared mutable
