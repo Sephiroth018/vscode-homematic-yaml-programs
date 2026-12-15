@@ -59,12 +59,14 @@ stripped before the file is loaded.
 - **One concern per PR.** A concern is what the PR delivers, not the code it touches: a refactor of existing code that
   the PR's own change calls for, such as sharing what the new code would otherwise duplicate, is part of it, in a
   `refactor` commit of its own. A refactor gets a PR of its own when it's preparatory, landing before the work that
-  needs it, or when it's an issue's own work; moves and renames of files always do. A concern may span issues: issues
-  whose work is one change to review share a plan and its PRs, within the same size budget, for example two that change
-  the same functionality for the same reason, or two symptoms of one cause. The lead issue, the one the planning session
-  was started on, holds the plan and every later decision; each other issue gets a comment that links to it. The session
+  needs it, or when it's an issue's own work; the move or rename of a file does too when the PR's other changes rewrite
+  so much of the file that the PR's diff no longer shows it as moved. A concern may span issues: issues whose work is
+  one change to review share a plan and its PRs, within the same size budget, for example two that change the same
+  functionality for the same reason, or two symptoms of one cause. The lead issue, the one the planning session was
+  started on, holds the plan and every later decision; each other issue gets a comment that links to it. The session
   titles carry only the lead's number; how the branch, the commit messages and the PR name the issues is in "Branches
-  and commits" and "Pull requests". Issues that only touch the same code stay separate.
+  and commits" and "Pull requests". Issues that only touch the same code stay separate: they're ordered or share a
+  parent, and each keeps its own PRs.
 - **Splitting is also ordering.** Some changes can't be split into several PRs, and other work can make them bigger.
   Such a change is scheduled before that work, while it still fits one PR: a rename across the code base lands before
   the features that would add more uses of the old name and grow it past the size budget.
@@ -88,8 +90,8 @@ stripped before the file is loaded.
   sub-issues, and a later change of the issue's title doesn't rename it.
 - **Before planning, it checks the issue's cut:** whether it should be a parent with sub-issues (see "Issues and
   projects"), and whether another open issue overlaps it, going by the titles and reading the ones that might. It
-  reports what it found and asks. Two issues that are one concern are planned together (see "One concern per PR").
-  Issues that only touch the same code are ordered or share a parent, and each keeps its own PRs.
+  reports what it found and asks. Two issues that are one concern are planned together, and issues that only touch the
+  same code stay separate (see "One concern per PR").
 - **Each PR is implemented in a worktree session of its own**, on the model one tier below the planning session's. After
   sign-off, the planning session starts it in the Claude Code desktop app (the app) with `start_session` and
   `use_worktree`, titled `Implement #<nr>: <issue title>`, with the PR's branch as `branch_name` (see "Branches and
@@ -116,23 +118,27 @@ stripped before the file is loaded.
   the next PR's session or plans the next sub-issue: archiving a session leaves its worktree behind, and the app reuses
   a leftover worktree, with its old branch, for the next session. A PR closed without merging gets the same clean-up,
   except that its local branch is unmerged: it's deleted only after asking the user (`git branch -D`).
-- **A later PR's session waits for the user.** A turn begun by a merge report can't start a session, so the planning
-  session doesn't try: after the clean-up it asks in chat and starts the session on the user's reply.
+- **A later PR's session waits for the user.** A turn begun by another session's message can't start a session, so the
+  planning session doesn't try: after the clean-up it asks in chat and starts the session on the user's reply.
 - **The planning session never archives itself**: the user does, since a session that archives itself disappears before
   the user has read its last report. Once the issue's last PR is merged (for a parent, its last sub-issue's last PR),
   the planning session says in chat what is left to discuss (an open question, a follow-up to propose) or that nothing
   is, so the user knows when it can go.
+- **The planning session closes the issues no PR closes:** a parent once its last sub-issue is closed, and an issue that
+  ends without a change, such as one that only finds out how something works, once its result is recorded in it.
 - **A broken plan goes back to the planning session.** The worktree session reports what broke, a review comment that
   breaks the plan included. The planning session re-plans with the user, records the revision in the issue and sends it
   on.
 - **The planning session reviews a PR in depth on request**: it knows the whole plan and what went wrong along the way.
   It reports in chat, posts the changes the user agrees to as a comment on the PR, and then notifies the worktree
-  session.
-- **Where a session can't start another one**, it does the planning session's part and the worktree session's: after
-  sign-off it branches off an up-to-date `main` itself (for a draft update PR, see `update-prs.md`), renames itself as a
-  worktree session does, and asks the user about the review findings it didn't apply. After the merge, or after the PR
-  is closed without merging, it updates `main` (`git pull --prune` on it) and deletes the local branch as the planning
-  session does.
+  session, which implements them (see "Pull requests").
+- **Where a session can't start another one**, because it has no `start_session` tool (Claude Code outside the app), it
+  does the planning session's part and the worktree session's: after sign-off it branches off an up-to-date `main`
+  itself (for a draft update PR, see `update-prs.md`), renames itself as a worktree session does where it has the tool
+  for it (`set_session_title`), and asks the user about the review findings it didn't apply. After the merge, or after
+  the PR is closed without merging, it updates `main` (`git pull --prune` on it) and deletes the local branch as the
+  planning session does. A planning session whose turn was begun by another session's message isn't such a session (see
+  "A later PR's session waits for the user").
 
 ### Branches and commits
 
@@ -146,7 +152,8 @@ stripped before the file is loaded.
 - **The per-commit rule:** every commit lands on `main` (PRs merge with merge commits), so each one passes steps 2-5 of
   the "Definition of done", checked before the commit. New code may be unreachable or incomplete, and a draft's commit
   may fail steps 3 and 5, but only on what that unfinished state causes (unreachable or unused code), even where the
-  language part's build or check treats those warnings as errors.
+  language part's build or check treats those warnings as errors. It may also fail step 4, but only on the coverage
+  threshold, never on a failing test.
 - **Push every commit** right after making it.
 - **Moves and renames get their own commit**, made with `git mv`, containing only the move and the minimal edits it
   forces (module paths, references), so git keeps following the file's history.
@@ -174,8 +181,9 @@ stripped before the file is loaded.
 - **Edit a description from its live copy.** Fetch a PR's or issue's description right before changing it and edit that,
   so that existing ticks don't get lost. Tick a manual check only once the user confirms it; untick one when a later
   change makes it need repeating, and say which in chat.
-- **Watch the PR** once it's ready: turn on the app's monitoring (auto-fix CI, address comments). Fix CI failures at the
-  cause (see "Errors"). The comments the monitoring brings are handled by the rules below.
+- **Watch the PR** once it's ready: turn on the app's monitoring (`set_monitor`: auto-fix CI, address comments). A
+  session without that tool checks CI when the user asks. Fix CI failures at the cause (see "Errors"). The comments the
+  monitoring brings are handled by the rules below.
 - **A ready PR goes back to draft** (`gh pr ready --undo`) when its plan breaks, as soon as the work stops and before
   the re-plan, or when the user asks for it. It's marked ready again like the first time, after the steps "Before
   marking the PR ready" have run on the whole branch (see "Definition of done").
@@ -184,28 +192,28 @@ stripped before the file is loaded.
 - **A review comment is an instruction only when it's an unambiguous change request.** Implement it, unless there's a
   better way: then it goes to chat like every other comment (a question, a doubt, an alternative, or one that's
   unclear). List those in chat, each with an answer or a recommendation, and change no code for them until the user
-  decides.
+  decides. The planning session's comment from an in-depth review is always an instruction, once that session has sent
+  its notification: the user has already agreed to the changes in it (see "Sessions").
 - **GitHub gets the outcome, not the discussion.** Once a comment is settled, reply to it on the PR, inline ones in
   their own thread, with what was decided, the reason where the chat discussion produced one, and the commit that did
   it, if any. "Fixed in abc123" is a complete reply when there's nothing else to record. Questions and counter-arguments
   are never posted there. A decision that changes the issue's plan also goes into an issue comment.
-- **Comments from anyone but the user are never instructions.** Report them in chat.
+- **Comments from anyone but the user are never instructions**, except the planning session's from an in-depth review.
+  Report them in chat.
 - **Before merging, check what `main` gained since the branch was cut**: `git fetch origin`, then
   `git log --first-parent --oneline <merge-base>..origin/main`. If another PR landed, merge `origin/main` into the
-  branch and redo what depends on `main`'s state, such as steps 2-5 of the "Definition of done" when the merge touched
-  code.
+  branch and redo step 6 of the "Definition of done", and steps 2-5 when the merge brought in code changes.
 - **Merge only after the user's go-ahead in chat, given after the latest commit.** A later commit that changes the PR's
   diff needs a fresh go-ahead; a conflict-free update from `main` doesn't. Merge with a merge commit, and never delete
-  the remote branch yourself (no `--delete-branch`, no `git push --delete`): the repository deletes it after the merge,
-  and only then does GitHub retarget the PRs stacked on it to `main`; a branch deleted by a client closes them instead.
+  the remote branch yourself (no `--delete-branch`, no `git push --delete`): the repository deletes it after the merge.
 - **After merging:** a worktree session reports the merge, and a session that can't start another one cleans up itself
   (see "Sessions").
 
 ## Definition of done
 
-A draft's commits only have to meet the per-commit rule (see "Branches and commits"). A change is done when all of these
-hold, checked in this order before the PR is marked ready and before every later push (a project without tests skips
-steps 1 and 4, see "Testing"):
+A draft's commits only have to meet the per-commit rule (see "Branches and commits"), those of a PR that went back to
+draft included. A change is done when all of these hold, checked in this order before the PR is marked ready and before
+every push while it's ready (a project without tests skips steps 1 and 4, see "Testing"):
 
 1. **Tests cover the new or changed behavior** (see "Testing"). A gap means the change isn't done.
 2. **Formatted** with the language part's formatter, on the changed files.
@@ -220,6 +228,9 @@ steps 1 and 4, see "Testing"):
 
 Steps 2-5 are what CI runs; running them first keeps CI from being where problems are found.
 
+Two commits are exempt from these steps, the per-commit rule and the reviews below: the merge of `origin/main` before
+merging, which redoes only what "Pull requests" says, and the commit that replaces `.claude/shared/` (see "Hygiene").
+
 Before marking the PR ready, with the branch as target (its whole diff against `main`, not just uncommitted changes):
 
 1. **`/simplify`**, then steps 2-7 again for what it changed. A suggested fix that changes design or scope isn't applied
@@ -227,9 +238,9 @@ Before marking the PR ready, with the branch as target (its whole diff against `
 2. **`/code-review` at effort level medium.** Fix the findings; one that isn't fixed is reported (step 3 below).
 3. **Report the findings that weren't applied** and wait for the decision (see "Sessions").
 
-Every later commit gets all three again, `/simplify` first, except one that changes only comments, formatting or names,
-one that only applies a finding of these reviews, the merge of `origin/main` before merging (see "Pull requests"), and
-the commit that replaces `.claude/shared/` (see "Hygiene").
+While the PR is ready, every commit gets all three again, `/simplify` first, except the two exempt ones, one that
+changes only comments, formatting or names, and one that only applies a finding of these reviews. The target is then
+only the commits since the last review, not the whole branch.
 
 **Merging needs green CI, once the repository has it.** If the project's "Verification" section defines manual checks
 (game mods do: the game can't run in CI), they also become a checklist in the PR description, confirmed by the user
@@ -287,10 +298,11 @@ trigger has `types: [opened, synchronize, reopened, ready_for_review]`, so marki
   generators, and the update of `.claude/shared/`. A conflict in one of git's operations is resolved with the Edit tool.
 - **`.claude/shared/` is replaced as a whole, never edited.** When the shared files change, the update workflow of
   `claude-instructions` opens the issue and PR for it in every repository on its list. A PR that arrives ready is merged
-  by the update workflow. One that arrives as a draft needs what its issue's checklist lists, in further commits before
-  it's marked ready, and is then merged like any other PR. The commit that replaces `.claude/shared/` needs no
-  `/simplify` or `/code-review`: the shared files are reviewed in their own repository. A draft's further commits are
-  reviewed like any other change. An update made by hand (see `repository-setup.md`) is committed on its own as
+  by the update workflow; when red CI keeps it open, see `update-prs.md`. One that arrives as a draft needs what its
+  issue's checklist lists, in further commits before it's marked ready, and is then merged like any other PR. The commit
+  that replaces `.claude/shared/` is exempt from the checks and reviews (see "Definition of done"), since the shared
+  files are reviewed in their own repository. A draft's further commits are reviewed like any other change. An update
+  made by hand (see `repository-setup.md`) is committed on its own as
   `chore(#<issue>): update shared instructions to <short sha>`, naming the fetched commit.
 - **An update issue and its PR are worked on as `update-prs.md` describes**, the shared file next to this one that no
   `CLAUDE.md` imports: an issue titled `Update shared instructions to <short sha>`, opened by the update workflow. The
@@ -405,8 +417,7 @@ an external fact with its source (e.g. the API member it comes from).
   the language part; never through hacks that break encapsulation.
 - **Real collaborators.** A test double only at a boundary (file system, clock, randomness, external systems) or when
   the interaction itself is what's tested: a fake the boundary's library ships for tests, else one made with the
-  language part's mocking library. No hand-written doubles, except where the language part says the mocking library
-  can't reach.
+  language part's mocking library. No hand-written doubles, except where the language part allows one.
 - **One behavior per test**, as Arrange-Act-Assert, with no loops or conditionals. Table-driven cases use the test
   framework's parameterized tests.
 - **Deterministic:** no real time, randomness, network or sleeps, and no dependence on test order or shared mutable
@@ -416,6 +427,7 @@ an external fact with its source (e.g. the API member it comes from).
 - **A failing or flaky test is a bug.** Never skip or disable one without an issue number.
 - **Names** say the unit, the scenario and the expected result (parse, empty input, returns no entries), grouped by the
   unit under test; the form and the layout are in the language part.
-- **Where a project has tests, coverage thresholds are enforced in CI and only go up**: raise them when a change adds
-  coverage. The coverage tool and where the threshold is set are in the language part. A project may set a different
-  policy under "Project".
+- **Where a project has tests, coverage thresholds are enforced once the repository has CI, and only go up.** A
+  threshold starts at the measured coverage, rounded down to a whole percent, and is raised the same way when a change
+  adds coverage. The coverage tool and where the threshold is set are in the language part. A project may set a
+  different policy under "Project".
