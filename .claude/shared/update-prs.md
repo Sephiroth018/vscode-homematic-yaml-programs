@@ -1,6 +1,7 @@
 # Update PRs
 
-How an update of `.claude/shared/` that arrives as a draft is worked on. Everything else follows `general.md`.
+How an update of `.claude/shared/` is worked on when its PR arrives as a draft, or arrives ready and stays open.
+Everything else follows `general.md`.
 
 ## Working on a draft update PR
 
@@ -13,7 +14,8 @@ How an update of `.claude/shared/` that arrives as a draft is worked on. Everyth
   worktree's own branch is cut from; `branch_name` is `<issue>-<short-slug>` with the update issue's number, as for any
   PR. The worktree session pushes to the update workflow's branch (`git push origin HEAD:<branch>`), since the workflow
   finds the PR a later update supersedes by that branch's name.
-- **The worktree session takes over the existing PR** instead of opening one, and names itself after it.
+- **The worktree session takes over the existing PR** instead of opening one, and renames itself to
+  `PR #<nr>: <issue title>` with that PR's number.
 - **It ticks a checklist item in the update issue** once the commit that does it is pushed, editing the description's
   live copy (see "Pull requests" in `general.md`). An item that names only other repositories it ticks without a commit,
   saying why in a comment on the update issue; a draft whose items all don't apply is still worked on in a worktree
@@ -24,6 +26,15 @@ How an update of `.claude/shared/` that arrives as a draft is worked on. Everyth
 - **After the merge**, the planning session's clean-up also deletes the fetched branch (`git branch -d <branch>`).
 - **Where a session can't start another one** (see "Sessions" in `general.md`), it branches off the fetched branch
   itself, and its clean-up after the merge deletes the fetched branch too.
+
+## A ready update PR that stays open
+
+- **Red CI keeps a ready update PR open**, since the auto-merge the update workflow turned on waits for green CI. No
+  session watches the PR, so it's worked on when the user reports it.
+- **Its issue is planned in a planning session**, like any other issue: it has no checklist that could be its plan.
+- **Before anything is pushed, the worktree session turns auto-merge off** (`gh pr merge <nr> --disable-auto`) and
+  returns the PR to draft (`gh pr ready <nr> --undo`), since it would otherwise merge on green CI without the user's
+  go-ahead. From there the PR is worked on like a draft update PR.
 
 ## A superseded update PR
 

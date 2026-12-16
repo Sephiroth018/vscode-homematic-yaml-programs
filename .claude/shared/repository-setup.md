@@ -44,5 +44,5 @@ An update by hand then does what the update issue would have listed, in further 
 requires a file of `.claude/shared/` to be copied elsewhere, it copies each changed one, and carries out the items under
 `## Consuming repositories` in the description of every `claude-instructions` PR merged between the commit the last
 update named (or, before any update, the first commit's body line) and the fetched one
-(`git log --first-parent --oneline <last>..FETCH_HEAD` names their merge commits). It also checks the Project part
-against the changed rules, as a draft update PR does (see `update-prs.md`).
+(`git log --first-parent <last>..FETCH_HEAD` shows each description as the body of the PR's merge commit). It also
+checks the Project part against the changed rules, as a draft update PR does (see `update-prs.md`).

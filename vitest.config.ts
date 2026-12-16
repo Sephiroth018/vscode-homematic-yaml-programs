@@ -2,7 +2,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    // Restoring covers only vi.spyOn; resetting also clears the calls and implementations of every vi.fn.
+    // Restoring covers only vi.spyOn; resetting also clears every vi.fn's calls and returns it to the implementation it
+    // was created with.
     mockReset: true,
     restoreMocks: true,
     unstubGlobals: true,
@@ -16,10 +17,10 @@ export default defineConfig({
     coverage: {
       include: ["packages/*/src/**/*.ts"],
       thresholds: {
-        lines: 95,
-        functions: 95,
-        branches: 95,
-        statements: 95,
+        lines: 99,
+        functions: 98,
+        branches: 98,
+        statements: 99,
       },
     },
   },

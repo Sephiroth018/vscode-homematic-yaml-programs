@@ -25,11 +25,17 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
   since in an `.editorconfig` a later section wins. An update that changes `csharp.editorconfig` lists the copy in its
   issue's checklist (see "Hygiene"). The block has no markers: the session doing the copy finds the block by the
   previous `csharp.editorconfig`'s text, which the diff of the commit that replaces `.claude/shared/` shows.
-- **ReSharper Command Line Tools** (`JetBrains.ReSharper.GlobalTools`, a local tool) apply the IDE's rules outside it:
-  `jb cleanupcode` is the formatter, `jb inspectcode` is the linter, reporting the inspections. Both run with
+- **ReSharper Command Line Tools** (`JetBrains.ReSharper.GlobalTools`, a local tool) apply the IDE's rules outside it.
+  Both commands run as `dotnet jb …`, with
   `--disable-settings-layers="GlobalAll;GlobalPerProduct;SolutionPersonal;ProjectPersonal"`, locally and in CI, so only
   the shared layers apply and their results don't depend on anyone's IDE settings. Not `--no-buildin-settings`: it also
   drops the shared `.sln.DotSettings`.
+  - **`jb cleanupcode` is the formatter**, with its default profile, `Built-in: Full Cleanup`, which applies code style
+    such as expression bodies too, not only formatting. It cleans the whole solution unless `--include` names the
+    changed files, separated by `;`. It has no check mode, so CI runs it and then `git diff --exit-code`.
+  - **`jb inspectcode` is the linter**, with `--severity=WARNING`, since it reports suggestions too by default. Its
+    documentation names no exit code for findings, so CI fails on a report that has results (SARIF by default), not on
+    the exit code.
 
 ## C# testing
 
@@ -37,8 +43,9 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 - **Each production project grants `InternalsVisibleTo` to its own test project only**, plus `DynamicProxyGenAssembly2`
   so NSubstitute can proxy internal types; never reach private members through reflection.
 - **The mocking library is NSubstitute**, with `NSubstitute.Analyzers.CSharp` in every test project. Libraries ship
-  fakes such as `FakeTimeProvider`, `FakeLogger` and `MockFileSystem`. A hand-written double only for a member
-  NSubstitute can't reach, such as `HttpMessageHandler`'s protected `SendAsync`.
+  fakes such as `FakeTimeProvider`, `FakeLogger` and `MockFileSystem`. A hand-written double only for a protected
+  member, such as `HttpMessageHandler`'s `SendAsync`: NSubstitute's `Protected()` (since 6.0.0) isn't used, since it
+  names the member by a string and wraps the real exception in a `TargetInvocationException`.
 - **Test classes are `public sealed`**, since xUnit requires `public`. No internal type appears in their public
   signatures: a theory's parameters carry the values the test builds it from, and a test class creates what it needs in
   a private field instead of taking a fixture.
@@ -62,10 +69,12 @@ Tools enforce every rule they can; a rule a tool could check belongs in its conf
 - **Immutable by default:** records for data, `init` and `readonly` where possible, and read-only collection interfaces
   (`IReadOnlyList<T>`, `IReadOnlyDictionary<TKey, TValue>`) in signatures; unless a framework requires mutable types (a
   tracked entity, a view model), documented under "Project".
-- **A thing that passes through states gets one type per state**, derived from the thing's base: an order that is first
-  a draft and then placed is an order base with a draft order and a placed order. Each state also has an interface its
-  types share, so a list of placed things is typed by what "placed" guarantees. Not where a framework or persisted
-  format keeps one type across the change (an ORM's tracked entity), documented under "Project".
+- **A thing that passes through states gets one type per state** when the states differ in their fields or in what can
+  be done with the thing; a status that changes neither stays a field. The types derive from the thing's base: an order
+  that is first a draft and then placed is an order base with a draft order and a placed order. Once types of more than
+  one thing share a state, that state also gets an interface they implement, so a list of placed things is typed by what
+  "placed" guarantees. The exception is a framework or persisted format that keeps one type across the change (an ORM's
+  tracked entity), documented under "Project".
 - **Generics where only a member's type varies**, never its name or meaning. Where members are added, use a base type.
 - **A type owns what's about itself**: its shape, its comparison, how it's written out. Code that handles many types
   knows only their common base.
