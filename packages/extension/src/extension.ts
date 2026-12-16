@@ -72,6 +72,7 @@ export class Extension {
             inventory.clear();
             break;
           case "connecting":
+            showInventoryState("connecting");
             break;
         }
       },
@@ -81,14 +82,14 @@ export class Extension {
     });
     const profileTree = new ProfileTree(() => connection.state);
     const inventory = new InventoryLoader((state) => {
-      showInventoryState(state);
+      showInventoryState(state.kind);
       inventoryTree.refresh();
     });
     const inventoryTree = new InventoryTree(inventory);
     const commandContext: CommandContext = { connection, secrets: context.secrets };
     this.#connection = connection;
     showConnectionState(statusBarItem, connection.state);
-    showInventoryState(inventory.state);
+    showInventoryState(inventory.state.kind);
     statusBarItem.show();
     // The profiles view passes the profile of the item whose action runs a command; elsewhere it gets none.
     context.subscriptions.push(
@@ -130,8 +131,9 @@ export class Extension {
   }
 }
 
-function showInventoryState(state: InventoryState): void {
-  void commands.executeCommand("setContext", INVENTORY_STATE_CONTEXT, state.kind);
+/** Sets the context key to the inventory's state, or to `connecting` while there's none yet as a connect is under way. */
+function showInventoryState(state: InventoryState["kind"] | "connecting"): void {
+  void commands.executeCommand("setContext", INVENTORY_STATE_CONTEXT, state);
 }
 
 /** Loads the inventory of the connected CCU, if connected, and offers to try again when that fails. */

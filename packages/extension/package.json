@@ -120,6 +120,11 @@
       },
       {
         "view": "homematicYamlPrograms.devices",
+        "contents": "%viewsWelcome.inventory.connecting%",
+        "when": "homematicYamlPrograms.inventoryState == connecting"
+      },
+      {
+        "view": "homematicYamlPrograms.devices",
         "contents": "%viewsWelcome.inventory.loading%",
         "when": "homematicYamlPrograms.inventoryState == loading"
       },
